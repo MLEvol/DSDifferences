@@ -1,0 +1,13 @@
+# Venv LIGERO para la descarga en gessi2 (`python -m mlevol descargar`): sin numpy, pandas, pyarrow, dbt ni
+# streamlit (en gessi2 la CPU no tiene SSE4.2 ni AVX y esos módulos matan el proceso con "Illegal instruction").
+#     python3 -m venv venv_descarga
+#     venv_descarga/bin/python -m pip install -r mlevol/requirements-descarga.txt
+#
+# huggingface_hub: la MISMA versión que el requirements.txt de Joan (la caché que se baja aquí la lee después,
+# sin conexión, el venv completo del servidor de GPU). Si Joan la cambia, cámbiala aquí también
+# (mlevol/SINCRONIZAR.md). hf-xet se instala con huggingface_hub.
+huggingface_hub==1.18.0
+PyYAML>=6.0         # cabecera YAML de los README (agente)
+pycountry>=22.3     # idiomas ISO 639-3 (agente)
+tenacity>=8.2       # reintentos ante el límite de Hugging Face
+certifi             # certificados

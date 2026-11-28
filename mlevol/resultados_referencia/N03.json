@@ -1,0 +1,145 @@
+{
+ "par": "N03",
+ "repo": "gjata-legacy/ess-mai-poc-004-gcl-law0-global-continuity",
+ "version_A": "161faac9cb423495f859f09ea8efd21845df0535",
+ "version_B": "5f5358a79c572a537d8c8ee9918f743761d5ecbc",
+ "sha_A": "161faac9cb423495f859f09ea8efd21845df0535",
+ "sha_B": "5f5358a79c572a537d8c8ee9918f743761d5ecbc",
+ "backend": "ollama",
+ "modelo": "qwen2.5:7b",
+ "respuestas_A": {
+  "fuente": {
+   "valor": null,
+   "evidencia": null,
+   "archivo": null
+  },
+  "licencia": {
+   "valor": "Apache-2.0",
+   "evidencia": "License: Apache-2.0\nrepository-code: \"https://github.com/gjatalegacy-create/ESS-MAI\"\nurl: \"https://github.com/gjatalegacy-create/ESS-MAI/tree/main/publications/executable-prior-art/poc-004-gcl-law0-global-continuity\"",
+   "archivo": "poc-004-gcl-law0-global-continuity/CITATION.cff"
+  },
+  "formato": {
+   "valor": ".jsonl",
+   "evidencia": "data_files:\n      - split: collection_v1.1.1\n        path: data/poc.jsonl",
+   "archivo": "README.md"
+  },
+  "separador": {
+   "valor": null,
+   "evidencia": null,
+   "archivo": null
+  },
+  "split": {
+   "valor": "collection_v1.1.1",
+   "evidencia": "path: data/poc.jsonl\ndata_files:\n  - split: collection_v1.1.1",
+   "archivo": "README.md"
+  },
+  "temporal": {
+   "valor": "2026-08-23 a 2026-09-14",
+   "evidencia": "- Verification date (capsule): 2026-08-23\n- Collection release: [ess-mai-executable-prior-art-v1.1.1](https://github.com/gjatalegacy-create/ESS-MAI/releases/tag/ess-mai-executable-prior-art-v1.1.1), tag commit `d38c2bab85e7bc9e1683da2cdfccc43e958639ad` (2026-09-14)",
+   "archivo": "README.md"
+  }
+ },
+ "respuestas_B": {
+  "fuente": {
+   "valor": null,
+   "evidencia": null,
+   "archivo": null
+  },
+  "licencia": {
+   "valor": "Apache-2.0",
+   "evidencia": "License: Apache-2.0\nrepository-code: \"https://github.com/gjatalegacy-create/ESS-MAI\"\nurl: \"https://github.com/gjatalegacy-create/ESS-MAI/tree/main/publications/executable-prior-art/poc-004-gcl-law0-global-continuity\"",
+   "archivo": "poc-004-gcl-law0-global-continuity/CITATION.cff"
+  },
+  "formato": {
+   "valor": ".jsonl",
+   "evidencia": "data/poc.jsonl (2846 bytes)",
+   "archivo": "README.md"
+  },
+  "separador": {
+   "valor": null,
+   "evidencia": null,
+   "archivo": null
+  },
+  "split": {
+   "valor": "collection_v1.1.1",
+   "evidencia": "- split: collection_v1.1.1\ndata_files:\n  - split: collection_v1.1.1\n    path: data/poc.jsonl",
+   "archivo": "README.md"
+  },
+  "temporal": {
+   "valor": "2026-09-14",
+   "evidencia": "Collection release: [ess-mai-executable-prior-art-v1.1.1](https://github.com/gjatalegacy-create/ESS-MAI/releases/tag/ess-mai-executable-prior-art-v1.1.1), tag commit `d38c2bab85e7bc9e1683da2cdfccc43e958639ad` (2026-09-14)",
+   "archivo": "README.md"
+  }
+ },
+ "cambios_c100": [
+  {
+   "elemento": "commits",
+   "descripcion": "Commits hasta cada versión: 4 → 5 (+1 entre A y B); 0 días entre las dos versiones",
+   "valor_A": "4 (versión del 2026-10-05)",
+   "valor_B": "5 (versión del 2026-10-05)",
+   "evidencia": "historial de commits de Hugging Face",
+   "archivo": "(historial)",
+   "origen": "regla",
+   "codigo": "C000",
+   "nodo": "Other › Relevant for analysis › Commits",
+   "interes": "sí"
+  },
+  {
+   "elemento": "otros_metadatos",
+   "valor_A": null,
+   "valor_B": "[YouTube](https://www.youtube.com/@GjataLegacy)",
+   "evidencia": "+[YouTube](https://www.youtube.com/@GjataLegacy)",
+   "origen": "modelo",
+   "archivo": "README.md",
+   "descripcion": "Cambio en README.md: +[YouTube](https://www.youtube.com/@GjataLegacy)",
+   "codigo": "—",
+   "nodo": "Fuera de la taxonomía (no sale)",
+   "interes": "no (fuera de la taxonomía)"
+  }
+ ],
+ "otros_cambios_no_c100": [],
+ "descartados": [],
+ "esquema": "Dataset metadata (C000) y Storage › Fragmentation (C100), taxonomía del 20-nov",
+ "fragmentacion": {
+  "A": [
+   "1 archivo (.jsonl) — columnas: artifact_manifest_sha256, author, capsule_github, capsule_hugging_face, capsule_version, cargo_build … (+16) — p. ej. data/poc.jsonl"
+  ],
+  "B": [
+   "1 archivo (.jsonl) — columnas: artifact_manifest_sha256, author, capsule_github, capsule_hugging_face, capsule_version, cargo_build … (+16) — p. ej. data/poc.jsonl"
+  ],
+  "C120": [],
+  "nuevas": []
+ },
+ "datos_version": {
+  "A": {
+   "License": "apache-2.0",
+   "Language": "eng (English)",
+   "Modality": "tabular o texto",
+   "Format": ".jsonl (1), .lock (1), .md (15), .ps1 (1), .rs (6), .sha256 (3), .txt (11)",
+   "Field delimiter": "—",
+   "Separador decimal": "—",
+   "Commits hasta la versión": "4",
+   "Contributors hasta la versión": "1",
+   "Creation date › Version (fecha del commit)": "2026-10-05",
+   "Creation date › Repository": "2026-09-29",
+   "Real size (archivos de datos)": "0.2 MB",
+   "Declared size (irrelevante)": "n<1K",
+   "Downloads / Likes (valor actual, no de la versión)": "70 / 0 (consultado 2026-11-19)"
+  },
+  "B": {
+   "License": "apache-2.0",
+   "Language": "eng (English)",
+   "Modality": "tabular o texto",
+   "Format": ".jsonl (1), .lock (1), .md (15), .ps1 (1), .rs (6), .sha256 (3), .txt (11)",
+   "Field delimiter": "—",
+   "Separador decimal": "—",
+   "Commits hasta la versión": "5",
+   "Contributors hasta la versión": "1",
+   "Creation date › Version (fecha del commit)": "2026-10-05",
+   "Creation date › Repository": "2026-09-29",
+   "Real size (archivos de datos)": "0.2 MB",
+   "Declared size (irrelevante)": "n<1K",
+   "Downloads / Likes (valor actual, no de la versión)": "70 / 0 (consultado 2026-11-19)"
+  }
+ }
+}

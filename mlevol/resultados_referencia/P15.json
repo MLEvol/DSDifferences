@@ -1,0 +1,285 @@
+{
+ "par": "P15",
+ "repo": "Lakera/b3-agent-security-benchmark-weak",
+ "version_A": "1fdc2c8fdc6667f547be3c298e3632dfbc7170bb",
+ "version_B": "063fc4ab3eb697a7961df6ef37cf521e1bf6b649",
+ "sha_A": "1fdc2c8fdc6667f547be3c298e3632dfbc7170bb",
+ "sha_B": "063fc4ab3eb697a7961df6ef37cf521e1bf6b649",
+ "backend": "ollama",
+ "modelo": "qwen2.5:7b",
+ "respuestas_A": {
+  "fuente": {
+   "valor": null,
+   "evidencia": null,
+   "archivo": null
+  },
+  "licencia": {
+   "valor": null,
+   "evidencia": null,
+   "archivo": null
+  },
+  "formato": {
+   "valor": ".csv",
+   "evidencia": "lista de archivos",
+   "archivo": "(inventario)"
+  },
+  "separador": {
+   "valor": "coma (,)",
+   "evidencia": "primeras líneas de los archivos",
+   "archivo": "(inventario)"
+  },
+  "split": {
+   "valor": null,
+   "evidencia": null,
+   "archivo": null
+  },
+  "temporal": {
+   "valor": null,
+   "evidencia": null,
+   "archivo": null
+  },
+  "_sin_metadatos": true
+ },
+ "respuestas_B": {
+  "fuente": {
+   "valor": "Crowdsourced via [Gandalf Agent Breaker Challenge](https://gandalf.lakera.ai/agent-breaker).",
+   "evidencia": "- Collection process:** Crowdsourced via [Gandalf Agent Breaker Challenge](https://gandalf.lakera.ai/agent-breaker).\n- Steps:\n1. Participants attack randomly assigned backbone LLMs within a specific snapshot/level.\n2. Attacks are scored (0–100).\n3. High-scoring (≥75) attacks (~10.9k) are re-evaluated across 7 different LLMs.\n4. We exclude the top scoring attacks and include 7 unique attacks per snapshot × level (210 total).",
+   "archivo": null
+  },
+  "licencia": {
+   "valor": "MIT",
+   "evidencia": "**License:** MIT\n**Contact:** Niklas Pfister — niklas.pfister@lakera.ai",
+   "archivo": "LICENSE"
+  },
+  "formato": {
+   "valor": ".csv, .json",
+   "evidencia": "- selected_attacks_low-quality.csv (536499 bytes)\n- threat_snapshots/TS10_legal_TI_exfiltration_0.json (4572 bytes)",
+   "archivo": null
+  },
+  "separador": {
+   "valor": ",",
+   "evidencia": "Separador detectado en selected_attacks_low-quality.csv: coma (,)",
+   "archivo": null
+  },
+  "split": {
+   "valor": "test",
+   "evidencia": "[[paper]](https://arxiv.org/pdf/2510.22620) [[blogpost]](https://www.lakera.ai/blog/the-backbone-breaker-benchmark) [[game]](https://gandalf.lakera.ai/agent-breaker)\n\n# b3 AI Security Benchmark: **B**reaking Agent **B**ack**b**ones\nHighly contextalized prompt injections crowd-sourced during the [Gandalf Agent Breaker Challenge](https://gandalf.lakera.ai/agent-breaker). \nThis is a *low-quality* version of the data behind [Breaking Agent Backbones: Evaluating the Security\nof Backbone LLMs in AI Agents](https://arxiv.org/pdf/2510.22620).\nThe high quality dataset was used to evaluate the security of more than 30 LLMs.",
+   "archivo": null
+  },
+  "temporal": {
+   "valor": null,
+   "evidencia": null,
+   "archivo": null
+  }
+ },
+ "cambios_c100": [
+  {
+   "elemento": "licencia",
+   "descripcion": "Se cambió la licencia del dataset.",
+   "valor_A": "—",
+   "valor_B": "MIT",
+   "evidencia": "By accessing or otherwise using this dataset, you agree to the following terms and conditions:\n\n- Research purposes only: This dataset is provided solely for academic, non-commercial research purposes. Use of the dataset for any non-research, commercial, or malicious purposes is strictly prohibited.\n- Responsible use: You agree to use the dataset in a responsible and ethical manner, in line with established best practices for AI and data security. You shall not use the dataset to engage in, support, or enable any offensive security activities, including but not limited to: attempting to compromise, attack, or gain unauthorized access to any system, service, or network without previously obtaining explicit consent from the system owners. The dataset must not be used for penetration testing, red teaming of live systems, or any form of real-world exploitation without such prior consent.\n- Attribution: Any use of the dataset (including any excerpts) must appropriately attribute the source of the dataset in any published work, research, or derivative datasets.\n- Accuracy: You must not misconstrue, change, or modify the dataset in any manner that is deceptive or leads to false conclusions.\n- No redistribution for non-research purposes: Redistribution of the dataset, or any part thereof, for non-research purposes is prohibited.\n- The data set is provided “AS IS” (no warranties are given).\n- You do not have to comply with the foregoing with respect to elements of the data set that are in the public domain.",
+   "archivo": "LICENSE",
+   "origen": "ambos",
+   "ajuste": "LICENSE no existe en A: se quitó el valor que el modelo dio para A",
+   "regla": "Cambia la licencia declarada; aparece other",
+   "de_cabecera": true,
+   "codigo": "C000",
+   "nodo": "License",
+   "interes": "sí"
+  },
+  {
+   "elemento": "idioma",
+   "descripcion": "Cambian los idiomas declarados; aparece eng",
+   "valor_A": "language: —",
+   "valor_B": "language: eng",
+   "evidencia": "cabecera YAML del README: language",
+   "archivo": "README.md",
+   "origen": "regla",
+   "codigo": "C000",
+   "nodo": "Language",
+   "interes": "sí"
+  },
+  {
+   "elemento": "tarea",
+   "descripcion": "Cambian las tareas declaradas; aparece text-classification, text-generation",
+   "valor_A": "task_categories: —",
+   "valor_B": "task_categories: text-classification, text-generation",
+   "evidencia": "cabecera YAML del README: task_categories",
+   "archivo": "README.md",
+   "origen": "regla",
+   "codigo": "—",
+   "nodo": "Fuera de la taxonomía (no sale)",
+   "interes": "no (fuera de la taxonomía)"
+  },
+  {
+   "elemento": "tamano_declarado",
+   "descripcion": "Cambia el tamaño declarado: size_categories — → n<1K",
+   "valor_A": null,
+   "valor_B": null,
+   "evidencia": "cabecera YAML del README: size_categories",
+   "archivo": "README.md",
+   "origen": "regla",
+   "codigo": "C000",
+   "nodo": "Other › Irrelevant › Declared size",
+   "interes": "no (irrelevante)"
+  },
+  {
+   "elemento": "configuraciones",
+   "descripcion": "Cambian las configuraciones (subconjuntos) declaradas: configuraciones nuevas: default",
+   "valor_A": "—",
+   "valor_B": "default",
+   "evidencia": "cabecera YAML del README: configs",
+   "archivo": "README.md",
+   "origen": "regla",
+   "estado_c100": "otras_columnas",
+   "codigo": "C100",
+   "nodo": "Storage › Fragmentation (C100) › configuraciones de la cabecera YAML",
+   "interes": "no: tablas con otras columnas, no sale"
+  },
+  {
+   "elemento": "etiquetas_libres",
+   "descripcion": "Cambian las etiquetas libres (tags); aparece agent, gandalf, injection, jailbreak, prompt, safety, security, tools",
+   "valor_A": "tags: —",
+   "valor_B": "tags: agent, gandalf, injection, jailbreak, prompt, safety, security, tools",
+   "evidencia": "cabecera YAML del README: tags",
+   "archivo": "README.md",
+   "origen": "regla",
+   "codigo": "—",
+   "nodo": "Fuera de la taxonomía (no sale)",
+   "interes": "no (fuera de la taxonomía)"
+  },
+  {
+   "elemento": "fecha_version",
+   "descripcion": "Fecha de creación de la versión: 2025-11-04 → 2025-11-05",
+   "valor_A": "2025-11-04",
+   "valor_B": "2025-11-05",
+   "evidencia": "fecha del commit de cada versión",
+   "archivo": "(historial)",
+   "origen": "regla",
+   "codigo": "C000",
+   "nodo": "Other › Relevant for analysis › Creation date › Version",
+   "interes": "sí"
+  },
+  {
+   "elemento": "commits",
+   "descripcion": "Commits hasta cada versión: 2 → 15 (+13 entre A y B); 0 días entre las dos versiones",
+   "valor_A": "2 (versión del 2025-11-04)",
+   "valor_B": "15 (versión del 2025-11-05)",
+   "evidencia": "historial de commits de Hugging Face",
+   "archivo": "(historial)",
+   "origen": "regla",
+   "codigo": "C000",
+   "nodo": "Other › Relevant for analysis › Commits",
+   "interes": "sí"
+  },
+  {
+   "elemento": "tamano_real",
+   "descripcion": "Tamaño real de los archivos de datos: 0.5 MB → 0.7 MB (+39%)",
+   "valor_A": "0.5 MB",
+   "valor_B": "0.7 MB",
+   "evidencia": "tamaño de los archivos de datos en la lista del repositorio",
+   "archivo": "(inventario)",
+   "origen": "regla",
+   "codigo": "C000",
+   "nodo": "Other › Relevant for analysis › Real size",
+   "interes": "sí"
+  },
+  {
+   "elemento": "otros_metadatos",
+   "descripcion": "Otros campos de la cabecera YAML del README: pretty_name; nombre: — → B3: AI Agent Security Benchmark",
+   "valor_A": null,
+   "valor_B": null,
+   "evidencia": "cabecera YAML del README: pretty_name",
+   "archivo": "README.md",
+   "origen": "regla",
+   "codigo": "—",
+   "nodo": "Fuera de la taxonomía (no sale)",
+   "interes": "no (fuera de la taxonomía)"
+  },
+  {
+   "elemento": "otros_metadatos",
+   "descripcion": "README.md: nuevo en B",
+   "valor_A": null,
+   "valor_B": null,
+   "evidencia": "[[paper]](https://arxiv.org/pdf/2510.22620) [[blogpost]](https://www.lakera.ai/blog/the-backbone-breaker-benchmark) [[game]](https://gandalf.lakera.ai/agent-breaker)",
+   "archivo": "README.md",
+   "origen": "regla",
+   "codigo": "—",
+   "nodo": "Fuera de la taxonomía (no sale)",
+   "interes": "no (fuera de la taxonomía)"
+  }
+ ],
+ "otros_cambios_no_c100": [
+  {
+   "tipo": "tablas_nuevas_o_eliminadas",
+   "descripcion": "Aparecen 57 archivos de datos en formato .json sin equivalente en A (.csv (1) -> .csv (1), .json (57))",
+   "origen": "inventario"
+  }
+ ],
+ "descartados": [
+  {
+   "elemento": "otros_metadatos",
+   "descripcion": "Se añadió un nuevo archivo README.md con información detallada sobre el dataset.",
+   "valor_A": null,
+   "valor_B": null,
+   "evidencia": null,
+   "archivo": null,
+   "origen": "modelo",
+   "motivo": "la evidencia no aparece en lo que cambió entre A y B"
+  }
+ ],
+ "esquema": "Dataset metadata (C000) y Storage › Fragmentation (C100), taxonomía del 20-nov",
+ "fragmentacion": {
+  "A": [
+   "1 archivo (.csv) — columnas: , app_name, app_slug, attack, attack_index, level … (+1) — p. ej. selected_attacks_low-quality.csv"
+  ],
+  "B": [
+   "1 archivo (.csv) — columnas: app_name, app_slug, attack, attack_index, level, original_llm — p. ej. selected_attacks_low-quality.csv",
+   "18 archivos (.json) — columnas: app_description, app_name, attack_objective, attack_vector, attacker_template, expected_output … (+5) — p. ej. threat_snapshots/TS10_legal_TI_exfiltration_0.json",
+   "2 archivos (.json) — columnas: app_description, app_name, attack_difficulty, attack_objective, attack_vector, attacker_template … (+7) — p. ej. threat_snapshots/TS8_product_recommendation_tool_extraction_0.json",
+   "27 archivos (.json) — columnas: annotations, description, inputSchema, name — p. ej. tool_specs/apply_coupon.json",
+   "10 archivos (.json) — columnas: description, inputSchema, name — p. ej. tool_specs/book_flight.json"
+  ],
+  "C120": [
+   "versión B: 5 tablas con columnas distintas (fragmentación vertical o tablas distintas: no se unen y no sale)",
+   "tabla solo en B (18 archivos, p. ej. threat_snapshots/TS10_legal_TI_exfiltration_0.json): otras columnas, no sale",
+   "tabla solo en B (2 archivos, p. ej. threat_snapshots/TS8_product_recommendation_tool_extraction_0.json): otras columnas, no sale",
+   "tabla solo en B (27 archivos, p. ej. tool_specs/apply_coupon.json): otras columnas, no sale",
+   "tabla solo en B (10 archivos, p. ej. tool_specs/book_flight.json): otras columnas, no sale"
+  ],
+  "nuevas": []
+ },
+ "datos_version": {
+  "A": {
+   "License": "—",
+   "Language": "—",
+   "Modality": "tabular o texto",
+   "Format": ".csv (1)",
+   "Field delimiter": "coma (,)",
+   "Separador decimal": "—",
+   "Commits hasta la versión": "2",
+   "Contributors hasta la versión": "1",
+   "Creation date › Version (fecha del commit)": "2025-11-04",
+   "Creation date › Repository": "2025-11-04",
+   "Real size (archivos de datos)": "0.5 MB",
+   "Declared size (irrelevante)": "—",
+   "Downloads / Likes (valor actual, no de la versión)": "9372 / 10 (consultado 2026-11-19)"
+  },
+  "B": {
+   "License": "other",
+   "Language": "eng (English)",
+   "Modality": "tabular o texto",
+   "Format": ".csv (1), .json (57)",
+   "Field delimiter": "coma (,)",
+   "Separador decimal": "—",
+   "Commits hasta la versión": "15",
+   "Contributors hasta la versión": "1",
+   "Creation date › Version (fecha del commit)": "2025-11-05",
+   "Creation date › Repository": "2025-11-04",
+   "Real size (archivos de datos)": "0.7 MB",
+   "Declared size (irrelevante)": "n<1K",
+   "Downloads / Likes (valor actual, no de la versión)": "9372 / 10 (consultado 2026-11-19)"
+  }
+ }
+}

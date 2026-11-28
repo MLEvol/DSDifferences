@@ -1,0 +1,251 @@
+{
+ "par": "N02",
+ "repo": "electricsheepafrica/africa-mauritius-amb-retail-outlets-f79e4584",
+ "version_A": "5ba53af1a0a75963207d4c66287ec3f8074d9c85",
+ "version_B": "8d37dcbb3a3336ee8587b6a6ef09f349b8a78f65",
+ "sha_A": "5ba53af1a0a75963207d4c66287ec3f8074d9c85",
+ "sha_B": "8d37dcbb3a3336ee8587b6a6ef09f349b8a78f65",
+ "backend": "ollama",
+ "modelo": "qwen2.5:7b",
+ "respuestas_A": {
+  "fuente": {
+   "valor": "[MDPA](https://data.govmu.org/dataset/amb-retail-outlets)",
+   "evidencia": "- **Publisher:** MDPA\n- **Source:** [AMB retail outlets](https://data.govmu.org/dataset/amb-retail-outlets)\n- **Resource:** [AMB-Retail-Outlets-with-coordinates_0.csv](https://data.govmu.org/dataset/224ce185-3580-4cd0-9039-5e84cb689a63/resource/78cb208c-dfd3-4c35-8220-0ca0d8c8b51c/download/amb-retail-outlets-with-coordinates_0.csv)",
+   "archivo": "./README.md"
+  },
+  "licencia": {
+   "valor": "cc-by-sa-4.0",
+   "evidencia": "- **License:** [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)",
+   "archivo": "./README.md"
+  },
+  "formato": {
+   "valor": ".parquet",
+   "evidencia": "- data/train-00000-of-00001.parquet (18581 bytes)",
+   "archivo": null
+  },
+  "separador": {
+   "valor": null,
+   "evidencia": null,
+   "archivo": null
+  },
+  "split": {
+   "valor": "[train]",
+   "evidencia": "ds = load_dataset(\"electricsheepafrica/africa-mauritius-amb-retail-outlets-f79e4584\")\ndf = ds[\"train\"].to_pandas()",
+   "archivo": null
+  },
+  "temporal": {
+   "valor": "1970 - 1970",
+   "evidencia": "| Country | Rows | First year | Last year | Name |\n|---------|-----:|-----------:|----------:|------|\n| `MUS` | 30 | 1970 | 1970 | `Mauritius` |",
+   "archivo": "./README.md"
+  }
+ },
+ "respuestas_B": {
+  "fuente": {
+   "valor": "[MDPA](https://data.govmu.org/dataset/amb-retail-outlets)",
+   "evidencia": "- **Publisher:** MDPA\n- **Source:** [AMB retail outlets](https://data.govmu.org/dataset/amb-retail-outlets)",
+   "archivo": "README.md"
+  },
+  "licencia": {
+   "valor": "cc-by-sa-4.0",
+   "evidencia": "\"license\": \"cc-by-sa-4.0\"",
+   "archivo": "metadata/configs.yaml"
+  },
+  "formato": {
+   "valor": ".parquet",
+   "evidencia": "- data/train-00000-of-00001.parquet (19506 bytes)",
+   "archivo": "Archivos de datos (1)"
+  },
+  "separador": {
+   "valor": "no aplica",
+   "evidencia": "No hay archivos CSV/TSV.",
+   "archivo": "Datos medidos automáticamente"
+  },
+  "split": {
+   "valor": "train: 30 filas",
+   "evidencia": "\"configs\": [{\"config_name\": \"default\", \"data_files\": [{\"split\": \"train\", \"path\": \"data/train-00000-of-00001.parquet\"}]}]",
+   "archivo": "metadata/configs.yaml"
+  },
+  "temporal": {
+   "valor": null,
+   "evidencia": null,
+   "archivo": null
+  }
+ },
+ "cambios_c100": [
+  {
+   "elemento": "tarea",
+   "descripcion": "Cambian las tareas declaradas; aparece tabular-classification; desaparece time-series-forecasting",
+   "valor_A": "task_categories: tabular-regression, time-series-forecasting",
+   "valor_B": "task_categories: tabular-classification, tabular-regression",
+   "evidencia": "cabecera YAML del README: task_categories",
+   "archivo": "README.md",
+   "origen": "regla",
+   "codigo": "—",
+   "nodo": "Fuera de la taxonomía (no sale)",
+   "interes": "no (fuera de la taxonomía)"
+  },
+  {
+   "elemento": "configuraciones",
+   "descripcion": "Cambian las configuraciones (subconjuntos) declaradas: configuraciones nuevas: default",
+   "valor_A": "—",
+   "valor_B": "default",
+   "evidencia": "cabecera YAML del README: configs",
+   "archivo": "README.md",
+   "origen": "regla",
+   "estado_c100": "sin_cambio",
+   "codigo": "C100",
+   "nodo": "Storage › Fragmentation (C100) › configuraciones de la cabecera YAML",
+   "interes": "no: no cambia cómo se reparten las tablas"
+  },
+  {
+   "elemento": "cita",
+   "descripcion": "Cambia la cita (sección Citation, BibTeX o CITATION) en README.md",
+   "valor_A": null,
+   "valor_B": null,
+   "evidencia": "@misc{electric_sheep_africa_africa_mauritius_amb_retail_outlets_f79e4584_1970,",
+   "archivo": "README.md",
+   "origen": "regla",
+   "codigo": "C000",
+   "nodo": "Other › Irrelevant › Citation",
+   "interes": "no (irrelevante)"
+  },
+  {
+   "elemento": "fecha_version",
+   "descripcion": "Fecha de creación de la versión: 2026-07-16 → 2026-08-08",
+   "valor_A": "2026-07-16",
+   "valor_B": "2026-08-08",
+   "evidencia": "fecha del commit de cada versión",
+   "archivo": "(historial)",
+   "origen": "regla",
+   "codigo": "C000",
+   "nodo": "Other › Relevant for analysis › Creation date › Version",
+   "interes": "sí"
+  },
+  {
+   "elemento": "commits",
+   "descripcion": "Commits hasta cada versión: 2 → 3 (+1 entre A y B); 22 días entre las dos versiones",
+   "valor_A": "2 (versión del 2026-07-16)",
+   "valor_B": "3 (versión del 2026-08-08)",
+   "evidencia": "historial de commits de Hugging Face",
+   "archivo": "(historial)",
+   "origen": "regla",
+   "codigo": "C000",
+   "nodo": "Other › Relevant for analysis › Commits",
+   "interes": "sí"
+  },
+  {
+   "elemento": "contribuidores",
+   "descripcion": "Contribuidores hasta cada versión: 1 → 2; nuevos: Kossiesa",
+   "valor_A": "Kossisoroyce",
+   "valor_B": "Kossiesa, Kossisoroyce",
+   "evidencia": "autores de los commits de Hugging Face",
+   "archivo": "(historial)",
+   "origen": "regla",
+   "codigo": "C000",
+   "nodo": "Other › Relevant for analysis › Contributors",
+   "interes": "sí"
+  },
+  {
+   "elemento": "tamano_real",
+   "descripcion": "Tamaño real de los archivos de datos: 18.6 KB → 19.5 KB (+5%)",
+   "valor_A": "18.6 KB",
+   "valor_B": "19.5 KB",
+   "evidencia": "tamaño de los archivos de datos en la lista del repositorio",
+   "archivo": "(inventario)",
+   "origen": "regla",
+   "codigo": "C000",
+   "nodo": "Other › Relevant for analysis › Real size",
+   "interes": "sí"
+  },
+  {
+   "elemento": "otros_metadatos",
+   "descripcion": "README.md: modificado (+40 / −39 líneas)",
+   "valor_A": null,
+   "valor_B": null,
+   "evidencia": "+30 rows - 1 Africa country - not-applicable - Repackaged by [Electric Sheep Africa](https://huggingface.co/electricsheepafrica)",
+   "archivo": "README.md",
+   "origen": "regla",
+   "codigo": "—",
+   "nodo": "Fuera de la taxonomía (no sale)",
+   "interes": "no (fuera de la taxonomía)"
+  },
+  {
+   "elemento": "otros_metadatos",
+   "descripcion": "metadata/source_snapshot.json: modificado (+23 / −23 líneas)",
+   "valor_A": null,
+   "valor_B": null,
+   "evidencia": "+    \"source_record_id\",",
+   "archivo": "metadata/source_snapshot.json",
+   "origen": "regla",
+   "codigo": "—",
+   "nodo": "Fuera de la taxonomía (no sale)",
+   "interes": "no (fuera de la taxonomía)"
+  }
+ ],
+ "otros_cambios_no_c100": [],
+ "descartados": [
+  {
+   "elemento": "split",
+   "descripcion": "Se cambió el modo de packaging del dataset",
+   "valor_A": "indicator_long",
+   "valor_B": "tabular_resource",
+   "evidencia": "| `mode` | tabular_resource |",
+   "archivo": "metadata/source_snapshot.json",
+   "origen": "modelo",
+   "motivo": "la evidencia no aparece en lo que cambió entre A y B"
+  },
+  {
+   "elemento": "licencia",
+   "descripcion": "Se cambió el valor de la licencia",
+   "valor_A": "CC BY-SA 4.0",
+   "valor_B": "CC-BY-SA-4.0",
+   "evidencia": "@misc{electric_sheep_africa_africa_mauritius_amb_retail_outlets_f79e4584_1970, ... url = {https://data.govmu.org/dataset/amb-retail-outlets}, year = {1970},}",
+   "archivo": "README.md",
+   "origen": "modelo",
+   "motivo": "la licencia es la misma en A y B (ccbysa40); solo cambia cómo está escrita"
+  }
+ ],
+ "esquema": "Dataset metadata (C000) y Storage › Fragmentation (C100), taxonomía del 20-nov",
+ "fragmentacion": {
+  "A": [
+   "1 archivo (.parquet) — columnas: country_iso3, country_name, date, dimension_address1, dimension_address2, dimension_address3 … (+20) — p. ej. data/train-00000-of-00001.parquet"
+  ],
+  "B": [
+   "1 archivo (.parquet) — columnas: address1, address2, address3, closing_hour, country_iso3, country_name … (+20) — p. ej. data/train-00000-of-00001.parquet"
+  ],
+  "C120": [],
+  "nuevas": []
+ },
+ "datos_version": {
+  "A": {
+   "License": "cc-by-sa-4.0",
+   "Language": "eng (English)",
+   "Modality": "tabular o texto",
+   "Format": ".parquet (1)",
+   "Field delimiter": "—",
+   "Separador decimal": "—",
+   "Commits hasta la versión": "2",
+   "Contributors hasta la versión": "1",
+   "Creation date › Version (fecha del commit)": "2026-07-16",
+   "Creation date › Repository": "2026-07-16",
+   "Real size (archivos de datos)": "18.6 KB",
+   "Declared size (irrelevante)": "n<1K",
+   "Downloads / Likes (valor actual, no de la versión)": "18 / 0 (consultado 2026-11-19)"
+  },
+  "B": {
+   "License": "cc-by-sa-4.0",
+   "Language": "eng (English)",
+   "Modality": "tabular o texto",
+   "Format": ".parquet (1)",
+   "Field delimiter": "—",
+   "Separador decimal": "—",
+   "Commits hasta la versión": "3",
+   "Contributors hasta la versión": "2",
+   "Creation date › Version (fecha del commit)": "2026-08-08",
+   "Creation date › Repository": "2026-07-16",
+   "Real size (archivos de datos)": "19.5 KB",
+   "Declared size (irrelevante)": "n<1K",
+   "Downloads / Likes (valor actual, no de la versión)": "18 / 0 (consultado 2026-11-19)"
+  }
+ }
+}

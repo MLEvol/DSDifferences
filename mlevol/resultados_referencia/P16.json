@@ -1,0 +1,169 @@
+{
+ "par": "P16",
+ "repo": "ArtificialAnalysis/AA-Omniscience-Public",
+ "version_A": "84eb6366703814122cd5bb1e597be37d4a9375fc",
+ "version_B": "15d6df3b7e097c8ece6eb941fe66461659209963",
+ "sha_A": "84eb6366703814122cd5bb1e597be37d4a9375fc",
+ "sha_B": "15d6df3b7e097c8ece6eb941fe66461659209963",
+ "backend": "ollama",
+ "modelo": "qwen2.5:7b",
+ "respuestas_A": {
+  "fuente": {
+   "valor": null,
+   "evidencia": null,
+   "archivo": null
+  },
+  "licencia": {
+   "valor": "Apache License 2.0",
+   "evidencia": "@dataset{artificialanalysis2025omniscience,\n  title={Artificial Analysis Omniscience (AA-Omniscience)},\n  author={Artificial Analysis Team},\n  year={2025},\n  publisher={Artificial Analysis}\n}",
+   "archivo": "README.md"
+  },
+  "formato": {
+   "valor": ".csv",
+   "evidencia": "- AA-Omniscience_dataset_public.csv (146847 bytes)",
+   "archivo": "Archivos de datos (1)"
+  },
+  "separador": {
+   "valor": ",",
+   "evidencia": "- Separador detectado en AA-Omniscience_dataset_public.csv: coma (,)",
+   "archivo": "Datos medidos automáticamente"
+  },
+  "split": {
+   "valor": null,
+   "evidencia": null,
+   "archivo": null
+  },
+  "temporal": {
+   "valor": null,
+   "evidencia": null,
+   "archivo": null
+  }
+ },
+ "respuestas_B": {
+  "fuente": {
+   "valor": null,
+   "evidencia": null,
+   "archivo": null
+  },
+  "licencia": {
+   "valor": "Apache License 2.0",
+   "evidencia": "@dataset{artificialanalysis2025omniscience, license = \"apache-2.0\", ...}",
+   "archivo": "README.md"
+  },
+  "formato": {
+   "valor": ".csv",
+   "evidencia": "- AA-Omniscience_dataset_public.csv (145476 bytes)",
+   "archivo": "Archivos de datos (1)"
+  },
+  "separador": {
+   "valor": ",",
+   "evidencia": "- Separador detectado en AA-Omniscience_dataset_public.csv: coma (,)",
+   "archivo": "Datos medidos automáticamente"
+  },
+  "split": {
+   "valor": null,
+   "evidencia": null,
+   "archivo": null
+  },
+  "temporal": {
+   "valor": null,
+   "evidencia": null,
+   "archivo": null
+  }
+ },
+ "cambios_c100": [
+  {
+   "elemento": "fecha_version",
+   "descripcion": "Fecha de creación de la versión: 2025-11-17 → 2025-11-20",
+   "valor_A": "2025-11-17",
+   "valor_B": "2025-11-20",
+   "evidencia": "fecha del commit de cada versión",
+   "archivo": "(historial)",
+   "origen": "regla",
+   "codigo": "C000",
+   "nodo": "Other › Relevant for analysis › Creation date › Version",
+   "interes": "sí"
+  },
+  {
+   "elemento": "commits",
+   "descripcion": "Commits hasta cada versión: 6 → 8 (+2 entre A y B); 3 días entre las dos versiones",
+   "valor_A": "6 (versión del 2025-11-17)",
+   "valor_B": "8 (versión del 2025-11-20)",
+   "evidencia": "historial de commits de Hugging Face",
+   "archivo": "(historial)",
+   "origen": "regla",
+   "codigo": "C000",
+   "nodo": "Other › Relevant for analysis › Commits",
+   "interes": "sí"
+  },
+  {
+   "elemento": "tamano_real",
+   "descripcion": "Tamaño real de los archivos de datos: 0.1 MB → 0.1 MB (-1%)",
+   "valor_A": "0.1 MB",
+   "valor_B": "0.1 MB",
+   "evidencia": "tamaño de los archivos de datos en la lista del repositorio",
+   "archivo": "(inventario)",
+   "origen": "regla",
+   "codigo": "C000",
+   "nodo": "Other › Relevant for analysis › Real size",
+   "interes": "sí"
+  },
+  {
+   "elemento": "otros_metadatos",
+   "valor_A": null,
+   "valor_B": "[Leaderboard and detailed results](https://artificialanalysis.ai/evaluations/omniscience)\n[Paper](https://arxiv.org/abs/2511.13029)",
+   "evidencia": "- [Leaderboard and detailed results](https://artificialanalysis.ai/evaluations/omniscience)\n- [Paper](https://arxiv.org/abs/2511.13029)",
+   "archivo": "README.md",
+   "origen": "modelo",
+   "descripcion": "Cambio en README.md: - [Leaderboard and detailed results](https://artificialanalysis.ai/evaluations/omniscience)\n- [Paper](https://arxiv.org/",
+   "codigo": "—",
+   "nodo": "Fuera de la taxonomía (no sale)",
+   "interes": "no (fuera de la taxonomía)"
+  }
+ ],
+ "otros_cambios_no_c100": [],
+ "descartados": [],
+ "esquema": "Dataset metadata (C000) y Storage › Fragmentation (C100), taxonomía del 20-nov",
+ "fragmentacion": {
+  "A": [
+   "1 archivo (.csv) — columnas: answer, domain, question, question_id, topic — p. ej. AA-Omniscience_dataset_public.csv"
+  ],
+  "B": [
+   "1 archivo (.csv) — columnas: answer, domain, question, question_id, topic — p. ej. AA-Omniscience_dataset_public.csv"
+  ],
+  "C120": [],
+  "nuevas": []
+ },
+ "datos_version": {
+  "A": {
+   "License": "apache-2.0",
+   "Language": "—",
+   "Modality": "tabular o texto",
+   "Format": ".csv (1)",
+   "Field delimiter": "coma (,)",
+   "Separador decimal": "—",
+   "Commits hasta la versión": "6",
+   "Contributors hasta la versión": "1",
+   "Creation date › Version (fecha del commit)": "2025-11-17",
+   "Creation date › Repository": "2025-11-17",
+   "Real size (archivos de datos)": "0.1 MB",
+   "Declared size (irrelevante)": "—",
+   "Downloads / Likes (valor actual, no de la versión)": "18380 / 57 (consultado 2026-11-19)"
+  },
+  "B": {
+   "License": "apache-2.0",
+   "Language": "—",
+   "Modality": "tabular o texto",
+   "Format": ".csv (1)",
+   "Field delimiter": "coma (,)",
+   "Separador decimal": "—",
+   "Commits hasta la versión": "8",
+   "Contributors hasta la versión": "1",
+   "Creation date › Version (fecha del commit)": "2025-11-20",
+   "Creation date › Repository": "2025-11-17",
+   "Real size (archivos de datos)": "0.1 MB",
+   "Declared size (irrelevante)": "—",
+   "Downloads / Likes (valor actual, no de la versión)": "18380 / 57 (consultado 2026-11-19)"
+  }
+ }
+}

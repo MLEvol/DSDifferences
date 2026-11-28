@@ -1,0 +1,153 @@
+{
+ "_nota": "Inventarios mínimos (las columnas salen de cabeceras, sin red). tam y id son inventados.",
+ "resharding_c110": {
+  "A": {
+   "repo": "prueba/frag",
+   "sha": "0000000000000000000000000000000000000000",
+   "archivos": [
+    {
+     "ruta": "data/train-00000-of-00002.csv",
+     "tam": 1000,
+     "id": "h-data/train-00000-of-00002.csv"
+    },
+    {
+     "ruta": "data/train-00001-of-00002.csv",
+     "tam": 1000,
+     "id": "h-data/train-00001-of-00002.csv"
+    }
+   ],
+   "cabeceras": {
+    "data/train-00000-of-00002.csv": "id,text,label\n1,hola,pos\n2,adios,neg\n",
+    "data/train-00001-of-00002.csv": "id,text,label\n1,hola,pos\n2,adios,neg\n"
+   }
+  },
+  "B": {
+   "repo": "prueba/frag",
+   "sha": "0000000000000000000000000000000000000000",
+   "archivos": [
+    {
+     "ruta": "data/train-00000-of-00003.csv",
+     "tam": 1000,
+     "id": "h-data/train-00000-of-00003.csv"
+    },
+    {
+     "ruta": "data/train-00001-of-00003.csv",
+     "tam": 1000,
+     "id": "h-data/train-00001-of-00003.csv"
+    },
+    {
+     "ruta": "data/train-00002-of-00003.csv",
+     "tam": 1000,
+     "id": "h-data/train-00002-of-00003.csv"
+    }
+   ],
+   "cabeceras": {
+    "data/train-00000-of-00003.csv": "id,text,label\n1,hola,pos\n2,adios,neg\n",
+    "data/train-00001-of-00003.csv": "id,text,label\n1,hola,pos\n2,adios,neg\n",
+    "data/train-00002-of-00003.csv": "id,text,label\n1,hola,pos\n2,adios,neg\n"
+   }
+  }
+ },
+ "filas_nuevas": {
+  "A": {
+   "repo": "prueba/frag",
+   "sha": "0000000000000000000000000000000000000000",
+   "archivos": [
+    {
+     "ruta": "data/part1.csv",
+     "tam": 1000,
+     "id": "h-data/part1.csv"
+    }
+   ],
+   "cabeceras": {
+    "data/part1.csv": "id,text,label\n1,hola,pos\n2,adios,neg\n"
+   }
+  },
+  "B": {
+   "repo": "prueba/frag",
+   "sha": "0000000000000000000000000000000000000000",
+   "archivos": [
+    {
+     "ruta": "data/part1.csv",
+     "tam": 1000,
+     "id": "h-data/part1.csv"
+    },
+    {
+     "ruta": "data/part2.csv",
+     "tam": 1000,
+     "id": "h-data/part2.csv"
+    }
+   ],
+   "cabeceras": {
+    "data/part1.csv": "id,text,label\n1,hola,pos\n2,adios,neg\n",
+    "data/part2.csv": "id,text,label\n1,hola,pos\n2,adios,neg\n"
+   }
+  }
+ },
+ "filas_eliminadas": {
+  "A": {
+   "repo": "prueba/frag",
+   "sha": "0000000000000000000000000000000000000000",
+   "archivos": [
+    {
+     "ruta": "data/part1.csv",
+     "tam": 1000,
+     "id": "h-data/part1.csv"
+    },
+    {
+     "ruta": "data/part2.csv",
+     "tam": 1000,
+     "id": "h-data/part2.csv"
+    }
+   ],
+   "cabeceras": {
+    "data/part1.csv": "id,text,label\n1,hola,pos\n2,adios,neg\n",
+    "data/part2.csv": "id,text,label\n1,hola,pos\n2,adios,neg\n"
+   }
+  },
+  "B": {
+   "repo": "prueba/frag",
+   "sha": "0000000000000000000000000000000000000000",
+   "archivos": [
+    {
+     "ruta": "data/part1.csv",
+     "tam": 1000,
+     "id": "h-data/part1.csv"
+    }
+   ],
+   "cabeceras": {
+    "data/part1.csv": "id,text,label\n1,hola,pos\n2,adios,neg\n"
+   }
+  }
+ },
+ "mismos_archivos": {
+  "A": {
+   "repo": "prueba/frag",
+   "sha": "0000000000000000000000000000000000000000",
+   "archivos": [
+    {
+     "ruta": "data/part1.csv",
+     "tam": 1000,
+     "id": "h-data/part1.csv"
+    }
+   ],
+   "cabeceras": {
+    "data/part1.csv": "id,text,label\n1,hola,pos\n2,adios,neg\n"
+   }
+  },
+  "B": {
+   "repo": "prueba/frag",
+   "sha": "0000000000000000000000000000000000000000",
+   "archivos": [
+    {
+     "ruta": "data/part1.csv",
+     "tam": 1000,
+     "id": "otro-hash"
+    }
+   ],
+   "cabeceras": {
+    "data/part1.csv": "id,text,label\n1,hola,pos\n2,adios,neg\n"
+   }
+  }
+ }
+}

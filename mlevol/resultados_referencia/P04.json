@@ -1,0 +1,241 @@
+{
+ "par": "P04",
+ "repo": "Congi-libya/bayan-simplification-corpus",
+ "version_A": "9496e7c77e8212357abe0d39d640a0ceafd72b5c",
+ "version_B": "e605ac37e247297d0b9ab75e9621a3341cb97ef5",
+ "sha_A": "9496e7c77e8212357abe0d39d640a0ceafd72b5c",
+ "sha_B": "e605ac37e247297d0b9ab75e9621a3341cb97ef5",
+ "backend": "ollama",
+ "modelo": "qwen2.5:7b",
+ "respuestas_A": {
+  "fuente": {
+   "valor": "BAREC-Shared-Task-2025-sent, CC BY-SA 4.0",
+   "evidencia": "- **BAREC-Shared-Task-2025-sent**, CC BY-SA 4.0. Raw files hashed: `c25577f23019a597` (train+dev+test concatenated, `scripts/barec_provenance.py::_barec_file_hash`). Re-derive with the fetch command in `data/README.md` and compare, to confirm no drift before reusing this export.",
+   "archivo": "README.md"
+  },
+  "licencia": {
+   "valor": "cc-by-sa-4.0",
+   "evidencia": "- license: cc-by-sa-4.0\n- license_name: cc-by-sa-4.0\n- license_link: https://creativecommons.org/licenses/by-sa/4.0/",
+   "archivo": "README.md"
+  },
+  "formato": {
+   "valor": ".csv; .jsonl",
+   "evidencia": "dataset_split.csv (732892 bytes)\nsynthetic_dev.jsonl (639800 bytes)\nsynthetic_test.jsonl (795053 bytes)\nsynthetic_train.jsonl (5386752 bytes)",
+   "archivo": null
+  },
+  "separador": {
+   "valor": ",",
+   "evidencia": "Separador detectado en dataset_split.csv: coma (,)",
+   "archivo": "dataset_split.csv"
+  },
+  "split": {
+   "valor": "train(10327), dev(1233), test(1512)",
+   "evidencia": "| split | count | notes \n|---|---|---\n| train | 10,327 | \n| dev | 1,233 | existing rows never move \n| test | 1,512 | existing rows never move; drawn only from BAREC-train-sourced rows (BAREC-test is the project's own locked eval set, `data/test_manifest.json` — never touched)",
+   "archivo": "README.md"
+  },
+  "temporal": {
+   "valor": null,
+   "evidencia": null,
+   "archivo": null
+  }
+ },
+ "respuestas_B": {
+  "fuente": {
+   "valor": null,
+   "evidencia": null,
+   "archivo": null
+  },
+  "licencia": {
+   "valor": "cc-by-sa-4.0",
+   "evidencia": "license: cc-by-sa-4.0\nlicense_name: cc-by-sa-4.0\nlicense_link: https://creativecommons.org/licenses/by-sa/4.0/",
+   "archivo": "README.md"
+  },
+  "formato": {
+   "valor": ".csv, .jsonl",
+   "evidencia": "- dataset_split.csv (824503 bytes)\n- synthetic_dev.jsonl (1213857 bytes)\n- synthetic_test.jsonl (1258207 bytes)\n- synthetic_train.jsonl (9626720 bytes)",
+   "archivo": "Archivos de datos"
+  },
+  "separador": {
+   "valor": ",",
+   "evidencia": "Separador detectado en dataset_split.csv: coma (,)",
+   "archivo": "Datos medidos automáticamente"
+  },
+  "split": {
+   "valor": "train/validation/test",
+   "evidencia": "| train | dev | test | total | share |\n|---|---|---|---|---|\n| generated | 8,236 | 1,048 | 1,098 | 10,382 | 69.3% |\n| identity | 1,939 | 260 | 284 | 2,483 | 16.6% |\n| protected | 1,147 | 137 | 89 | 1,373 | 9.2% |\n| short | 613 | 59 | 65 | 737 | 4.9% |\n| **total** | **11,935** | **1,504** | **1,536** | **14,975** | **"
+  },
+  "temporal": {
+   "valor": null,
+   "evidencia": null,
+   "archivo": null
+  }
+ },
+ "cambios_c100": [
+  {
+   "elemento": "fuente",
+   "descripcion": "Origen de los datos",
+   "valor_A": "BAREC-Shared-Task-2025-sent",
+   "valor_B": null,
+   "evidencia": "-  **BAREC-Shared-Task-2025-sent**, CC BY-SA 4.0.",
+   "archivo": "README.md",
+   "origen": "ambos",
+   "regla": "Cambia el modelo declarado como generador de los datos: aparece gemma (README.md)",
+   "codigo": "C000",
+   "nodo": "Source",
+   "interes": "sí"
+  },
+  {
+   "elemento": "split",
+   "descripcion": "Particiones de los datos",
+   "valor_A": null,
+   "valor_B": "12-13|Arts & Humanities|protected, 12-13|Arts & Humanities|short, 12-13|STEM|short, 12-13|Social Sciences|protected, 12-13|Social Sciences|short, 13-14|Arts & Humanities|protected, 13-14|Arts & Humanities|short, 13-14|Social Sciences|protected, 13-14|Social Sciences|short, 14-15|Arts & Humanities|protected, 14-15|Arts & Humanities|short, 14-15|Social Sciences|protected, 14-15|Social Sciences|short, 15+|Arts & Humanities|protected, 15+|Arts & Humanities|short, 15+|Social Sciences|short",
+   "evidencia": "+  \"12-13|Arts & Humanities|protected\": {\n+    \"dev_width\": 806,\n+    \"test_threshold\": 1008\n+  },\n+  \"12-13|Arts & Humanities|short\": {\n+    \"dev_width\": 806,\n+    \"test_threshold\": 1008\n+  },\n+  \"12-13|STEM|short\": {\n+    \"dev_width\": 806,\n+    \"test_threshold\": 1008\n+  },\n+  \"12-13|Social Sciences|protected\": {\n+    \"dev_width\": 806,\n+    \"test_threshold\": 1008\n+  },\n+  \"12-13|Social Sciences|short\": {\n+    \"dev_width\": 806,\n+    \"test_threshold\": 1008\n+  },\n+  \"13-14|Arts & Humanities|protected\": {\n+    \"dev_width\": 806,\n+    \"test_threshold\": 1008\n+  },\n+  \"13-14|Arts & Humanities|short\": {\n+    \"dev_width\": 806,\n+    \"test_threshold\": 1008\n+  },\n+  \"13-14|Social Sciences|protected\": {\n+    \"dev_width\": 806,\n+    \"test_threshold\": 1008\n+  },\n+  \"13-14|Social Sciences|short\": {\n+    \"dev_width\": 806,\n+    \"test_threshold\": 1008\n+  },\n+  \"14-15|Arts & Humanities|protected\": {\n+    \"dev_width\": 806,\n+    \"test_threshold\": 1008\n+  },\n+  \"14-15|Arts & Humanities|short\": {\n+    \"dev_width\": 806,\n+    \"test_threshold\": 1008\n+  },\n+  \"14-15|Social Sciences|protected\": {\n+    \"dev_width\": 806,\n+    \"test_threshold\": 1008\n+  },\n+  \"14-15|Social Sciences|short\": {\n+    \"dev_width\": 806,\n+    \"test_threshold\": 1008\n+  },\n+  \"15+|Arts & Humanities|protected\": {\n+    \"dev_width\": 806,\n+    \"test_threshold\": 1008\n+  },\n+  \"15+|Arts & Humanities|short\": {\n+    \"dev_width\": 806,\n+    \"test_threshold\": 1008\n+  },\n+  \"15+|Social Sciences|short\": {\n+    \"dev_width\": 806,\n+    \"test_threshold\": 1008\n+  }",
+   "archivo": "dataset_split_thresholds.json",
+   "origen": "modelo",
+   "codigo": "C000",
+   "nodo": "Train/Test split",
+   "interes": "sí"
+  },
+  {
+   "elemento": "fecha_version",
+   "descripcion": "Fecha de creación de la versión: 2026-09-26 → 2026-09-29",
+   "valor_A": "2026-09-26",
+   "valor_B": "2026-09-29",
+   "evidencia": "fecha del commit de cada versión",
+   "archivo": "(historial)",
+   "origen": "regla",
+   "codigo": "C000",
+   "nodo": "Other › Relevant for analysis › Creation date › Version",
+   "interes": "sí"
+  },
+  {
+   "elemento": "commits",
+   "descripcion": "Commits hasta cada versión: 15 → 16 (+1 entre A y B); 2 días entre las dos versiones",
+   "valor_A": "15 (versión del 2026-09-26)",
+   "valor_B": "16 (versión del 2026-09-29)",
+   "evidencia": "historial de commits de Hugging Face",
+   "archivo": "(historial)",
+   "origen": "regla",
+   "codigo": "C000",
+   "nodo": "Other › Relevant for analysis › Commits",
+   "interes": "sí"
+  },
+  {
+   "elemento": "tamano_real",
+   "descripcion": "Tamaño real de los archivos de datos: 7.6 MB → 12.9 MB (+71%)",
+   "valor_A": "7.6 MB",
+   "valor_B": "12.9 MB",
+   "evidencia": "tamaño de los archivos de datos en la lista del repositorio",
+   "archivo": "(inventario)",
+   "origen": "regla",
+   "codigo": "C000",
+   "nodo": "Other › Relevant for analysis › Real size",
+   "interes": "sí"
+  },
+  {
+   "elemento": "otros_metadatos",
+   "descripcion": "Nombre del dataset",
+   "valor_A": "Bayan DeepSeek Synthetic Simplification Corpus",
+   "valor_B": "Bayan Synthetic Simplification Corpus",
+   "evidencia": "-  pretty_name: Bayan DeepSeek Synthetic Simplification Corpus\n+  pretty_name: Bayan Synthetic Simplification Corpus",
+   "archivo": "README.md",
+   "origen": "modelo",
+   "codigo": "—",
+   "nodo": "Fuera de la taxonomía (no sale)",
+   "interes": "no (fuera de la taxonomía)"
+  },
+  {
+   "elemento": "otros_metadatos",
+   "descripcion": "Otros campos de la cabecera YAML del README: pretty_name; nombre: Bayan DeepSeek Synthetic Simplification Corpus → Bayan Synthetic Simplification Corpus",
+   "valor_A": null,
+   "valor_B": null,
+   "evidencia": "cabecera YAML del README: pretty_name",
+   "archivo": "README.md",
+   "origen": "regla",
+   "codigo": "—",
+   "nodo": "Fuera de la taxonomía (no sale)",
+   "interes": "no (fuera de la taxonomía)"
+  }
+ ],
+ "otros_cambios_no_c100": [],
+ "descartados": [
+  {
+   "elemento": "otros_metadatos",
+   "descripcion": "Descripción del dataset, versiones, autores, documentación, notas de publicación",
+   "valor_A": null,
+   "valor_B": null,
+   "evidencia": null,
+   "archivo": null,
+   "origen": "modelo",
+   "motivo": "la evidencia no aparece en lo que cambió entre A y B"
+  },
+  {
+   "elemento": "formato",
+   "descripcion": "Formato de los archivos",
+   "valor_A": "parquet",
+   "valor_B": null,
+   "evidencia": "-  `.gitignore` blocks `*.parquet`/`pred_*.jsonl`/`*_predictions.csv` repo-wide (licensed source text can't be redistributed via git). The actual pair data ships on HF, public (BAREC's licence permits it) — see counts and hashes below; only code + this card go in the PR.",
+   "archivo": "README.md",
+   "origen": "modelo",
+   "motivo": "el inventario no midió ningún cambio de formato"
+  },
+  {
+   "elemento": "licencia",
+   "descripcion": "Licencia del dataset",
+   "valor_A": "CC BY-SA 4.0",
+   "valor_B": null,
+   "evidencia": "-  **BAREC-Shared-Task-2025-sent**, CC BY-SA 4.0.",
+   "archivo": "README.md",
+   "origen": "modelo",
+   "motivo": "la licencia es la misma en A y B (ccbysa40); solo cambia cómo está escrita"
+  }
+ ],
+ "esquema": "Dataset metadata (C000) y Storage › Fragmentation (C100), taxonomía del 20-nov",
+ "fragmentacion": {
+  "A": [
+   "1 archivo (.csv) — columnas: ID, barec_split, split, stratum — p. ej. dataset_split.csv",
+   "3 archivos (.jsonl) — columnas: ID, acceptance_tier, equivalence_score, original_text, pair_type, readability_lead … (+1) — p. ej. synthetic_dev.jsonl"
+  ],
+  "B": [
+   "1 archivo (.csv) — columnas: ID, barec_split, split, stratum — p. ej. dataset_split.csv",
+   "3 archivos (.jsonl) — columnas: Domain, ID, Source, acceptance_tier, equivalence_score, generator_model … (+9) — p. ej. synthetic_dev.jsonl"
+  ],
+  "C120": [
+   "versión A: 2 tablas con columnas distintas (fragmentación vertical o tablas distintas: no se unen y no sale)",
+   "versión B: 2 tablas con columnas distintas (fragmentación vertical o tablas distintas: no se unen y no sale)"
+  ],
+  "nuevas": []
+ },
+ "datos_version": {
+  "A": {
+   "License": "cc-by-sa-4.0",
+   "Language": "ara (Arabic)",
+   "Modality": "tabular o texto",
+   "Format": ".csv (1), .jsonl (3)",
+   "Field delimiter": "coma (,)",
+   "Separador decimal": "—",
+   "Commits hasta la versión": "15",
+   "Contributors hasta la versión": "2",
+   "Creation date › Version (fecha del commit)": "2026-09-26",
+   "Creation date › Repository": "2026-09-25",
+   "Real size (archivos de datos)": "7.6 MB",
+   "Declared size (irrelevante)": "10K<n<100K",
+   "Downloads / Likes (valor actual, no de la versión)": "73 / 3 (consultado 2026-11-19)"
+  },
+  "B": {
+   "License": "cc-by-sa-4.0",
+   "Language": "ara (Arabic)",
+   "Modality": "tabular o texto",
+   "Format": ".csv (1), .jsonl (3)",
+   "Field delimiter": "coma (,)",
+   "Separador decimal": "—",
+   "Commits hasta la versión": "16",
+   "Contributors hasta la versión": "2",
+   "Creation date › Version (fecha del commit)": "2026-09-29",
+   "Creation date › Repository": "2026-09-25",
+   "Real size (archivos de datos)": "12.9 MB",
+   "Declared size (irrelevante)": "10K<n<100K",
+   "Downloads / Likes (valor actual, no de la versión)": "73 / 3 (consultado 2026-11-19)"
+  }
+ }
+}

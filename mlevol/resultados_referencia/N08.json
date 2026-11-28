@@ -1,0 +1,165 @@
+{
+ "par": "N08",
+ "repo": "Fancy-MLLM/R1-Onevision-Bench",
+ "version_A": "0613894f316fc4a00395c0c1bcc959622669df3e",
+ "version_B": "4b7e8133a300fd5287960472859f6db4e66a8878",
+ "sha_A": "0613894f316fc4a00395c0c1bcc959622669df3e",
+ "sha_B": "4b7e8133a300fd5287960472859f6db4e66a8878",
+ "backend": "ollama",
+ "modelo": "qwen2.5:7b",
+ "respuestas_A": {
+  "fuente": {
+   "valor": "R1-Onevision-Bench",
+   "evidencia": "- Yi Yang*, Xiaoxuan He*, Hongkun Pan*, Xiyan Jiang, Yan Deng, Xingtao Yang, Haoyu Lu, Minfeng Zhu†, Bo Zhang†, Wei Chen†\n- *Equal contribution. †Corresponding authors.",
+   "archivo": "README.md"
+  },
+  "licencia": {
+   "valor": "apache-2.0",
+   "evidencia": "\"license\": \"apache-2.0\"",
+   "archivo": "README.md"
+  },
+  "formato": {
+   "valor": ".tsv",
+   "evidencia": "in-the-wild.tsv (4364070 bytes)",
+   "archivo": "in_the_wild.tsv"
+  },
+  "separador": {
+   "valor": "\t",
+   "evidencia": "Separador detectado en in_the_wild.tsv: tabulador (\t)",
+   "archivo": null
+  },
+  "split": {
+   "valor": null,
+   "evidencia": null,
+   "archivo": null
+  },
+  "temporal": {
+   "valor": null,
+   "evidencia": null,
+   "archivo": null
+  }
+ },
+ "respuestas_B": {
+  "fuente": {
+   "valor": "R1-Onevision-Bench",
+   "evidencia": "- To assess the reasoning capabilities of MLLMs, we have created a dedicated multimodal reasoning benchmark, **R1-Onevision-Bench**.",
+   "archivo": "README.md"
+  },
+  "licencia": {
+   "valor": "apache-2.0",
+   "evidencia": "- license: apache-2.0",
+   "archivo": "README.md"
+  },
+  "formato": {
+   "valor": ".tsv",
+   "evidencia": null,
+   "archivo": null
+  },
+  "separador": {
+   "valor": "\t",
+   "evidencia": "- Separador detectado en in_the_wild.tsv: tabulador (\t)\n- Separador detectado en r1-onevision_wild_2k.tsv: tabulador (\t)",
+   "archivo": "README.md"
+  },
+  "split": {
+   "valor": null,
+   "evidencia": null,
+   "archivo": null
+  },
+  "temporal": {
+   "valor": null,
+   "evidencia": null,
+   "archivo": null
+  }
+ },
+ "cambios_c100": [
+  {
+   "elemento": "fragmentos",
+   "subtipo": "C110",
+   "descripcion": "Misma tabla con archivos añadidos o quitados (tabla con columnas answer, category, choices, image, index … (+2)): 1 → 2 archivos; solo se añade 1 archivo (p. ej. r1-onevision_wild_2k). El diagrama MultiFile los une en una tabla, así que no es fragmentación sino filas nuevas o eliminadas",
+   "valor_A": "in_the_wild.tsv",
+   "valor_B": "in_the_wild.tsv, r1-onevision_wild_2k.tsv",
+   "evidencia": "lista de archivos y columnas de cada archivo",
+   "archivo": "(inventario)",
+   "origen": "regla",
+   "interes_c100": "no: son filas nuevas (C421, herramienta de Joan)",
+   "codigo": "C421/C422 (Joan)",
+   "nodo": "Storage › Fragmentation (C100) › archivos añadidos o quitados (no es C110: filas nuevas o eliminadas)",
+   "interes": "no: son filas nuevas (C421, herramienta de Joan)"
+  },
+  {
+   "elemento": "commits",
+   "descripcion": "Commits hasta cada versión: 26 → 27 (+1 entre A y B); 0 días entre las dos versiones",
+   "valor_A": "26 (versión del 2025-02-22)",
+   "valor_B": "27 (versión del 2025-02-22)",
+   "evidencia": "historial de commits de Hugging Face",
+   "archivo": "(historial)",
+   "origen": "regla",
+   "codigo": "C000",
+   "nodo": "Other › Relevant for analysis › Commits",
+   "interes": "sí"
+  },
+  {
+   "elemento": "tamano_real",
+   "descripcion": "Tamaño real de los archivos de datos: 4.4 MB → 58.4 MB (+1238%)",
+   "valor_A": "4.4 MB",
+   "valor_B": "58.4 MB",
+   "evidencia": "tamaño de los archivos de datos en la lista del repositorio",
+   "archivo": "(inventario)",
+   "origen": "regla",
+   "codigo": "C000",
+   "nodo": "Other › Relevant for analysis › Real size",
+   "interes": "sí"
+  }
+ ],
+ "otros_cambios_no_c100": [
+  {
+   "tipo": "tablas_nuevas_o_eliminadas",
+   "descripcion": "Se añadió un nuevo archivo tsv llamado 'r1-onevision_wild_2k.tsv'.",
+   "origen": "modelo"
+  }
+ ],
+ "descartados": [],
+ "esquema": "Dataset metadata (C000) y Storage › Fragmentation (C100), taxonomía del 20-nov",
+ "fragmentacion": {
+  "A": [
+   "1 archivo (.tsv) — columnas: answer, category, choices, image, index, level … (+1) — p. ej. in_the_wild.tsv"
+  ],
+  "B": [
+   "2 archivos (.tsv) — columnas: answer, category, choices, image, index, level … (+1) — p. ej. in_the_wild.tsv"
+  ],
+  "C120": [],
+  "nuevas": []
+ },
+ "datos_version": {
+  "A": {
+   "License": "apache-2.0",
+   "Language": "—",
+   "Modality": "tabular o texto",
+   "Format": ".tsv (1)",
+   "Field delimiter": "tabulador (\\t)",
+   "Separador decimal": "—",
+   "Commits hasta la versión": "26",
+   "Contributors hasta la versión": "1",
+   "Creation date › Version (fecha del commit)": "2025-02-22",
+   "Creation date › Repository": "2025-02-09",
+   "Real size (archivos de datos)": "4.4 MB",
+   "Declared size (irrelevante)": "1K<n<10K",
+   "Downloads / Likes (valor actual, no de la versión)": "260 / 3 (consultado 2026-11-19)"
+  },
+  "B": {
+   "License": "apache-2.0",
+   "Language": "—",
+   "Modality": "tabular o texto",
+   "Format": ".tsv (2)",
+   "Field delimiter": "tabulador (\\t)",
+   "Separador decimal": "—",
+   "Commits hasta la versión": "27",
+   "Contributors hasta la versión": "1",
+   "Creation date › Version (fecha del commit)": "2025-02-22",
+   "Creation date › Repository": "2025-02-09",
+   "Real size (archivos de datos)": "58.4 MB",
+   "Declared size (irrelevante)": "1K<n<10K",
+   "Downloads / Likes (valor actual, no de la versión)": "260 / 3 (consultado 2026-11-19)"
+  }
+ }
+}

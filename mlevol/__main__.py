@@ -1,0 +1,32 @@
+"""
+Punto de entrada único (desde la raíz del repositorio):
+
+    python -m mlevol --versiones versions.csv --backend ninguno     Joan + agente + informe común (con conexión)
+    python -m mlevol --sin-conexion --salida C:/mlv/x               lo mismo, sin conexión, sobre una descarga
+    python -m mlevol --solo-descargar --versiones versions.csv     fases de Joan (si hacen falta), pares y descarga
+    python -m mlevol descargar --pares pares.csv --salida /ruta     solo descarga, venv ligero (gessi2)
+
+`python -m mlevol --help` y `python -m mlevol descargar --help` dan todas las opciones.
+"""
+import sys
+from pathlib import Path
+
+
+def main():
+    argv = sys.argv[1:]
+    mlevol = str(Path(__file__).resolve().parent)
+    if mlevol not in sys.path:                     # paquetes de primer nivel: agente, integracion
+        sys.path.insert(0, mlevol)
+    if argv and argv[0] == "descargar":
+        from integracion import bloqueador         # solo biblioteca estándar
+        bloqueador.instalar()                      # antes de cualquier import no estándar
+        from integracion import descarga
+        return descarga.main(argv[1:])
+    if argv and argv[0] == "ejecutar":
+        argv = argv[1:]
+    from integracion import ejecutar
+    return ejecutar.main(argv)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

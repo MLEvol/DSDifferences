@@ -1,0 +1,8 @@
+dataset_id,version_label,version_order,version_source,commit_sha,commit_date,authors,approx_size_bytes,session_commit_count,status
+alea-institute/kl3m-filter-data-dotgov-www.seaway.dot.gov,session-1,1,commit_session,a849d515d5f98da97a1d480df7419b2acbc661cc,2025-02-04T19:58:16+00:00,alea-institute,131226,1,ok
+alea-institute/kl3m-filter-data-dotgov-www.seaway.dot.gov,session-2,2,commit_session,e107c7324afab107b578f6ba4ee679e3219dde98,2026-10-19T14:07:17+00:00,alea-institute,103460,1,ok
+tartuNLP/ifeval_et,session-1,1,commit_session,861381a7cee6456a2525f72f18452a40df9748df,2025-08-06T12:23:06+00:00,adorkin,120301,1,ok
+tartuNLP/ifeval_et,session-2,2,commit_session,ed11238b9b74968ed992e304c8a50160371f0a1e,2025-12-30T11:20:08+00:00,adorkin,125803,1,ok
+cambridgeltl/xcopa,session-1,1,commit_session,4d887df613076f004c2703a542e8d06658702b51,2022-01-25T15:34:24+00:00,system,72342,1,ok
+cambridgeltl/xcopa,session-2,2,commit_session,196aee381f3383e32cc4184700782c6883e8e3de,2022-03-03T10:45:03+00:00,albertvillanova,119617,1,ok
+cambridgeltl/xcopa,session-3,3,commit_session,6b1eff0af3e75652af99594a39abdaba1c38651e,2022-03-28T16:22:13+00:00,albertvillanova,98929,1,ok

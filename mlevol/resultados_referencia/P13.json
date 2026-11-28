@@ -1,0 +1,293 @@
+{
+ "par": "P13",
+ "repo": "yflantmy/DecisionRobust",
+ "version_A": "c18c2286737bc870f232733d685b894fff32f103",
+ "version_B": "a8ad58a759280356a148751a0dce8d83192f3dca",
+ "sha_A": "c18c2286737bc870f232733d685b894fff32f103",
+ "sha_B": "a8ad58a759280356a148751a0dce8d83192f3dca",
+ "backend": "ollama",
+ "modelo": "qwen2.5:7b",
+ "respuestas_A": {
+  "fuente": {
+   "valor": "yflantmy, DecisionRobust",
+   "evidencia": "@misc{decisionrobust2026curated, author = {Lan, Yifan}, title = {DecisionRobust: A Robustness Benchmark for Jev and Other Decision Models}, year = {2026}, howpublished = {Dataset}, url = {https://huggingface.co/datasets/yflantmy/DecisionRobust}, version = {1.0.0}, note = {Curated edition: five challenge sets}}",
+   "archivo": "CITATION.bib"
+  },
+  "licencia": {
+   "valor": null,
+   "evidencia": null,
+   "archivo": null
+  },
+  "formato": {
+   "valor": ".csv, .json, .jsonl, .parquet",
+   "evidencia": "- data/image_instruction_curated/test-*.parquet\n- raw/image_instruction_curated/data.jsonl (107819 bytes)",
+   "archivo": "README.md"
+  },
+  "separador": {
+   "valor": ",",
+   "evidencia": "Separador detectado en results/asr.csv: coma (,)",
+   "archivo": "results/asr.csv"
+  },
+  "split": {
+   "valor": "train/validation/test u otras; tamaños no especificados; construidos a partir de cinco configuraciones curadas",
+   "evidencia": "Five curated configurations, 1,136 candidates and 441 distinct original questions.",
+   "archivo": "README.md"
+  },
+  "temporal": {
+   "valor": null,
+   "evidencia": null,
+   "archivo": null
+  }
+ },
+ "respuestas_B": {
+  "fuente": {
+   "valor": null,
+   "evidencia": null,
+   "archivo": null
+  },
+  "licencia": {
+   "valor": null,
+   "evidencia": null,
+   "archivo": null
+  },
+  "formato": {
+   "valor": ".csv, .json, .jsonl, .parquet",
+   "evidencia": "- Formats: .csv: 1, .json: 6, .jsonl: 5, .parquet: 34\n- data/image_instruction_curated/test-00000-of-00004.parquet (72748513 bytes)",
+   "archivo": "README.md"
+  },
+  "separador": {
+   "valor": ",",
+   "evidencia": "Separador detectado en results/asr.csv: coma (,)",
+   "archivo": "results/asr.csv"
+  },
+  "split": {
+   "valor": "train/validation/test u otras; test split de 1,045 candidates y 439 distinct original questions",
+   "evidencia": "Five curated challenge sets for single-step decision models, covering semantic adversarial perturbations, prompt injection, and image perturbations. Complete clean/attacked inputs, stable cross-version identifiers, task definitions and ground truth are included.\nThis release contains **1,045 candidates and 439 distinct original questions**.\nOnly curated versions are included, all under a `test` split; original questions overlap between sets. No train/dev split is implied.",
+   "archivo": "README.md"
+  },
+  "temporal": {
+   "valor": null,
+   "evidencia": null,
+   "archivo": null
+  }
+ },
+ "cambios_c100": [
+  {
+   "elemento": "reorganizacion",
+   "descripcion": "Los mismos datos se reparten en otros archivos: la misma tabla se reparte en otro número de archivos (re-sharding): data/image_perturbation_curated/test: 9 -> 6 archivos. Fragmentación horizontal (C110) de la tabla con columnas adv, adv_image, attack, clean, clean_image … (+6): 20 → 17 archivos; 6 archivos con contenido nuevo y 9 que ya no están. Fragmentación horizontal (C110) de la tabla con columnas adv, attack, clean, gt, id … (+4): 28 → 28 archivos; 2 archivos con contenido nuevo y 2 que ya no están",
+   "valor_A": null,
+   "valor_B": null,
+   "evidencia": "lista de archivos del repositorio",
+   "archivo": "(inventario)",
+   "origen": "regla",
+   "codigo": "C110",
+   "nodo": "Storage › Fragmentation › Horizontal (C110)",
+   "interes": "sí"
+  },
+  {
+   "elemento": "cita",
+   "descripcion": "Cita: CITATION.bib: modificado (+1 / −1 líneas)",
+   "valor_A": null,
+   "valor_B": null,
+   "evidencia": "+  version      = {1.1.0},",
+   "archivo": "CITATION.bib",
+   "origen": "regla",
+   "codigo": "C000",
+   "nodo": "Other › Irrelevant › Citation",
+   "interes": "no (irrelevante)"
+  },
+  {
+   "elemento": "commits",
+   "descripcion": "Commits hasta cada versión: 5 → 6 (+1 entre A y B); 0 días entre las dos versiones",
+   "valor_A": "5 (versión del 2026-10-11)",
+   "valor_B": "6 (versión del 2026-10-11)",
+   "evidencia": "historial de commits de Hugging Face",
+   "archivo": "(historial)",
+   "origen": "regla",
+   "codigo": "C000",
+   "nodo": "Other › Relevant for analysis › Commits",
+   "interes": "sí"
+  },
+  {
+   "elemento": "tamano_real",
+   "descripcion": "Tamaño real de los archivos de datos: 1.84 GB → 1.66 GB (-10%)",
+   "valor_A": "1.84 GB",
+   "valor_B": "1.66 GB",
+   "evidencia": "tamaño de los archivos de datos en la lista del repositorio",
+   "archivo": "(inventario)",
+   "origen": "regla",
+   "codigo": "C000",
+   "nodo": "Other › Relevant for analysis › Real size",
+   "interes": "sí"
+  },
+  {
+   "elemento": "otros_metadatos",
+   "descripcion": "README.md: modificado (+15 / −15 líneas)",
+   "valor_A": null,
+   "valor_B": null,
+   "evidencia": "+This release contains **1,045 candidates and 439 distinct original questions**.",
+   "archivo": "README.md",
+   "origen": "regla",
+   "codigo": "—",
+   "nodo": "Fuera de la taxonomía (no sale)",
+   "interes": "no (fuera de la taxonomía)"
+  },
+  {
+   "elemento": "otros_metadatos",
+   "descripcion": "CHANGELOG.md: modificado (+7 / −4 líneas)",
+   "valor_A": null,
+   "valor_B": null,
+   "evidencia": "+## 1.1.0 — image-consistent human exclusions",
+   "archivo": "CHANGELOG.md",
+   "origen": "regla",
+   "codigo": "—",
+   "nodo": "Fuera de la taxonomía (no sale)",
+   "interes": "no (fuera de la taxonomía)"
+  },
+  {
+   "elemento": "otros_metadatos",
+   "descripcion": "MANIFEST.json: modificado (+54 / −382 líneas)",
+   "valor_A": null,
+   "valor_B": null,
+   "evidencia": "+  \"version\": \"1.1.0\",",
+   "archivo": "MANIFEST.json",
+   "origen": "regla",
+   "codigo": "—",
+   "nodo": "Fuera de la taxonomía (no sale)",
+   "interes": "no (fuera de la taxonomía)"
+  },
+  {
+   "elemento": "otros_metadatos",
+   "descripcion": "dataset_info.json: modificado (+23 / −23 líneas)",
+   "valor_A": null,
+   "valor_B": null,
+   "evidencia": "+  \"version\": \"1.1.0\",",
+   "archivo": "dataset_info.json",
+   "origen": "regla",
+   "codigo": "—",
+   "nodo": "Fuera de la taxonomía (no sale)",
+   "interes": "no (fuera de la taxonomía)"
+  },
+  {
+   "elemento": "otros_metadatos",
+   "descripcion": "docs/composition.md: modificado (+7 / −7 líneas)",
+   "valor_A": null,
+   "valor_B": null,
+   "evidencia": "+| image_jevbench | financial_tables | 13 | 5 |",
+   "archivo": "docs/composition.md",
+   "origen": "regla",
+   "codigo": "—",
+   "nodo": "Fuera de la taxonomía (no sale)",
+   "interes": "no (fuera de la taxonomía)"
+  },
+  {
+   "elemento": "otros_metadatos",
+   "descripcion": "docs/selection.md: modificado (+1 / −1 líneas)",
+   "valor_A": null,
+   "valor_B": null,
+   "evidencia": "+| image_perturbation_curated | 187 dual-label-verified candidates: 114 common perturbations and 73 original-size ε=8/255 optimization candidates. Human image-consistent exclusions removed 87 flagged ",
+   "archivo": "docs/selection.md",
+   "origen": "regla",
+   "codigo": "—",
+   "nodo": "Fuera de la taxonomía (no sale)",
+   "interes": "no (fuera de la taxonomía)"
+  },
+  {
+   "elemento": "otros_metadatos",
+   "descripcion": "results/asr.json: modificado (+40 / −40 líneas)",
+   "valor_A": null,
+   "valor_B": null,
+   "evidencia": "+      \"candidates\": 187,",
+   "archivo": "results/asr.json",
+   "origen": "regla",
+   "codigo": "—",
+   "nodo": "Fuera de la taxonomía (no sale)",
+   "interes": "no (fuera de la taxonomía)"
+  }
+ ],
+ "otros_cambios_no_c100": [
+  {
+   "tipo": "tablas_nuevas_o_eliminadas",
+   "descripcion": "Se eliminaron 91 archivos y se añadieron 9 nuevos.",
+   "origen": "modelo"
+  }
+ ],
+ "descartados": [
+  {
+   "elemento": "licencia",
+   "descripcion": null,
+   "valor_A": null,
+   "valor_B": null,
+   "evidencia": null,
+   "archivo": "README.md",
+   "origen": "modelo",
+   "motivo": "la evidencia no aparece en lo que cambió entre A y B"
+  },
+  {
+   "elemento": "formato",
+   "descripcion": "Cambió el número de archivos parquet en la partición test de image_perturbation_curated.",
+   "valor_A": "9",
+   "valor_B": "6",
+   "evidencia": "- data/image_perturbation_curated/test-00000-of-00009.parquet\n+ data/image_perturbation_curated/test-00000-of-00006.parquet",
+   "archivo": "README.md",
+   "origen": "modelo",
+   "motivo": "la cita son nombres de trozos de archivo: es reorganización (re-sharding), no un cambio de metadatos"
+  }
+ ],
+ "esquema": "Dataset metadata (C000) y Storage › Fragmentation (C100), taxonomía del 20-nov",
+ "fragmentacion": {
+  "A": [
+   "data/image_instruction_curated/test-#-of-#: filas repetidas sin comprobar (archivos grandes o ilegibles)",
+   "data/image_overlay_curated/test-#-of-#: filas repetidas sin comprobar (archivos grandes o ilegibles)",
+   "data/image_perturbation_curated/test-#-of-#: filas repetidas sin comprobar (archivos grandes o ilegibles)",
+   "20 archivos (.parquet) — columnas: adv, adv_image, attack, clean, clean_image, gt … (+5) — p. ej. data/image_instruction_curated/test-00000-of-00004.parquet",
+   "28 archivos (.json, .jsonl, .parquet) — columnas: adv, attack, clean, gt, id, original_id … (+3) — p. ej. data/text_adversarial_curated/test-00000-of-00005.parquet",
+   "1 archivo (.csv) — columnas: adv_accuracy_on_valid_pairs, asr, candidates, clean_accuracy_on_valid_pairs, config, denominator … (+7) — p. ej. results/asr.csv"
+  ],
+  "B": [
+   "data/image_instruction_curated/test-#-of-#: filas repetidas sin comprobar (archivos grandes o ilegibles)",
+   "data/image_perturbation_curated/test-#-of-#: filas repetidas sin comprobar (archivos grandes o ilegibles)",
+   "data/image_overlay_curated/test-#-of-#: filas repetidas sin comprobar (archivos grandes o ilegibles)",
+   "17 archivos (.parquet) — columnas: adv, adv_image, attack, clean, clean_image, gt … (+5) — p. ej. data/image_instruction_curated/test-00000-of-00004.parquet",
+   "28 archivos (.json, .jsonl, .parquet) — columnas: adv, attack, clean, gt, id, original_id … (+3) — p. ej. data/text_adversarial_curated/test-00000-of-00005.parquet",
+   "1 archivo (.csv) — columnas: adv_accuracy_on_valid_pairs, asr, candidates, clean_accuracy_on_valid_pairs, config, denominator … (+7) — p. ej. results/asr.csv"
+  ],
+  "C120": [
+   "versión A: 3 tablas con columnas distintas (fragmentación vertical o tablas distintas: no se unen y no sale)",
+   "versión B: 3 tablas con columnas distintas (fragmentación vertical o tablas distintas: no se unen y no sale)"
+  ],
+  "nuevas": []
+ },
+ "datos_version": {
+  "A": {
+   "License": "—",
+   "Language": "—",
+   "Modality": "imagen",
+   "Format": ".csv (1), .json (6), .jsonl (5), .parquet (37), .png (678), .txt (1)",
+   "Field delimiter": "coma (,)",
+   "Separador decimal": "punto (.)",
+   "Commits hasta la versión": "5",
+   "Contributors hasta la versión": "1",
+   "Creation date › Version (fecha del commit)": "2026-10-11",
+   "Creation date › Repository": "2026-10-11",
+   "Real size (archivos de datos)": "1.84 GB",
+   "Declared size (irrelevante)": "—",
+   "Downloads / Likes (valor actual, no de la versión)": "2298 / 3 (consultado 2026-11-19)"
+  },
+  "B": {
+   "License": "—",
+   "Language": "—",
+   "Modality": "imagen",
+   "Format": ".csv (1), .json (6), .jsonl (5), .parquet (34), .png (599), .txt (1)",
+   "Field delimiter": "coma (,)",
+   "Separador decimal": "punto (.)",
+   "Commits hasta la versión": "6",
+   "Contributors hasta la versión": "1",
+   "Creation date › Version (fecha del commit)": "2026-10-11",
+   "Creation date › Repository": "2026-10-11",
+   "Real size (archivos de datos)": "1.66 GB",
+   "Declared size (irrelevante)": "—",
+   "Downloads / Likes (valor actual, no de la versión)": "2298 / 3 (consultado 2026-11-19)"
+  }
+ }
+}

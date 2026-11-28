@@ -1,0 +1,15 @@
+# Dependencias de mlevol (agente C000/C100 integrado) que NO están ya en el requirements.txt de Joan.
+# Un solo venv para las dos herramientas, desde la raíz del repositorio:
+#     python -m venv venv
+#     venv/Scripts/python -m pip install -r requirements.txt -r mlevol/requirements.txt      (Windows)
+#     venv/bin/python -m pip install -r requirements.txt -r mlevol/requirements.txt          (Linux)
+#
+# huggingface_hub, pandas, pyarrow, PyYAML, certifi y pytest NO se fijan aquí: mandan las versiones del
+# requirements.txt de Joan (huggingface_hub==1.18.0, pandas==3.0.3, pyarrow==25.0.1…), así un `git merge
+# upstream/develop` que las cambie no choca con este archivo. El agente funciona con huggingface_hub >= 1.0
+# (probado con 1.18.0, la de Joan, y con 2.4.0; ver mlevol/README.md).
+#
+# Fuera de pip: Ollama (https://ollama.com) con `ollama pull qwen2.5:7b`, solo para --backend ollama.
+
+pycountry>=22.3     # agente: idiomas ISO 639-3 (piezas de MLAssetSelection)
+tenacity>=8.2       # agente: reintentos ante el límite de Hugging Face (429, 5xx)

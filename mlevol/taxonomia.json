@@ -1,0 +1,73 @@
+{
+  "_descripcion": "ÚNICO sitio de los códigos y nodos de la taxonomía que usan el agente C000/C100 (agente/config.py, agente/taxonomia.py, reglas, informes y evaluación) y el informe común (integracion/informe.py). Para reorganizar los códigos se edita este archivo (y las pruebas que comprueban los valores). En los textos, {metadatos}, {fragmentacion}, {horizontal}, {vertical}, {filas_anadidas} y {filas_eliminadas} se sustituyen por los códigos de 'codigos'. Los códigos de Joan (C210…C530) no están aquí: salen de su diffengine/output.py (CODE_DESCRIPTIONS).",
+  "esquema": "taxonomía del 20-nov",
+  "codigos": {
+    "metadatos": "C000",
+    "fragmentacion": "C100",
+    "horizontal": "C110",
+    "vertical": "C120",
+    "filas_anadidas": "C421",
+    "filas_eliminadas": "C422",
+    "sin_codigo": "—"
+  },
+  "nombres": {
+    "metadatos": "Dataset metadata",
+    "fragmentacion": "Storage › Fragmentation",
+    "horizontal": "Storage › Fragmentation › Horizontal",
+    "vertical": "Storage › Fragmentation › Vertical"
+  },
+  "codigo_filas": "{filas_anadidas}/{filas_eliminadas} (Joan)",
+  "nodos": {
+    "licencia": "License",
+    "idioma": "Language",
+    "modalidad": "Modality",
+    "formato": "Format",
+    "fuente": "Source",
+    "procedencia": "Source",
+    "separador": "Field delimiter",
+    "split": "Train/Test split",
+    "valores_categoricos": "Description of categorical values (Order and meaning)",
+    "fecha_version": "Other › Relevant for analysis › Creation date › Version",
+    "tamano_real": "Other › Relevant for analysis › Real size",
+    "tamano_declarado": "Other › Irrelevant › Declared size",
+    "commits": "Other › Relevant for analysis › Commits",
+    "contribuidores": "Other › Relevant for analysis › Contributors",
+    "cita": "Other › Irrelevant › Citation"
+  },
+  "nodo_temporal": "Temporal characteristics",
+  "temporal_sub": {
+    "periodo": "Data collection periods",
+    "frecuencia": "Frecuencia de recolección o publicación",
+    "muestreo": "Sampling frequency"
+  },
+  "nodo_horizontal": "Storage › Fragmentation › Horizontal ({horizontal})",
+  "nodo_vertical": "Storage › Fragmentation › Vertical ({vertical})",
+  "nodo_configuraciones": "Storage › Fragmentation ({fragmentacion}) › configuraciones de la cabecera YAML",
+  "nodo_filas_anadidas": "Storage › Fragmentation ({fragmentacion}) › archivos añadidos o quitados (no es {horizontal}: filas nuevas o eliminadas)",
+  "nodo_fuera": "Fuera de la taxonomía (no sale)",
+  "arbol": [
+    ["License", "cabecera YAML (normalizada) y modelo"],
+    ["Language", "cabecera YAML (`language`, `multilinguality`)"],
+    ["Modality", "extensiones de los archivos de datos"],
+    ["Format", "inventario de archivos"],
+    ["Source", "modelo (texto) y cabecera YAML (`source_datasets`, creadores)"],
+    ["Temporal characteristics › Data collection periods", "regla de rangos de años y modelo"],
+    ["Temporal characteristics › Frecuencia de recolección o publicación", "regla de frecuencias (daily, monthly, cada mes…)"],
+    ["Temporal characteristics › Sampling frequency", "regla de fps, Hz, sampling rate, intervalos"],
+    ["Field delimiter", "primeras líneas de los CSV/TSV, separador declarado y separador decimal"],
+    ["Train/Test split", "modelo y cabecera YAML (`configs`, `dataset_info`)"],
+    ["Description of categorical values (Order and meaning)", "cabecera YAML (`class_label`)"],
+    ["Other › Relevant for analysis › Creation date › Repository", "no cambia entre versiones: va en los datos por versión"],
+    ["Other › Relevant for analysis › Creation date › Version", "fecha del commit de cada versión"],
+    ["Other › Relevant for analysis › Downloads", "Hugging Face solo da el valor actual: no hay valor por versión"],
+    ["Other › Relevant for analysis › Likes", "Hugging Face solo da el valor actual: no hay valor por versión"],
+    ["Other › Relevant for analysis › Commits", "historial de commits"],
+    ["Other › Relevant for analysis › Contributors", "autores de los commits"],
+    ["Other › Relevant for analysis › Real size", "suma del tamaño de los archivos de datos"],
+    ["Other › Irrelevant › Libraries, Hosting platforms, Regions", "no se reportan"],
+    ["Other › Irrelevant › Declared size", "cabecera YAML (`size_categories`, filas y bytes de `dataset_info`)"],
+    ["Other › Irrelevant › Citation", "sección Citation, BibTeX y CITATION.cff"],
+    ["{nodo_horizontal}", "los mismos datos, con las mismas columnas, repartidos de otra forma (re-sharding, renombrar, reagrupar)"],
+    ["{nodo_vertical}", "columnas distintas entre archivos: se descarta y no sale (solo se anota)"]
+  ]
+}

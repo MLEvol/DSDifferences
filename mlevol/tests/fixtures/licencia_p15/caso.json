@@ -1,0 +1,21 @@
+{
+ "_nota": "Caso P15: el LICENSE es nuevo en B y el modelo dio un valor para A.",
+ "archivos_A": [
+  "README.md",
+  "data/attacks.csv"
+ ],
+ "archivos_B": [
+  "README.md",
+  "LICENSE",
+  "data/attacks.csv"
+ ],
+ "cambio_modelo": {
+  "elemento": "licencia",
+  "descripcion": "Se añade una licencia",
+  "valor_A": "CC BY 4.0",
+  "valor_B": "MIT",
+  "evidencia": "MIT License",
+  "archivo": "LICENSE",
+  "origen": "modelo"
+ }
+}

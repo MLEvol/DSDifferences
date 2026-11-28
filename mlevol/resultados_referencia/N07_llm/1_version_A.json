@@ -1,0 +1,43 @@
+{
+ "backend": "ollama",
+ "modelo": "qwen2.5:7b",
+ "segundos": 10.5,
+ "uso": {
+  "prompt_tokens": 879,
+  "completion_tokens": 182
+ },
+ "prompt": "Te paso los metadatos de UNA versión de un dataset de Hugging Face.\n\nResponde estas 6 preguntas sobre el dataset en su conjunto:\n- fuente: de dónde provienen los datos (quién los recolectó o generó, cómo, de qué dataset o sitio derivan) y dónde se aloja o publica el dataset (URL de origen).\n- licencia: licencia o términos de uso del dataset.\n- formato: formato(s) de archivo en que se distribuyen los datos (csv, parquet, jsonl, json, arrow...).\n- separador: delimitador de campos de los archivos de texto tabulares (csv/tsv). \"no aplica\" si no hay archivos de ese tipo.\n- split: particiones de los datos (train/validation/test u otras), sus tamaños y cómo se construyeron.\n- temporal: periodo en que se recolectaron los datos, años o fechas que cubren los datos, frecuencia de muestreo (p. ej. fps, Hz) y fechas de actualización del contenido. NO cuenta la fecha de publicación de la versión ni la fecha de un commit.\n\nReglas:\n- Usa solo lo que aparece en los archivos o en los datos medidos automáticamente.\n- \"valor\" es un resumen corto (máximo 300 caracteres) y concreto: nombres, números, fechas.\n- \"evidencia\" es una cita literal del archivo indicado en \"archivo\".\n- Si el dato no aparece, \"valor\": null.\n- El nombre del repositorio o de la organización NO es evidencia: la fuente, la licencia, etc. tienen que estar escritas en un archivo de metadatos.\n\nDevuelve exactamente este JSON:\n{\n \"fuente\": {\n  \"valor\": \"texto o null\",\n  \"evidencia\": \"cita literal o null\",\n  \"archivo\": \"ruta o null\"\n },\n \"licencia\": {\n  \"valor\": \"texto o null\",\n  \"evidencia\": \"cita literal o null\",\n  \"archivo\": \"ruta o null\"\n },\n \"formato\": {\n  \"valor\": \"texto o null\",\n  \"evidencia\": \"cita literal o null\",\n  \"archivo\": \"ruta o null\"\n },\n \"separador\": {\n  \"valor\": \"texto o null\",\n  \"evidencia\": \"cita literal o null\",\n  \"archivo\": \"ruta o null\"\n },\n \"split\": {\n  \"valor\": \"texto o null\",\n  \"evidencia\": \"cita literal o null\",\n  \"archivo\": \"ruta o null\"\n },\n \"temporal\": {\n  \"valor\": \"texto o null\",\n  \"evidencia\": \"cita literal o null\",\n  \"archivo\": \"ruta o null\"\n }\n}\n\n=== METADATOS ===\nRepositorio: TurkuNLP/Turku-WebQA  (revisión c2fb55b96568a02c1eead5e2979bc1bd8ca02b4c, commit c2fb55b)\n\n## Archivos de datos (0)\nFormatos: ninguno\n\n## Datos medidos automáticamente\n- No hay archivos CSV/TSV.\n- Cabecera YAML del README: {\"pretty_name\": \"Turku WebQA\", \"size_categories\": [\"100K<n<1M\"]}\n\n## Archivos de metadatos\n### README.md\n```\n---\nlanguage:\n- fi\ntags:\n- qa\npretty_name: Turku WebQA\nsize_categories:\n- 100K<n<1M\n---\n\nTurku WebQA dataset has 237,000 question-answer pairs.\n```\n",
+ "respuesta_texto": "{\n \"fuente\": {\n  \"valor\": \"TurkuNLP\",\n  \"evidencia\": \"Turku WebQA dataset has 237,000 question-answer pairs.\",\n  \"archivo\": \"README.md\"\n },\n \"licencia\": {\n  \"valor\": null,\n  \"evidencia\": null,\n  \"archivo\": null\n },\n \"formato\": {\n  \"valor\": null,\n  \"evidencia\": null,\n  \"archivo\": null\n },\n \"separador\": {\n  \"valor\": null,\n  \"evidencia\": null,\n  \"archivo\": null\n },\n \"split\": {\n  \"valor\": null,\n  \"evidencia\": null,\n  \"archivo\": null\n },\n \"temporal\": {\n  \"valor\": null,\n  \"evidencia\": null,\n  \"archivo\": null\n }\n}",
+ "respuesta": {
+  "fuente": {
+   "valor": "TurkuNLP",
+   "evidencia": "Turku WebQA dataset has 237,000 question-answer pairs.",
+   "archivo": "README.md"
+  },
+  "licencia": {
+   "valor": null,
+   "evidencia": null,
+   "archivo": null
+  },
+  "formato": {
+   "valor": null,
+   "evidencia": null,
+   "archivo": null
+  },
+  "separador": {
+   "valor": null,
+   "evidencia": null,
+   "archivo": null
+  },
+  "split": {
+   "valor": null,
+   "evidencia": null,
+   "archivo": null
+  },
+  "temporal": {
+   "valor": null,
+   "evidencia": null,
+   "archivo": null
+  }
+ }
+}

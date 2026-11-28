@@ -1,0 +1,3 @@
+index	question	choices	image	answer	level	category
+0	What is shown, in the picture, on the left?	['a cat, sleeping', 'a dog, running', 'a bird']	img_0.jpg	A	easy	animals
+2	partial

@@ -1,0 +1,43 @@
+{
+ "backend": "ollama",
+ "modelo": "qwen2.5:7b",
+ "segundos": 16.0,
+ "uso": {
+  "prompt_tokens": 1426,
+  "completion_tokens": 254
+ },
+ "prompt": "Te paso los metadatos de UNA versión de un dataset de Hugging Face.\n\nResponde estas 6 preguntas sobre el dataset en su conjunto:\n- fuente: de dónde provienen los datos (quién los recolectó o generó, cómo, de qué dataset o sitio derivan) y dónde se aloja o publica el dataset (URL de origen).\n- licencia: licencia o términos de uso del dataset.\n- formato: formato(s) de archivo en que se distribuyen los datos (csv, parquet, jsonl, json, arrow...).\n- separador: delimitador de campos de los archivos de texto tabulares (csv/tsv). \"no aplica\" si no hay archivos de ese tipo.\n- split: particiones de los datos (train/validation/test u otras), sus tamaños y cómo se construyeron.\n- temporal: periodo en que se recolectaron los datos, años o fechas que cubren los datos, frecuencia de muestreo (p. ej. fps, Hz) y fechas de actualización del contenido. NO cuenta la fecha de publicación de la versión ni la fecha de un commit.\n\nReglas:\n- Usa solo lo que aparece en los archivos o en los datos medidos automáticamente.\n- \"valor\" es un resumen corto (máximo 300 caracteres) y concreto: nombres, números, fechas.\n- \"evidencia\" es una cita literal del archivo indicado en \"archivo\".\n- Si el dato no aparece, \"valor\": null.\n- El nombre del repositorio o de la organización NO es evidencia: la fuente, la licencia, etc. tienen que estar escritas en un archivo de metadatos.\n\nDevuelve exactamente este JSON:\n{\n \"fuente\": {\n  \"valor\": \"texto o null\",\n  \"evidencia\": \"cita literal o null\",\n  \"archivo\": \"ruta o null\"\n },\n \"licencia\": {\n  \"valor\": \"texto o null\",\n  \"evidencia\": \"cita literal o null\",\n  \"archivo\": \"ruta o null\"\n },\n \"formato\": {\n  \"valor\": \"texto o null\",\n  \"evidencia\": \"cita literal o null\",\n  \"archivo\": \"ruta o null\"\n },\n \"separador\": {\n  \"valor\": \"texto o null\",\n  \"evidencia\": \"cita literal o null\",\n  \"archivo\": \"ruta o null\"\n },\n \"split\": {\n  \"valor\": \"texto o null\",\n  \"evidencia\": \"cita literal o null\",\n  \"archivo\": \"ruta o null\"\n },\n \"temporal\": {\n  \"valor\": \"texto o null\",\n  \"evidencia\": \"cita literal o null\",\n  \"archivo\": \"ruta o null\"\n }\n}\n\n=== METADATOS ===\nRepositorio: Fancy-MLLM/R1-Onevision-Bench  (revisión 4b7e8133a300fd5287960472859f6db4e66a8878, commit 4b7e813)\n\n## Archivos de datos (2)\nFormatos: .tsv: 2\n- in_the_wild.tsv (4364070 bytes)\n- r1-onevision_wild_2k.tsv (54024552 bytes)\n\n## Datos medidos automáticamente\n- Separador detectado en in_the_wild.tsv: tabulador (\\t)\n- Separador detectado en r1-onevision_wild_2k.tsv: tabulador (\\t)\n- Cabecera YAML del README: {\"license\": \"apache-2.0\", \"size_categories\": [\"1K<n<10K\"]}\n\n## Archivos de metadatos\n### README.md\n```\n---\nlicense: apache-2.0\ntask_categories:\n- question-answering\nsize_categories:\n- 1K<n<10K\n---\n# R1-Onevision-Bench\n\n[\\[📂 GitHub\\]](https://github.com/Fancy-MLLM/R1-Onevision)[\\[📝 Report\\]](https://yangyi-vai.notion.site/r1-onevision?pvs=4)\n[\\[🤗 HF Dataset\\]](https://huggingface.co/datasets/Fancy-MLLM/R1-onevision)  [\\[🤗 HF Model\\]](https://huggingface.co/Fancy-MLLM/R1-Onevision-7B) [\\[🤗 HF Demo\\]](https://huggingface.co/spaces/Fancy-MLLM/R1-OneVision)    \n\n\n\n## Dataset Overview\n\nTo assess the reasoning capabilities of MLLMs, we have created a dedicated multimodal reasoning benchmark, **R1-Onevision-Bench**. This benchmark comprehensively evaluates the model's performance in various reasoning tasks across different domains. The benchmark consists of:\n- A selection of reasoning tasks derived from AI2D, MMMU, SEEDBench, MMBench, and MathVision.\n- In-the-wild reasoning problems sourced from real-world scenarios.\n\n## Data Format\n\nIn-the-wild reasoning problems are stored in TSV format, with each row containing the following fields:\n\n- `index`: data id\n- `question`: visual reasoning question>\n- `answer`: ground truth answer\n- `category`: question category\n- `image`: base64\n- `choices`: available answer choices\n\n## Benchmark Distribution\n<img src=\"https://cdn-uploads.huggingface.co/production/uploads/65af78bb3e82498d4c65ed2a/6SOD1veww1pW-0WrZptNA.png\" width=\"50%\" />\n\n## R1-Onevision-Bench Authors\n- Yi Yang*, Xiaoxuan He*, Hongkun Pan*, Xiyan Jiang, Yan Deng, Xingtao Yang, Haoyu Lu, Minfeng Zhu†, Bo Zhang†, Wei Chen†\n- *Equal contribution. †Corresponding authors.\n\n## Benchmark Contact\n- Yi Yang: yang-yi@zju.edu.cn\n- Xiaoxuan He: xiaoxuanhe@zju.edu.cn\n- Hongkun Pan: panhongkun@zju.edu.cn\n```\n",
+ "respuesta_texto": "{\n \"fuente\": {\n  \"valor\": \"R1-Onevision-Bench\",\n  \"evidencia\": \"- To assess the reasoning capabilities of MLLMs, we have created a dedicated multimodal reasoning benchmark, **R1-Onevision-Bench**.\",\n  \"archivo\": \"README.md\"\n },\n \"licencia\": {\n  \"valor\": \"apache-2.0\",\n  \"evidencia\": \"- license: apache-2.0\",\n  \"archivo\": \"README.md\"\n },\n \"formato\": {\n  \"valor\": \".tsv\",\n  \"evidencia\": null,\n  \"archivo\": null\n },\n \"separador\": {\n  \"valor\": \"\\t\",\n  \"evidencia\": \"- Separador detectado en in_the_wild.tsv: tabulador (\\t)\\n- Separador detectado en r1-onevision_wild_2k.tsv: tabulador (\\t)\",\n  \"archivo\": \"README.md\"\n },\n \"split\": {\n  \"valor\": null,\n  \"evidencia\": null,\n  \"archivo\": null\n },\n \"temporal\": {\n  \"valor\": null,\n  \"evidencia\": null,\n  \"archivo\": null\n }\n}",
+ "respuesta": {
+  "fuente": {
+   "valor": "R1-Onevision-Bench",
+   "evidencia": "- To assess the reasoning capabilities of MLLMs, we have created a dedicated multimodal reasoning benchmark, **R1-Onevision-Bench**.",
+   "archivo": "README.md"
+  },
+  "licencia": {
+   "valor": "apache-2.0",
+   "evidencia": "- license: apache-2.0",
+   "archivo": "README.md"
+  },
+  "formato": {
+   "valor": ".tsv",
+   "evidencia": null,
+   "archivo": null
+  },
+  "separador": {
+   "valor": "\t",
+   "evidencia": "- Separador detectado en in_the_wild.tsv: tabulador (\t)\n- Separador detectado en r1-onevision_wild_2k.tsv: tabulador (\t)",
+   "archivo": "README.md"
+  },
+  "split": {
+   "valor": null,
+   "evidencia": null,
+   "archivo": null
+  },
+  "temporal": {
+   "valor": null,
+   "evidencia": null,
+   "archivo": null
+  }
+ }
+}

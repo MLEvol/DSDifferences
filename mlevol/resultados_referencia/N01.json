@@ -1,0 +1,233 @@
+{
+ "par": "N01",
+ "repo": "CVasNLPExperiments/Caltech101_with_background_test_google_flan_t5_xxl_mode_T_SPECIFIC_ns_100",
+ "version_A": "1c9e93bdc43900dfe33d1f039caabccb864f3770",
+ "version_B": "9c2b66d2fabaa8a4936df294f5c96667e3e806e6",
+ "sha_A": "1c9e93bdc43900dfe33d1f039caabccb864f3770",
+ "sha_B": "9c2b66d2fabaa8a4936df294f5c96667e3e806e6",
+ "backend": "ollama",
+ "modelo": "qwen2.5:7b",
+ "respuestas_A": {
+  "fuente": {
+   "valor": null,
+   "evidencia": null,
+   "archivo": null
+  },
+  "licencia": {
+   "valor": null,
+   "evidencia": null,
+   "archivo": null
+  },
+  "formato": {
+   "valor": ".parquet",
+   "evidencia": "lista de archivos",
+   "archivo": "(inventario)"
+  },
+  "separador": {
+   "valor": null,
+   "evidencia": null,
+   "archivo": null
+  },
+  "split": {
+   "valor": null,
+   "evidencia": null,
+   "archivo": null
+  },
+  "temporal": {
+   "valor": null,
+   "evidencia": null,
+   "archivo": null
+  },
+  "_sin_metadatos": true
+ },
+ "respuestas_B": {
+  "fuente": {
+   "valor": null,
+   "evidencia": null,
+   "archivo": null
+  },
+  "licencia": {
+   "valor": null,
+   "evidencia": null,
+   "archivo": null
+  },
+  "formato": {
+   "valor": ".parquet",
+   "evidencia": "- data/fewshot_0_clip_tags_ViT_L_14_Attributes_ViT_L_14_text_davinci_003_clip_tags_ViT_L_14_simple_specific_rices-00000-of-00001-6ce7722f398a1052.parquet (3874 bytes)",
+   "archivo": "README.md"
+  },
+  "separador": {
+   "valor": null,
+   "evidencia": null,
+   "archivo": null
+  },
+  "split": {
+   "valor": "[\"fewshot_0_clip_tags_ViT_L_14_Attributes_ViT_L_14_text_davinci_003_clip_tags_ViT_L_14_simple_specific_rices\"]",
+   "evidencia": "splits:\n  - name: fewshot_0_clip_tags_ViT_L_14_Attributes_ViT_L_14_text_davinci_003_clip_tags_ViT_L_14_simple_specific_rices\n    num_bytes: 14844\n    num_examples: 100",
+   "archivo": "README.md"
+  },
+  "temporal": {
+   "valor": null,
+   "evidencia": null,
+   "archivo": null
+  }
+ },
+ "cambios_c100": [
+  {
+   "elemento": "split",
+   "descripcion": "Se añadió una nueva partición 'fewshot_0_clip_tags_ViT_L_14_Attributes_ViT_L_14_text_davinci_003_clip_tags_ViT_L_14_simple_specific_rices' con 100 ejemplos y 14844 bytes.",
+   "valor_A": null,
+   "valor_B": "fewshot_0_clip_tags_ViT_L_14_Attributes_ViT_L_14_text_davinci_003_clip_tags_ViT_L_14_simple_specific_rices: num_bytes=14844, num_examples=100",
+   "evidencia": "- splits:\n- name: fewshot_0_clip_tags_ViT_L_14_Attributes_ViT_L_14_text_davinci_003_clip_tags_ViT_L_14_simple_specific_rices\n    num_bytes: 14844\n    num_examples: 100",
+   "archivo": "README.md",
+   "origen": "ambos",
+   "regla": "Cambian las particiones (splits) declaradas en dataset_info: default: aparecen fewshot_0_clip_tags_ViT_L_14_Attributes_ViT_L_14_text_davinci_003_clip_tags_ViT_L_14_simple_specific_rices",
+   "de_cabecera": true,
+   "codigo": "C000",
+   "nodo": "Train/Test split",
+   "interes": "sí"
+  },
+  {
+   "elemento": "tamano_declarado",
+   "descripcion": "Cambia el tamaño declarado: default (aparece en dataset_info): filas fewshot_0_clip_tags_ViT_L_14_Attributes_ViT_L_14_text_davinci_003_clip_tags_ViT_L_14_simple_specific_rices 100",
+   "valor_A": null,
+   "valor_B": null,
+   "evidencia": "cabecera YAML del README: dataset_info",
+   "archivo": "README.md",
+   "origen": "regla",
+   "codigo": "C000",
+   "nodo": "Other › Irrelevant › Declared size",
+   "interes": "no (irrelevante)"
+  },
+  {
+   "elemento": "esquema_declarado",
+   "descripcion": "Cambian las columnas declaradas en dataset_info: default (aparece): columnas id, prediction, prompt, true_label",
+   "valor_A": null,
+   "valor_B": null,
+   "evidencia": "cabecera YAML del README: dataset_info",
+   "archivo": "README.md",
+   "origen": "regla",
+   "codigo": "—",
+   "nodo": "Fuera de la taxonomía (no sale)",
+   "interes": "no (fuera de la taxonomía)"
+  },
+  {
+   "elemento": "commits",
+   "descripcion": "Commits hasta cada versión: 2 → 3 (+1 entre A y B); 0 días entre las dos versiones",
+   "valor_A": "2 (versión del 2023-04-05)",
+   "valor_B": "3 (versión del 2023-04-05)",
+   "evidencia": "historial de commits de Hugging Face",
+   "archivo": "(historial)",
+   "origen": "regla",
+   "codigo": "C000",
+   "nodo": "Other › Relevant for analysis › Commits",
+   "interes": "sí"
+  }
+ ],
+ "otros_cambios_no_c100": [],
+ "descartados": [
+  {
+   "elemento": "fuente",
+   "descripcion": null,
+   "valor_A": null,
+   "valor_B": null,
+   "evidencia": null,
+   "archivo": "README.md",
+   "origen": "modelo",
+   "motivo": "la evidencia no aparece en lo que cambió entre A y B"
+  },
+  {
+   "elemento": "licencia",
+   "descripcion": null,
+   "valor_A": null,
+   "valor_B": null,
+   "evidencia": null,
+   "archivo": "README.md",
+   "origen": "modelo",
+   "motivo": "la evidencia no aparece en lo que cambió entre A y B"
+  },
+  {
+   "elemento": "formato",
+   "descripcion": null,
+   "valor_A": null,
+   "valor_B": null,
+   "evidencia": null,
+   "archivo": "README.md",
+   "origen": "modelo",
+   "motivo": "la evidencia no aparece en lo que cambió entre A y B"
+  },
+  {
+   "elemento": "separador",
+   "descripcion": null,
+   "valor_A": null,
+   "valor_B": null,
+   "evidencia": null,
+   "archivo": "README.md",
+   "origen": "modelo",
+   "motivo": "la evidencia no aparece en lo que cambió entre A y B"
+  },
+  {
+   "elemento": "temporal",
+   "descripcion": null,
+   "valor_A": null,
+   "valor_B": null,
+   "evidencia": null,
+   "archivo": "README.md",
+   "origen": "modelo",
+   "motivo": "la evidencia no aparece en lo que cambió entre A y B"
+  },
+  {
+   "elemento": "otros_metadatos",
+   "descripcion": "Se añadió información sobre las características del dataset (features), el tamaño de descarga (download_size) y el tamaño del conjunto de datos (dataset_size). Se eliminaron los campos 'autores', 'título' y 'palabras clave'.",
+   "valor_A": null,
+   "valor_B": "dataset_info:\n  features:\n  - name: id\n    dtype: int64\n  - name: prompt\n    dtype: string\n  - name: true_label\n    dtype: string\n  - name: prediction\n    dtype: string\ndownload_size: 3874\ndataset_size: 14844",
+   "evidencia": "- dataset_info:\n- features:\n- name: id\n  dtype: int64\n- name: prompt\n  dtype: string\n- name: true_label\n  dtype: string\n- name: prediction\n  dtype: string\ndownload_size: 3874\ndataset_size: 14844",
+   "archivo": "README.md",
+   "origen": "modelo",
+   "motivo": "la cita solo está en la cabecera YAML del README, que ya revisan campo a campo las reglas de la cabecera"
+  }
+ ],
+ "esquema": "Dataset metadata (C000) y Storage › Fragmentation (C100), taxonomía del 20-nov",
+ "fragmentacion": {
+  "A": [
+   "1 archivo (.parquet) — columnas: id, prediction, prompt, true_label — p. ej. data/fewshot_0_clip_tags_ViT_L_14_Attributes_ViT_L_14_text_davinci_003_clip_tags_ViT_L_14_simple_specific_rices-00000-of-00001-6ce7722f398a1052.parquet"
+  ],
+  "B": [
+   "1 archivo (.parquet) — columnas: id, prediction, prompt, true_label — p. ej. data/fewshot_0_clip_tags_ViT_L_14_Attributes_ViT_L_14_text_davinci_003_clip_tags_ViT_L_14_simple_specific_rices-00000-of-00001-6ce7722f398a1052.parquet"
+  ],
+  "C120": [],
+  "nuevas": []
+ },
+ "datos_version": {
+  "A": {
+   "License": "—",
+   "Language": "—",
+   "Modality": "tabular o texto",
+   "Format": ".parquet (1)",
+   "Field delimiter": "—",
+   "Separador decimal": "—",
+   "Commits hasta la versión": "2",
+   "Contributors hasta la versión": "1",
+   "Creation date › Version (fecha del commit)": "2023-04-05",
+   "Creation date › Repository": "2023-04-05",
+   "Real size (archivos de datos)": "3.9 KB",
+   "Declared size (irrelevante)": "—",
+   "Downloads / Likes (valor actual, no de la versión)": "11 / 0 (consultado 2026-11-19)"
+  },
+  "B": {
+   "License": "—",
+   "Language": "—",
+   "Modality": "tabular o texto",
+   "Format": ".parquet (1)",
+   "Field delimiter": "—",
+   "Separador decimal": "—",
+   "Commits hasta la versión": "3",
+   "Contributors hasta la versión": "1",
+   "Creation date › Version (fecha del commit)": "2023-04-05",
+   "Creation date › Repository": "2023-04-05",
+   "Real size (archivos de datos)": "3.9 KB",
+   "Declared size (irrelevante)": "—",
+   "Downloads / Likes (valor actual, no de la versión)": "11 / 0 (consultado 2026-11-19)"
+  }
+ }
+}

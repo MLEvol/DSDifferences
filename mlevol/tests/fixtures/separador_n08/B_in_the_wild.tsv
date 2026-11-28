@@ -1,0 +1,4 @@
+index	question	choices	image	answer	level	category
+0	What is shown, in the picture, on the left?	['a cat, sleeping', 'a dog, running', 'a bird']	img_0.jpg	A	easy	animals
+1	Which, of these, is red?	['an apple, fresh', 'a leaf, green', 'the sky']	img_1.jpg	A	easy	colors
+2	partial

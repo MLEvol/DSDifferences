@@ -1,0 +1,43 @@
+{
+ "backend": "ollama",
+ "modelo": "qwen2.5:7b",
+ "segundos": 14.2,
+ "uso": {
+  "prompt_tokens": 1344,
+  "completion_tokens": 273
+ },
+ "prompt": "Te paso los metadatos de UNA versión de un dataset de Hugging Face.\n\nResponde estas 6 preguntas sobre el dataset en su conjunto:\n- fuente: de dónde provienen los datos (quién los recolectó o generó, cómo, de qué dataset o sitio derivan) y dónde se aloja o publica el dataset (URL de origen).\n- licencia: licencia o términos de uso del dataset.\n- formato: formato(s) de archivo en que se distribuyen los datos (csv, parquet, jsonl, json, arrow...).\n- separador: delimitador de campos de los archivos de texto tabulares (csv/tsv). \"no aplica\" si no hay archivos de ese tipo.\n- split: particiones de los datos (train/validation/test u otras), sus tamaños y cómo se construyeron.\n- temporal: periodo en que se recolectaron los datos, años o fechas que cubren los datos, frecuencia de muestreo (p. ej. fps, Hz) y fechas de actualización del contenido. NO cuenta la fecha de publicación de la versión ni la fecha de un commit.\n\nReglas:\n- Usa solo lo que aparece en los archivos o en los datos medidos automáticamente.\n- \"valor\" es un resumen corto (máximo 300 caracteres) y concreto: nombres, números, fechas.\n- \"evidencia\" es una cita literal del archivo indicado en \"archivo\".\n- Si el dato no aparece, \"valor\": null.\n- El nombre del repositorio o de la organización NO es evidencia: la fuente, la licencia, etc. tienen que estar escritas en un archivo de metadatos.\n\nDevuelve exactamente este JSON:\n{\n \"fuente\": {\n  \"valor\": \"texto o null\",\n  \"evidencia\": \"cita literal o null\",\n  \"archivo\": \"ruta o null\"\n },\n \"licencia\": {\n  \"valor\": \"texto o null\",\n  \"evidencia\": \"cita literal o null\",\n  \"archivo\": \"ruta o null\"\n },\n \"formato\": {\n  \"valor\": \"texto o null\",\n  \"evidencia\": \"cita literal o null\",\n  \"archivo\": \"ruta o null\"\n },\n \"separador\": {\n  \"valor\": \"texto o null\",\n  \"evidencia\": \"cita literal o null\",\n  \"archivo\": \"ruta o null\"\n },\n \"split\": {\n  \"valor\": \"texto o null\",\n  \"evidencia\": \"cita literal o null\",\n  \"archivo\": \"ruta o null\"\n },\n \"temporal\": {\n  \"valor\": \"texto o null\",\n  \"evidencia\": \"cita literal o null\",\n  \"archivo\": \"ruta o null\"\n }\n}\n\n=== METADATOS ===\nRepositorio: kowndinya23/flan2021-paraphrase-held-out  (revisión b898b5a9879c4708754e8d79afb793fdd4303184, commit b898b5a)\n\n## Archivos de datos (2)\nFormatos: .parquet: 2\n- data/train-00000-of-00001.parquet (105722527 bytes)\n- data/validation-00000-of-00001.parquet (10341138 bytes)\n\n## Datos medidos automáticamente\n- No hay archivos CSV/TSV.\n- Cabecera YAML del README: {\"configs\": [{\"config_name\": \"default\", \"data_files\": [{\"split\": \"train\", \"path\": \"data/train-*\"}, {\"split\": \"validation\", \"path\": \"data/validation-*\"}]}], \"dataset_info\": {\"features\": [{\"name\": \"prompt\", \"dtype\": \"string\"}, {\"name\": \"response\", \"dtype\": \"string\"}, {\"name\": \"task_source\", \"dtype\": \"string\"}, {\"name\": \"task_name\", \"dtype\": \"string\"}, {\"name\": \"template_type\", \"dtype\": \"string\"}], \"splits\": [{\"name\": \"train\", \"num_bytes\": 167613225.59223446, \"num_examples\": 100000}, {\"name\": \"validation\", \"num_bytes\": 16761322.559223447, \"num_examples\": 10000}], \"download_size\": 116063665, \"dataset_size\": 184374548.1514579}}\n\n## Archivos de metadatos\n### README.md\n```\n---\ndataset_info:\n  features:\n  - name: prompt\n    dtype: string\n  - name: response\n    dtype: string\n  - name: task_source\n    dtype: string\n  - name: task_name\n    dtype: string\n  - name: template_type\n    dtype: string\n  splits:\n  - name: train\n    num_bytes: 167613225.59223446\n    num_examples: 100000\n  - name: validation\n    num_bytes: 16761322.559223447\n    num_examples: 10000\n  download_size: 116063665\n  dataset_size: 184374548.1514579\nconfigs:\n- config_name: default\n  data_files:\n  - split: train\n    path: data/train-*\n  - split: validation\n    path: data/validation-*\n---\n\n```\n",
+ "respuesta_texto": "{\n \"fuente\": {\n  \"valor\": null,\n  \"evidencia\": null,\n  \"archivo\": null\n },\n \"licencia\": {\n  \"valor\": null,\n  \"evidencia\": null,\n  \"archivo\": null\n },\n \"formato\": {\n  \"valor\": \".parquet\",\n  \"evidencia\": \"- data/train-00000-of-00001.parquet (105722527 bytes)\\n- data/validation-00000-of-00001.parquet (10341138 bytes)\",\n  \"archivo\": \"data/train-00000-of-00001.parquet, data/validation-00000-of-00001.parquet\"\n },\n \"separador\": {\n  \"valor\": null,\n  \"evidencia\": null,\n  \"archivo\": null\n },\n \"split\": {\n  \"valor\": \"train/validation\",\n  \"evidencia\": \"{\\\"name\\\": \\\"train\\\", ...}, {\\\"name\\\": \\\"validation\\\", ...}\",\n  \"archivo\": \"README.md\"\n },\n \"temporal\": {\n  \"valor\": null,\n  \"evidencia\": null,\n  \"archivo\": null\n }\n}",
+ "respuesta": {
+  "fuente": {
+   "valor": null,
+   "evidencia": null,
+   "archivo": null
+  },
+  "licencia": {
+   "valor": null,
+   "evidencia": null,
+   "archivo": null
+  },
+  "formato": {
+   "valor": ".parquet",
+   "evidencia": "- data/train-00000-of-00001.parquet (105722527 bytes)\n- data/validation-00000-of-00001.parquet (10341138 bytes)",
+   "archivo": "data/train-00000-of-00001.parquet, data/validation-00000-of-00001.parquet"
+  },
+  "separador": {
+   "valor": null,
+   "evidencia": null,
+   "archivo": null
+  },
+  "split": {
+   "valor": "train/validation",
+   "evidencia": "{\"name\": \"train\", ...}, {\"name\": \"validation\", ...}",
+   "archivo": "README.md"
+  },
+  "temporal": {
+   "valor": null,
+   "evidencia": null,
+   "archivo": null
+  }
+ }
+}

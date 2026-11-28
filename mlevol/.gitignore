@@ -1,0 +1,7 @@
+# mlevol: lo que se genera al ejecutar y no se sube (el .gitignore de Joan, en la raíz, ya ignora .env, venv/ y
+# __pycache__/).
+.env
+venv_*/
+cache/
+resultados/
+servidor/resultados/

@@ -1,0 +1,265 @@
+{
+ "par": "P20",
+ "repo": "armnet/armnetbench_v01_lerobot_so101",
+ "version_A": "bae2b96893161c63b2a6155a850b16de38b262c5",
+ "version_B": "2e5e89aee0e7f081078d9d6ab3b279fc4b83ea84",
+ "sha_A": "bae2b96893161c63b2a6155a850b16de38b262c5",
+ "sha_B": "2e5e89aee0e7f081078d9d6ab3b279fc4b83ea84",
+ "backend": "ollama",
+ "modelo": "qwen2.5:7b",
+ "respuestas_A": {
+  "fuente": {
+   "valor": null,
+   "evidencia": null,
+   "archivo": null
+  },
+  "licencia": {
+   "valor": "apache-2.0",
+   "evidencia": "license: apache-2.0, en el README.md.",
+   "archivo": "README.md"
+  },
+  "formato": {
+   "valor": ".parquet, .mp4",
+   "evidencia": "- data/chunk-000/file-*.parquet (total de 112 archivos),\n- videos/observation.images.front/chunk-000/file-*.mp4 (total de 458 archivos).",
+   "archivo": "Archivos de datos"
+  },
+  "separador": {
+   "valor": null,
+   "evidencia": null,
+   "archivo": null
+  },
+  "split": {
+   "valor": "train: 0:2259",
+   "evidencia": "\"splits\": {\"train\": \"0:2259\"}, en meta/info.json.",
+   "archivo": "meta/info.json"
+  },
+  "temporal": {
+   "valor": null,
+   "evidencia": null,
+   "archivo": null
+  }
+ },
+ "respuestas_B": {
+  "fuente": {
+   "valor": "ArmnetBench v0.1 (LeRobot, single-arm SO-101)",
+   "evidencia": "ArmnetBench v0.1 — LeRobot (single-arm SO-101) in README.md",
+   "archivo": "README.md"
+  },
+  "licencia": {
+   "valor": "apache-2.0",
+   "evidencia": "license: apache-2.0 in README.md and meta/info.json",
+   "archivo": "README.md, meta/info.json"
+  },
+  "formato": {
+   "valor": ".parquet",
+   "evidencia": "data/chunk-000/file-000.parquet (330302 bytes) in data description",
+   "archivo": null
+  },
+  "separador": {
+   "valor": null,
+   "evidencia": null,
+   "archivo": null
+  },
+  "split": {
+   "valor": "{\"train\": \"0:2499\"}",
+   "evidencia": "\"splits\": {\"train\": \"0:2499\"} in meta/stats.json",
+   "archivo": "meta/stats.json"
+  },
+  "temporal": {
+   "valor": null,
+   "evidencia": null,
+   "archivo": null
+  }
+ },
+ "cambios_c100": [
+  {
+   "elemento": "reorganizacion",
+   "descripcion": "Los mismos datos se reparten en otros archivos: 434 archivos de datos cambian de nombre sin cambiar de contenido (p. ej. videos/observation.images.front/chunk-000/file-007.mp4 -> videos/observation.images.front/chunk-000/file-008.mp4)",
+   "valor_A": null,
+   "valor_B": null,
+   "evidencia": "lista de archivos del repositorio",
+   "archivo": "(inventario)",
+   "origen": "regla",
+   "interes_c100": "pendiente (solo archivos no tabulares: ¿C110?)",
+   "codigo": "C110",
+   "nodo": "Storage › Fragmentation › Horizontal (C110)",
+   "interes": "pendiente (solo archivos no tabulares: ¿C110?)"
+  },
+  {
+   "elemento": "fragmentos",
+   "subtipo": "C110",
+   "descripcion": "Misma tabla con archivos añadidos o quitados (tabla con columnas action, episode_index, frame_index, index, next.done … (+4)): 110 → 120 archivos; solo se añaden 10 archivos (p. ej. data/chunk-000/file-110). El diagrama MultiFile los une en una tabla, así que no es fragmentación sino filas nuevas o eliminadas",
+   "valor_A": "data/chunk-000/file-000.parquet, data/chunk-000/file-001.parquet, data/chunk-000/file-002.parquet, data/chunk-000/file-003.parquet … (+106)",
+   "valor_B": "data/chunk-000/file-000.parquet, data/chunk-000/file-001.parquet, data/chunk-000/file-002.parquet, data/chunk-000/file-003.parquet … (+116)",
+   "evidencia": "lista de archivos y columnas de cada archivo",
+   "archivo": "(inventario)",
+   "origen": "regla",
+   "interes_c100": "no: son filas nuevas (C421, herramienta de Joan)",
+   "codigo": "C421/C422 (Joan)",
+   "nodo": "Storage › Fragmentation (C100) › archivos añadidos o quitados (no es C110: filas nuevas o eliminadas)",
+   "interes": "no: son filas nuevas (C421, herramienta de Joan)"
+  },
+  {
+   "elemento": "fecha_version",
+   "descripcion": "Fecha de creación de la versión: 2026-07-03 → 2026-07-09",
+   "valor_A": "2026-07-03",
+   "valor_B": "2026-07-09",
+   "evidencia": "fecha del commit de cada versión",
+   "archivo": "(historial)",
+   "origen": "regla",
+   "codigo": "C000",
+   "nodo": "Other › Relevant for analysis › Creation date › Version",
+   "interes": "sí"
+  },
+  {
+   "elemento": "commits",
+   "descripcion": "Commits hasta cada versión: 12 → 20 (+8 entre A y B); 5 días entre las dos versiones",
+   "valor_A": "12 (versión del 2026-07-03)",
+   "valor_B": "20 (versión del 2026-07-09)",
+   "evidencia": "historial de commits de Hugging Face",
+   "archivo": "(historial)",
+   "origen": "regla",
+   "codigo": "C000",
+   "nodo": "Other › Relevant for analysis › Commits",
+   "interes": "sí"
+  },
+  {
+   "elemento": "tamano_real",
+   "descripcion": "Tamaño real de los archivos de datos: 53.94 GB → 60.59 GB (+12%)",
+   "valor_A": "53.94 GB",
+   "valor_B": "60.59 GB",
+   "evidencia": "tamaño de los archivos de datos en la lista del repositorio",
+   "archivo": "(inventario)",
+   "origen": "regla",
+   "codigo": "C000",
+   "nodo": "Other › Relevant for analysis › Real size",
+   "interes": "sí"
+  },
+  {
+   "elemento": "otros_metadatos",
+   "descripcion": "README.md: modificado (+8 / −8 líneas)",
+   "valor_A": null,
+   "valor_B": null,
+   "evidencia": "+[`armnet/armnetbench_v01_robometer`](https://huggingface.co/datasets/armnet/armnetbench_v01_robometer)",
+   "archivo": "README.md",
+   "origen": "regla",
+   "codigo": "—",
+   "nodo": "Fuera de la taxonomía (no sale)",
+   "interes": "no (fuera de la taxonomía)"
+  },
+  {
+   "elemento": "otros_metadatos",
+   "descripcion": "meta/info.json: modificado (+15 / −15 líneas)",
+   "valor_A": null,
+   "valor_B": null,
+   "evidencia": "+                \"video.extra_options\": {},",
+   "archivo": "meta/info.json",
+   "origen": "regla",
+   "codigo": "—",
+   "nodo": "Fuera de la taxonomía (no sale)",
+   "interes": "no (fuera de la taxonomía)"
+  },
+  {
+   "elemento": "otros_metadatos",
+   "descripcion": "meta/stats.json: modificado (+735 / −735 líneas)",
+   "valor_A": null,
+   "valor_B": null,
+   "evidencia": "+    \"next.done\": {",
+   "archivo": "meta/stats.json",
+   "origen": "regla",
+   "codigo": "—",
+   "nodo": "Fuera de la taxonomía (no sale)",
+   "interes": "no (fuera de la taxonomía)"
+  }
+ ],
+ "otros_cambios_no_c100": [
+  {
+   "tipo": "tablas_nuevas_o_eliminadas",
+   "descripcion": "Nuevos archivos: data/chunk-000/file-110.parquet a data/chunk-000/file-119.parquet y videos/observation.images.front/chunk-000/file-162.mp4 a videos/observation.images.top/chunk-000/file-177.mp4.",
+   "origen": "modelo"
+  }
+ ],
+ "descartados": [
+  {
+   "elemento": "licencia",
+   "descripcion": null,
+   "valor_A": null,
+   "valor_B": null,
+   "evidencia": "[`armnet/armnetbench_v01_robometer`](https://huggingface.co/datasets/armnet/armnetbench_v01_robometer) (subset `so101`). The bimanual embodiment is\n- | Episodes | 2,259 |\n- | Frames | 1,016,050 (~14.1 h at 20 fps) |\n- | Labels | `successful` / `failure` / `suboptimal` per episode (868 / 1,341 / 50 in preview) |",
+   "archivo": "README.md",
+   "origen": "modelo",
+   "motivo": "la licencia es la misma en A y B (apache20); solo cambia cómo está escrita"
+  },
+  {
+   "elemento": "split",
+   "descripcion": null,
+   "valor_A": null,
+   "valor_B": null,
+   "evidencia": "| `preview` | Early preview snapshot (superseded) |\n| `v1.0` / `main` | Full finalised release — **current release** |",
+   "archivo": "README.md",
+   "origen": "modelo",
+   "motivo": "split solo del modelo, sin cambio de configuraciones o splits en la cabecera YAML y sin texto de particiones en la cita"
+  },
+  {
+   "elemento": "temporal",
+   "descripcion": null,
+   "valor_A": null,
+   "valor_B": null,
+   "evidencia": "[`total_episodes`: 2499, `total_frames`: 1127881 (~15.7 h at 20 fps)]",
+   "archivo": "meta/info.json",
+   "origen": "modelo",
+   "subtipo": "muestreo",
+   "motivo": "temporal solo del modelo: la regla temporal no ve cambio de fechas ni de frecuencia y la cita no tiene ninguna fecha"
+  }
+ ],
+ "esquema": "Dataset metadata (C000) y Storage › Fragmentation (C100), taxonomía del 20-nov",
+ "fragmentacion": {
+  "A": [
+   "110 archivos (.parquet) — columnas: action, episode_index, frame_index, index, next.done, next.reward … (+3) — p. ej. data/chunk-000/file-000.parquet",
+   "1 archivo (.parquet) — columnas: data/chunk_index, data/file_index, dataset_from_index, dataset_to_index, episode_index, length … (+119) — p. ej. meta/episodes/chunk-000/file-000.parquet",
+   "1 archivo (.parquet) — columnas: task, task_index — p. ej. meta/tasks.parquet"
+  ],
+  "B": [
+   "120 archivos (.parquet) — columnas: action, episode_index, frame_index, index, next.done, next.reward … (+3) — p. ej. data/chunk-000/file-000.parquet",
+   "1 archivo (.parquet) — columnas: data/chunk_index, data/file_index, dataset_from_index, dataset_to_index, episode_index, length … (+119) — p. ej. meta/episodes/chunk-000/file-000.parquet",
+   "1 archivo (.parquet) — columnas: task, task_index — p. ej. meta/tasks.parquet"
+  ],
+  "C120": [
+   "versión A: 3 tablas con columnas distintas (fragmentación vertical o tablas distintas: no se unen y no sale)",
+   "versión B: 3 tablas con columnas distintas (fragmentación vertical o tablas distintas: no se unen y no sale)"
+  ],
+  "nuevas": []
+ },
+ "datos_version": {
+  "A": {
+   "License": "apache-2.0",
+   "Language": "—",
+   "Modality": "vídeo",
+   "Format": ".mp4 (458), .parquet (112)",
+   "Field delimiter": "—",
+   "Separador decimal": "—",
+   "Commits hasta la versión": "12",
+   "Contributors hasta la versión": "1",
+   "Creation date › Version (fecha del commit)": "2026-07-03",
+   "Creation date › Repository": "2026-07-03",
+   "Real size (archivos de datos)": "53.94 GB",
+   "Declared size (irrelevante)": "1K<n<10K",
+   "Downloads / Likes (valor actual, no de la versión)": "5443 / 8 (consultado 2026-11-19)"
+  },
+  "B": {
+   "License": "apache-2.0",
+   "Language": "—",
+   "Modality": "vídeo",
+   "Format": ".mp4 (506), .parquet (122)",
+   "Field delimiter": "—",
+   "Separador decimal": "—",
+   "Commits hasta la versión": "20",
+   "Contributors hasta la versión": "1",
+   "Creation date › Version (fecha del commit)": "2026-07-09",
+   "Creation date › Repository": "2026-07-03",
+   "Real size (archivos de datos)": "60.59 GB",
+   "Declared size (irrelevante)": "1K<n<10K",
+   "Downloads / Likes (valor actual, no de la versión)": "5443 / 8 (consultado 2026-11-19)"
+  }
+ }
+}

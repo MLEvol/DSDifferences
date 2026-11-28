@@ -1,0 +1,45 @@
+fila,par,grupo,elemento,descripcion,subtipo,c100
+4,P01,A,fuente,La ubicación del dataset pasa de anonymous.4open.science a huggingface.co,,sí
+32,P04,A,split,dataset_split_thresholds.json: estratos de 19 a 36 y otros tamaños de train/dev/test,,sí
+61,P07,A,formato,Los mismos datos se publican también en parquet (antes solo CSV),,sí
+91,P10,B,otros_metadatos,"README nuevo con fecha de última actualización (no es temporal: es Creation date › Version, reclasificada el 21-nov)",B1 versión y fechas,"sí (C000 › Creation date › Version, 21-nov)"
+108,P15,A,licencia,README nuevo con licencia (license: other en la cabecera y MIT en el texto),,sí
+124,P19,A,formato,Metadatos de jsonl a parquet,,sí
+5,P01,B,otros_metadatos,Versión y dateModified,B1 versión y fechas,sí (14-nov)
+12,P02,B,otros_metadatos,Versión y fecha,B1 versión y fechas,sí (14-nov)
+6,P01,B,otros_metadatos,Cambio de autores,B2 autoría,sí (14-nov)
+13,P02,B,otros_metadatos,Orden de los autores,B2 autoría,sí (14-nov)
+7,P01,B,otros_metadatos,"Descripción, palabras clave y tamaño declarado",B3 descripción y tamaño declarado,sí (14-nov)
+90,P10,B,otros_metadatos,"dataset_infos.json: versión, builder y num_examples",B3 descripción y tamaño declarado,sí (14-nov)
+97,P11,B,otros_metadatos,Tamaños declarados en el README,B3 descripción y tamaño declarado,sí (14-nov)
+8,P01,B,otros_metadatos,Textos RAI (procedencia y uso responsable),B4 procedencia,sí (14-nov)
+14,P02,B,otros_metadatos,README: sección Versions,B1 versión y fechas,sí (14-nov)
+18,P03,B,otros_metadatos,README: totales,B5 README que describe los datos,sí (14-nov)
+63,P07,B,otros_metadatos,"README: cambian los conteos (288 -> 284 públicas, 310 en total) y la descripción; el periodo 2015-2024 no cambia",B5 README que describe los datos,sí (14-nov)
+33,P04,A,fuente,"README: nombre y modelos que generan los datos (procedencia; en el árbol es Source, reclasificada el 21-nov)",B4 procedencia,"sí (C000 › Source, 21-nov)"
+47,P05,B,otros_metadatos,README: conteos,B5 README que describe los datos,sí (14-nov)
+58,P06,B,otros_metadatos,README: cambios de texto,B5 README que describe los datos,sí (14-nov)
+71,P08,B,otros_metadatos,README: cambios de texto,B5 README que describe los datos,sí (14-nov)
+80,P09,B,otros_metadatos,README: cambios de texto,B5 README que describe los datos,sí (14-nov)
+96,P11,B,otros_metadatos,README: configuraciones (configs),B5 README que describe los datos,sí (14-nov)
+105,P13,B,otros_metadatos,"Versión, documentación y CHANGELOG",B1 versión y fechas,sí (14-nov)
+112,P16,B,otros_metadatos,README: enlaces,B6 enlaces,sí (14-nov)
+117,P17,B,otros_metadatos,README reescrito,B5 README que describe los datos,sí (14-nov)
+127,P20,B,otros_metadatos,README: cambios de texto,B5 README que describe los datos,sí (14-nov)
+46,P05,B,otros_metadatos,eval.yaml nuevo,B7 documentos aparte,sí (14-nov)
+59,P06,B,otros_metadatos,BENCHMARK.md nuevo,B7 documentos aparte,sí (14-nov)
+72,P08,B,otros_metadatos,BENCHMARK.md reescrito,B7 documentos aparte,sí (14-nov)
+106,P13,B,otros_metadatos,MANIFEST.json,B8 metadatos de release,sí (14-nov)
+118,P17,B,otros_metadatos,release-v1.1.json,B8 metadatos de release,sí (14-nov)
+119,P17,B,otros_metadatos,task_release_statuses.json,B8 metadatos de release,sí (14-nov)
+3,P01,C,tablas_nuevas_o_eliminadas,7 tablas parquet nuevas,,"no sale (diagrama MultiFile, propuesta del 21-nov)"
+17,P03,A,split,Split nuevo pooled declarado en la cabecera (antes grupo C; reclasificada el 21-nov),,"sí (C000 › Train/Test split, 21-nov)"
+62,P07,C,tablas_nuevas_o_eliminadas,Tablas de retrieval nuevas,,"no sale (diagrama MultiFile, propuesta del 21-nov)"
+78,P09,C,tablas_nuevas_o_eliminadas,9 archivos parquet eliminados,,"no sale (diagrama MultiFile, propuesta del 21-nov)"
+79,P09,C,tablas_nuevas_o_eliminadas,6 archivos parquet nuevos,,"no sale (diagrama MultiFile, propuesta del 21-nov)"
+95,P11,C,tablas_nuevas_o_eliminadas,15 archivos parquet nuevos,,"no sale (diagrama MultiFile, propuesta del 21-nov)"
+100,P13,D,reorganizacion_archivos,Parquet de 9 a 6 archivos (re-sharding),,"sí (C110, 20-nov)"
+123,P19,D,reorganizacion_archivos,De 50 archivos (uno por episodio) a 4,,"sí (C110, 20-nov)"
+128,P20,D,reorganizacion_archivos,103 archivos que solo cambian de nombre,,"sí (C110, 20-nov)"
+133,P09,D,reorganizacion_archivos,13 PDF de resultados pasan a v1/ y 5 adjuntos cambian de nombre con el mismo contenido (fila añadida el 16-nov),,"sí (C110, 20-nov)"
+98,P12,E,archivo_ajeno_al_dataset,tokenizer.json nuevo,,no (10-nov)

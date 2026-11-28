@@ -1,0 +1,178 @@
+"""
+Informe común por par: los códigos de Joan y los del agente C000/C100, uno al lado del otro.
+
+Lee (solo biblioteca estándar; las columnas nuevas de develop se leen como OPCIONALES, como hace Joan en
+warehouse/models/staging, para que también funcione con ejecuciones antiguas):
+  - pares.csv                          los pares (par, repo, version_a, version_b…)
+  - <run Fase 2>/comparison_status.csv estado de Joan; n_rows_*/n_columns_* (develop, b546a1c)
+  - <run Fase 2>/change_classification.csv  códigos de Joan
+  - versions.csv                       tamaño de cada versión en datos y metadatos (develop, 8bf52ff)
+  - eligibility_report.csv             created_at, license, downloads (develop, ff348fd), si hubo Fase 0
+  - agente/resultados/<par>.json       códigos del agente (cambios_c100[].codigo)
+Los nombres de los códigos del agente salen de mlevol/taxonomia.json; los de Joan, de su CODE_DESCRIPTIONS.
+"""
+import json
+from pathlib import Path
+
+from integracion import comun
+
+CAMPOS = ["par", "dataset_id", "version_from", "version_to", "etiqueta_from", "etiqueta_to", "origen", "horas_entre",
+          # Joan
+          "estado_joan", "n_codes_joan", "codigos_joan",
+          "format_from", "format_to", "n_files_from", "n_files_to", "n_files_dropped_from", "n_files_dropped_to",
+          "n_rows_from", "n_rows_to", "n_columns_from", "n_columns_to", "size_bytes",
+          "approx_size_bytes_from", "data_size_bytes_from", "metadata_size_bytes_from", "n_data_files_from",
+          "n_metadata_files_from", "approx_size_bytes_to", "data_size_bytes_to", "metadata_size_bytes_to",
+          "n_data_files_to", "n_metadata_files_to",
+          "created_at", "license", "downloads", "criterio_codigo", "criterio_umbral",
+          # agente
+          "estado_agente", "n_cambios_agente", "codigos_agente", "codigos_agente_todos", "nodos_agente",
+          # integración
+          "aviso_json", "estado_descarga", "intentos_conexion"]
+TIEMPOS = ()                      # el informe no lleva tiempos: dos ejecuciones iguales dan el mismo archivo
+STATUS_OPCIONALES = ("n_rows_from", "n_rows_to", "n_columns_from", "n_columns_to", "n_files_dropped_from",
+                     "n_files_dropped_to", "format_from", "format_to", "n_files_from", "n_files_to", "size_bytes")
+VERSION_OPCIONALES = ("approx_size_bytes", "data_size_bytes", "metadata_size_bytes", "n_data_files", "n_metadata_files")
+MUESTREO_OPCIONALES = ("created_at", "license", "downloads")
+
+
+def cargar_taxonomia(ruta=None):
+    """taxonomia.json (el mismo archivo que lee el agente; MLEVOL_TAXONOMIA para otra copia)."""
+    import os
+    from integracion import rutas
+    ruta = Path(ruta or os.environ.get("MLEVOL_TAXONOMIA") or rutas.MLEVOL / "taxonomia.json")
+    datos = json.loads(ruta.read_text(encoding="utf-8"))
+    cod = datos["codigos"]
+    nombres = {cod[k]: v for k, v in datos.get("nombres", {}).items() if k in cod}
+    nombres[datos["codigo_filas"].format(**cod)] = "filas añadidas o quitadas (herramienta de Joan)"
+    return datos, nombres
+
+
+def _leer(ruta):
+    ruta = Path(ruta) if ruta else None
+    if not ruta or not ruta.exists() or ruta.stat().st_size == 0:
+        return []
+    return comun.leer_csv(ruta)
+
+
+def _sale(cambio):
+    """¿El cambio sale en el informe del agente? (interés "sí…"; lo demás se anota pero no sale)."""
+    return str(cambio.get("interes") or "").startswith("sí")
+
+
+def _unicos(xs, sin_codigo=None):
+    return ";".join(sorted({x for x in xs if x and x != sin_codigo}))
+
+
+def _num(x):
+    try:
+        return int(float(x))
+    except (TypeError, ValueError):
+        return 0
+
+
+def filas_informe(pares, status, clasificacion, versiones, muestreo, resultados_agente, estados_agente,
+                  criterios=None, manifiesto=None, json_por_par=None):
+    """Una fila por par (función pura: la usan las pruebas con CSV sintéticos).
+
+    :param pares: filas de pares.csv.
+    :param status: filas de comparison_status.csv.
+    :param clasificacion: filas de change_classification.csv.
+    :param versiones: filas de versions.csv.
+    :param muestreo: filas de eligibility_report.csv (o []).
+    :param resultados_agente: {par: resultado .json del agente}.
+    :param estados_agente: {par: {"estado": …, "intentos": n}}.
+    :param criterios: {dataset_id: {"criterio_codigo", "criterio_umbral"}} del parche de horas.
+    :param manifiesto: manifiesto de la descarga (estado_descarga por par).
+    :param json_por_par: {par: (n .json de datos en A, n en B)} según los árboles, para el aviso de JSON.
+    """
+    criterios, manifiesto, json_por_par = criterios or {}, manifiesto or {"pares": {}}, json_por_par or {}
+    sin_codigo = cargar_taxonomia()[0]["codigos"].get("sin_codigo")      # "fuera de la taxonomía": no es un código
+    st = {(r["dataset_id"], r["version_from"], r["version_to"]): r for r in status}
+    cods = {}
+    for r in clasificacion:
+        cods.setdefault((r["dataset_id"], r["version_from"], r["version_to"]), set()).add(r["code"])
+    ver = {(r.get("dataset_id"), r.get("commit_sha")): r for r in versiones}
+    mue = {r.get("dataset_id"): r for r in muestreo}
+    out = []
+    for q in pares:
+        ds, a, b = q["repo"], q["version_a"], q["version_b"]
+        s = st.get((ds, a, b), {})
+        va, vb, m = ver.get((ds, a), {}), ver.get((ds, b), {}), mue.get(ds, {})
+        res = resultados_agente.get(q["par"]) or {}
+        cambios = res.get("cambios_c100") or []
+        salen = [c for c in cambios if _sale(c)]
+        est = estados_agente.get(q["par"], {})
+        fila = {"par": q["par"], "dataset_id": ds, "version_from": a, "version_to": b,
+                "etiqueta_from": q.get("etiqueta_a", ""), "etiqueta_to": q.get("etiqueta_b", ""),
+                "origen": q.get("origen", ""), "horas_entre": q.get("horas_entre", ""),
+                "estado_joan": s.get("status", "sin_estado"), "n_codes_joan": s.get("n_codes", ""),
+                "codigos_joan": _unicos(cods.get((ds, a, b), set()))}
+        for c in STATUS_OPCIONALES:
+            fila[c] = s.get(c, "")
+        for c in VERSION_OPCIONALES:
+            fila[f"{c}_from"], fila[f"{c}_to"] = va.get(c, ""), vb.get(c, "")
+        for c in MUESTREO_OPCIONALES:
+            fila[c] = m.get(c, "")
+        fila.update(criterios.get(ds, {}))
+        fila.update(estado_agente=est.get("estado", "sin_analizar" if not res else "ok"),
+                    n_cambios_agente=len(salen) if res else "",
+                    codigos_agente=_unicos((c.get("codigo") for c in salen), sin_codigo),
+                    codigos_agente_todos=_unicos((c.get("codigo") for c in cambios), sin_codigo),
+                    nodos_agente=_unicos(c.get("nodo") for c in salen),
+                    intentos_conexion=est.get("intentos", ""),
+                    estado_descarga=(manifiesto.get("pares", {}).get(q["par"]) or {}).get("estado_descarga", ""))
+        n_json = json_por_par.get(q["par"])
+        caidos = _num(s.get("n_files_dropped_from")) + _num(s.get("n_files_dropped_to"))
+        if n_json and sum(n_json) and caidos:
+            fila["aviso_json"] = (f"Joan no leyó como datos {caidos} archivo(s) del par (hay {n_json[0]}+{n_json[1]} "
+                                  f".json de datos: desde develop un .json solo es datos si es una lista de registros)")
+        else:
+            fila["aviso_json"] = ""
+        out.append(fila)
+    return out
+
+
+def json_de_datos(salida, pares, formatos=("csv", "tsv", "parquet", "jsonl", "json")):
+    """{par: (n .json del dataset en A, n en B)} según los árboles guardados (para el aviso de JSON)."""
+    from integracion.reglas_joan import dataset_files
+    out = {}
+    for q in pares:
+        n = []
+        for rev in (q["version_a"], q["version_b"]):
+            ruta = Path(salida) / "descarga" / "joan_arboles" / comun.nombre_repo(q["repo"]) / f"{rev}.json"
+            if not ruta.exists():
+                n.append(0)
+                continue
+            fa, _ = dataset_files([e["path"] for e in json.loads(ruta.read_text(encoding="utf-8"))], formatos)
+            n.append(sum(1 for f in fa if f.lower().endswith(".json")))
+        out[q["par"]] = tuple(n)
+    return out
+
+
+def escribir(salida, filas, descripciones_joan=None, taxonomia=None, titulo="Informe común por par"):
+    """informe_comun.csv y informe_comun.md en <salida>."""
+    salida = Path(salida)
+    comun.escribir_csv(salida / "informe_comun.csv", filas, CAMPOS)
+    _, nombres = taxonomia or cargar_taxonomia()
+    descripciones_joan = descripciones_joan or {}
+    L = [f"# {titulo}", "",
+         "Una fila por par de versiones: lo que dice la herramienta de Joan (cambios en los datos, C2xx–C5xx) y lo "
+         "que dice el agente (metadatos y fragmentación). Detalle en informe_comun.csv.", "",
+         "| Par | Dataset | Versiones | Joan: estado | Joan: códigos | Agente: estado | Agente: códigos |",
+         "|---|---|---|---|---|---|---|"]
+    for f in filas:
+        L.append(f"| {f['par']} | {f['dataset_id']} | {f['version_from'][:7]} → {f['version_to'][:7]} | "
+                 f"{f['estado_joan']} | {f['codigos_joan'] or '—'} | {f['estado_agente']} | "
+                 f"{f['codigos_agente'] or '—'} |")
+    usados_j = sorted({c for f in filas for c in f["codigos_joan"].split(";") if c})
+    usados_a = sorted({c for f in filas for c in f["codigos_agente"].split(";") if c})
+    if usados_j or usados_a:
+        L += ["", "## Códigos", ""]
+        L += [f"- **{c}** (Joan): {descripciones_joan.get(c, '')}" for c in usados_j]
+        L += [f"- **{c}** (agente): {nombres.get(c, '')}" for c in usados_a]
+    avisos = [f for f in filas if f["aviso_json"]]
+    if avisos:
+        L += ["", "## Avisos", ""] + [f"- {f['par']}: {f['aviso_json']}" for f in avisos]
+    (salida / "informe_comun.md").write_text("\n".join(L) + "\n", encoding="utf-8")
+    return salida / "informe_comun.csv"
