@@ -36,6 +36,8 @@ Todo se escribe en `<raíz de las mediciones>/<etiqueta>/`. La raíz es `servido
 
 - **umbral aplicado: 24 h mediante parche en memoria; en el código de Joan es 6 h fijo (MIN_SUBSTANTIVE_GAP_HOURS, sin argumento).** Solo afecta al criterio B (sesiones). Con el criterio A, cada tag sigue siendo una versión aunque estén a menos de 24 h; esos pares se cuentan en el informe.
 - En la misma muestra se cuenta qué datasets serían elegibles con 6 h y con 24 h. No hace llamadas nuevas: el criterio se calcula dos veces con los mismos commits.
+- El parche es el mismo que usa `python -m mlevol` (`mlevol/integracion/joan.py`, `aplicar_umbral`); `medir_joan.py` solo le añade los cronómetros.
+- **Si en el código de Joan `MIN_SUBSTANTIVE_GAP_HOURS` deja de ser 6 h, `medir_joan.py` se detiene con un error**: la columna `criterio_6h` y los textos «con 6 h» dejarían de significar eso. Para medir de todos modos, `--aceptar-umbral-base-distinto`: solo avisa, la columna se llama `criterio_<base>h` (p. ej. `criterio_12h`), `fases_joan.json` guarda `umbral_base_h` y `estimar_total.py` dice el valor real.
 - Salida en la carpeta de la medición (no en `joan_feature/data/`) y siempre sin la Fase 3 (almacén dbt).
 - Paso 1: la opción de Joan `--skip-classification` (sin Fase 2). Paso 4: lo mismo que su `eligibility_scan.py --classify-versions versions.csv` (solo la Fase 2), en el mismo proceso, para cronometrar cada par y leer el árbol de archivos que guardó gessi2 (`list_repo_tree` siempre va a la red; sin conexión se lee de `descarga/joan_arboles/` con un parche en memoria).
 - Sin las líneas `HTTP Request` de httpx en el registro.
@@ -112,7 +114,7 @@ git --version
 
   - **Si `OLLAMA_MODELS` apunta a `/data/...`** (por ejemplo `$MODELOS_OLLAMA`): `ollama pull qwen2.5:7b`. Comprueba después con `ollama list`.
   - **Si no aparece `OLLAMA_MODELS`, o apunta al disco raíz:** por defecto, `/usr/share/ollama/.ollama/models` en el servicio o `~/.ollama/models`. En ese caso **no bajes nada** y pídeselo a los administradores. El modelo lo guarda el servicio, no tu usuario: cambiar `OLLAMA_MODELS` en tu shell no sirve.
-  - Mientras no esté el modelo, se puede medir el agente con `--backend ninguno`. El escenario con modelo queda "pendiente" en la estimación.
+  - Mientras no esté el modelo, se puede medir el agente con `--backend ninguno`. Los escenarios 2 y 3 quedan "pendientes" en la estimación, salvo la fracción f del escenario 3, que ya sale de `--backend ninguno` (ver paso 5).
 
 El análisis (paso 4) no usa la red. GAISSA solo necesita `.env` con `HF_TOKEN` si allí se eligen los pares (paso 1).
 
@@ -239,12 +241,18 @@ df -h / /data                              # el disco raíz no debe crecer
 $PY_JOAN -u servidor/medir_joan.py --modo analizar-pares --etiqueta srv_a --raiz-mediciones "$MED"
 $PY_JOAN -u servidor/medir_joan.py --modo analizar-pares --etiqueta srv_b --raiz-mediciones "$MED"
 
-# Agente: solo analizar, sin modelo y con modelo (el de con modelo, solo si qwen2.5:7b está en `ollama list`)
+# Agente: solo analizar; escenario 1 sin modelo, 2 con modelo en todos los pares y 3 mixto (los de modelo, solo
+# si qwen2.5:7b está en `ollama list`)
 $PY_AGENTE -u servidor/medir_agente.py --medicion srv_a --raiz-mediciones "$MED" --offline --backend ninguno
 $PY_AGENTE -u servidor/medir_agente.py --medicion srv_b --raiz-mediciones "$MED" --offline --backend ninguno
 $PY_AGENTE -u servidor/medir_agente.py --medicion srv_a --raiz-mediciones "$MED" --offline --backend ollama --modelo qwen2.5:7b
 $PY_AGENTE -u servidor/medir_agente.py --medicion srv_b --raiz-mediciones "$MED" --offline --backend ollama --modelo qwen2.5:7b
+$PY_AGENTE -u servidor/medir_agente.py --medicion srv_a --raiz-mediciones "$MED" --offline --backend mixto --modelo qwen2.5:7b
+$PY_AGENTE -u servidor/medir_agente.py --medicion srv_b --raiz-mediciones "$MED" --offline --backend mixto --modelo qwen2.5:7b
 ```
+
+- **`--backend mixto`** (escenario 3): reglas en todos los pares y el modelo solo en los pares cuyo texto de metadatos cambia (el texto de los archivos de metadatos que recibe el modelo, sin contar espacios ni finales de línea; ver «Backend mixto» en `mlevol/README.md`). En los demás pares da exactamente lo de `ninguno`. Sus respuestas se guardan en `agente/resultados_mixto_<modelo>_offline/` (aparte de las de `ollama`, para medir el tiempo real del modelo).
+- Con cualquier backend, `tiempos_agente*.csv` lleva por par `texto_metadatos_cambia` (sí/no), `usa_modelo` (sí/no) y `seg_modelo` (segundos de las llamadas al modelo). Si el CSV viene de una medición anterior, la cabecera se amplía sola (las filas antiguas quedan con esas columnas vacías).
 
 - Los dos scripts ponen `HF_HUB_OFFLINE=1` ellos mismos.
 - **Cualquier intento de conexión cuenta como error del par:** en Joan queda como `download_failed` (lo que haría él) y en la columna `intento_conexion` de `tiempos_joan_analisis.csv`; en el agente, el par se corta en el acto (sin los reintentos de 25 s, 50 s…) y sale en `intento_conexion` de `agente/tiempos_agente_offline.csv`. Al agente solo se le deja conectar con localhost y con el host de `OLLAMA_URL`.
@@ -258,13 +266,20 @@ $PY_AGENTE servidor/estimar_total.py --embudo srv_a --tiempos srv_a srv_b --raiz
 
 Resultado: `$MED/estimacion_total.md`. La proporción de elegibles y los pares por dataset salen de (a); el tiempo por par, de (a) + (b). Para cada herramienta, tiempo por par = descarga (gessi2) + análisis (servidor de GPU); para Joan, la descarga incluye el listado del árbol (`list_repo_tree`), igual que en la medición todo en un proceso. El informe dice en qué máquina se midió cada parte, da el desglose por par, el total con los tres escenarios del agente (sin modelo, con modelo en todos los pares y modelo solo en los pares con texto de metadatos cambiado), el total por máquina (y "en cadena", si gessi2 descarga mientras el servidor de GPU analiza) y el espacio que ocuparía la descarga.
 
+**Escenario 3 y horas de GPU.** El escenario 3 (modelo solo en los pares con texto de metadatos cambiado) sale, por este orden:
+1. del tiempo medido con `--backend mixto`, si está en las mediciones (`--backend-mixto` para otro nombre);
+2. si no, de f × t_modelo + (1 − f) × t_reglas, con t_modelo el de `ollama`, t_reglas el de `ninguno` y **f = fracción de pares con `texto_metadatos_cambia = sí` en las propias mediciones** (columna de `agente/tiempos_agente*.csv`; la anota cualquier backend, también `ninguno`);
+3. si las mediciones son anteriores a esa columna, de la f de referencia de `estimar_servidor.py` (secciones 1 y 6.2), y el informe lo avisa.
+
+El informe dice de dónde sale f (cuántos pares de cuántos y de qué archivos). Para los tres escenarios da el total y las **horas de GPU**: solo el tiempo de las llamadas al modelo (`seg_modelo`). Escenario 1: 0. Escenario 2: pares × media de `seg_modelo` de `ollama` (sin la columna, se aproxima con analizar de `ollama` − analizar de `ninguno`, y se avisa). Escenario 3: medido con `mixto`, o f × lo del escenario 2. Los intervalos del bootstrap incluyen la incertidumbre de f.
+
 **Aviso:** (b) no es una muestra aleatoria nueva. Sirve para tener más pares cronometrados; la proporción de elegibles y los pares por dataset salen solo de (a).
 
 ## Qué hay en cada medición
 
 ```
 pares_joan.csv       los pares en el formato de pares.csv del agente (J0001…)            ← paso 1
-fases_joan.json      embudo (6 h y 24 h), umbral aplicado, formatos, máquina, commit de joan_feature
+fases_joan.json      embudo (6 h y 24 h), umbral aplicado y umbral base (umbral_base_h), formatos, máquina, commit
 tiempos_joan.csv     una fila por dataset (elegibilidad, versiones)
 joan/run_1/          salidas normales de Joan (eligibility_report, funnel_summary, versions)
 registro_joan.txt    lo que salió en pantalla
@@ -273,7 +288,8 @@ descarga/            joan_hf_cache/, joan_arboles/, tiempos_descarga.csv, descar
 agente/cache/        <par>/<A|B>/: inventario, meta/, historial.json, columnas.json, datos/
 analisis_joan/run_1/ comparison_status.csv, change_classification.csv (Joan sin conexión)   ← paso 4 (GPU)
 tiempos_joan_analisis.csv, analisis_joan.json, registro_joan_analisis.txt
-agente/resultados_<backend>_offline/, agente/tiempos_agente_offline.csv, agente/registro_agente.txt
+agente/resultados_<backend>_offline/, agente/tiempos_agente_offline.csv (con texto_metadatos_cambia, usa_modelo
+                     y seg_modelo), agente/registro_agente.txt
 ```
 
 ## Todo en un proceso (como antes)

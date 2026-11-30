@@ -4,10 +4,14 @@ Mide cuánto tarda la herramienta de Joan (la raíz de mlevol_fork; antes ../joa
 ninguno de sus archivos: importa sus módulos y, en memoria,
   - cambia la carpeta de salida (eligibility_scan.DATA_DIR) a servidor/resultados/medicion/<etiqueta>/joan/;
   - aplica el umbral del asesor entre sesiones de commits (--horas, 24 por defecto). En su código es 6 h fijo
-    (MIN_SUBSTANTIVE_GAP_HOURS, sin argumento), y está copiado como valor por defecto de dos funciones;
+    (MIN_SUBSTANTIVE_GAP_HOURS, sin argumento), y está copiado como valor por defecto de dos funciones. El parche
+    es el MISMO que usa `python -m mlevol` (integracion/joan.py, aplicar_umbral); aquí solo se añaden cronómetros.
+    Si en el código de Joan el valor deja de ser 6 h, la medición se detiene (la columna criterio_6h dejaría de
+    significar eso), salvo con --aceptar-umbral-base-distinto: entonces avisa y la columna se llama
+    criterio_<base>h y los textos dicen el valor real;
   - pone un cronómetro a cada dataset (elegibilidad y versiones) y a cada par comparado;
-  - cuenta, en la misma muestra, qué datasets serían elegibles con 6 h y con el umbral aplicado (sin llamadas
-    nuevas a Hugging Face: el criterio se calcula dos veces con los commits que ya se encontraron).
+  - cuenta, en la misma muestra, qué datasets serían elegibles con 6 h (el umbral base) y con el umbral aplicado
+    (sin llamadas nuevas a Hugging Face: el criterio se calcula dos veces con los commits que ya se encontraron).
 
 Dos modos:
   (con --skip-classification, la opción de Joan, los dos primeros modos solo eligen los pares: Fases 0-1b)
@@ -78,58 +82,55 @@ class Cronometros:
             csv.DictWriter(f, fieldnames=self.campos, extrasaction="ignore").writerow(fila)
 
 
-def instalar_parches(es, ve, pairs, horas, crono):
-    """Todos los cambios en memoria sobre los módulos de Joan. Ningún archivo cambia."""
-    # 0. comprobar que el código es el que se leyó (si Joan cambia esto, hay que revisar el parche)
-    for nombre, valor in (("MIN_SUBSTANTIVE_GAP_HOURS", es.MIN_SUBSTANTIVE_GAP_HOURS),
-                          ("cluster_commit_times.__defaults__", es.cluster_commit_times.__defaults__),
-                          ("has_time_dispersed_substantive_commits.__defaults__",
-                           es.has_time_dispersed_substantive_commits.__defaults__)):
-        if valor not in (mc.UMBRAL_CODIGO_JOAN, (mc.UMBRAL_CODIGO_JOAN,)):
-            sys.exit(f"El código de Joan cambió: {nombre} = {valor!r} (se esperaba 6 h). Revisa el parche.")
+def campos_tiempos(base=mc.UMBRAL_CODIGO_JOAN):
+    """Columnas de tiempos_joan.csv: la del criterio con el umbral base de Joan lleva su valor real
+    (criterio_6h con el código actual; criterio_12h si Joan lo cambia y se acepta con --aceptar-umbral-base-distinto)."""
+    return [mc.columna_criterio_base(base) if c == "criterio_6h" else c for c in CAMPOS_TIEMPOS]
+
+
+def comprobar_umbral_base(es, aceptar=False):
+    """El umbral entre sesiones del código de Joan (MIN_SUBSTANTIVE_GAP_HOURS). Si deja de ser 6 h, la medición se
+    detiene: la columna criterio_6h y los textos «con 6 h» dejarían de significar eso. Con aceptar=True
+    (--aceptar-umbral-base-distinto) solo avisa; la columna y los textos llevan entonces el valor real."""
+    base = es.MIN_SUBSTANTIVE_GAP_HOURS
+    if base == mc.UMBRAL_CODIGO_JOAN:
+        return base
+    texto = (f"En el código de Joan MIN_SUBSTANTIVE_GAP_HOURS ahora es {base:g} h, no "
+             f"{mc.UMBRAL_CODIGO_JOAN:g} h: la columna criterio_{mc.UMBRAL_CODIGO_JOAN:g}h y los textos "
+             f"«con {mc.UMBRAL_CODIGO_JOAN:g} h» de esta medición dejarían de significar eso.")
+    if not aceptar:
+        sys.exit(f"ERROR: {texto}\n  Revisa el cambio de Joan (python mlevol/comprobar_upstream.py). Para medir de "
+                 f"todos modos con el nuevo valor base, añade --aceptar-umbral-base-distinto: la columna se llamará "
+                 f"{mc.columna_criterio_base(base)} y los textos dirán {base:g} h.")
+    print(f"AVISO: {texto} Se sigue por --aceptar-umbral-base-distinto: la columna es "
+          f"{mc.columna_criterio_base(base)} y los textos dicen {base:g} h.")
+    return base
+
+
+def instalar_parches(es, ve, pairs, horas, crono, registro=None):
+    """Todos los cambios en memoria sobre los módulos de Joan. Ningún archivo cambia.
+
+    El umbral de horas (criterio B y sesiones) es el MISMO parche que usa `python -m mlevol`:
+    integracion.joan.aplicar_umbral. Aquí solo se añaden los cronómetros. Antes, comprobar_umbral_base()."""
+    from integracion import joan
+    registro = registro or joan.Registro()
+    # 1-2. umbral de horas y criterio con el umbral base y con el aplicado (integracion/joan.py)
+    try:
+        base = joan.aplicar_umbral(es, horas, registro)
+    except RuntimeError as e:
+        sys.exit(str(e))
+    col_base = mc.columna_criterio_base(base)
     local = crono.local
 
-    # 1. umbral de horas: las sesiones de la Fase 1 (cluster_commit_times, la misma función en version_extractor)
-    #    y el criterio B de la Fase 0 (has_time_dispersed_substantive_commits).
-    es.cluster_commit_times.__defaults__ = (horas,)
-    orig_disperso = es.has_time_dispersed_substantive_commits
-    orig_disperso.__defaults__ = (horas,)
-
-    def disperso(commit_times, min_gap_hours=None):
-        h = getattr(local, "umbral", None) or (min_gap_hours if min_gap_hours is not None else horas)
-        return orig_disperso(commit_times, min_gap_hours=h)
-
-    es.has_time_dispersed_substantive_commits = disperso
-    es.MIN_SUBSTANTIVE_GAP_HOURS = horas
-    if horas != mc.UMBRAL_CODIGO_JOAN:
-        es.ELIGIBILITY_REASONS["B"] = (f"Criteri B: commits amb dades tabulars en >=2 sessions (separades "
-                                       f">{horas:g}h; parche en memoria, en el codi 6h)")
-
-    # 2. criterio con 6 h y con el umbral aplicado, con los mismos commits; devuelve el del umbral aplicado
-    orig_criterio = es.eligibility_criterion
-
-    def criterio(n_tags, n_branches, tabular_commits, tags_only=False):
-        r = {}
-        for h in (mc.UMBRAL_CODIGO_JOAN, horas):
-            local.umbral = h
-            try:
-                r[h] = orig_criterio(n_tags, n_branches, tabular_commits, tags_only)
-            finally:
-                local.umbral = None
-        fila = getattr(local, "fila", None)
-        if fila is not None:
-            fila["criterio_6h"], fila["criterio_umbral"] = r[mc.UMBRAL_CODIGO_JOAN] or "", r[horas] or ""
-        return r[horas]
-
-    es.eligibility_criterion = criterio
-
-    # 3. un dataset en la elegibilidad (Fase 0; en la Fase 1 solo si se usa --input-csv con criterio B)
+    # 3. un dataset en la elegibilidad (Fase 0; en la Fase 1 solo si se usa --input-csv con criterio B).
+    #    Envuelve el classify_dataset de aplicar_umbral, que anota el criterio en registro.criterios[dataset_id].
     orig_clasificar = es.classify_dataset
 
     def clasificar(dataset_id, tags_only=False, **kwargs):     # develop añadió metadata= (ff348fd)
         fila = {"fase": "elegibilidad_en_fase1" if getattr(local, "en_fase1", False) else "elegibilidad",
                 "dataset_id": dataset_id}
-        previa, local.fila = getattr(local, "fila", None), fila
+        with registro.lock:
+            registro.criterios.pop(dataset_id, None)
         t = time.perf_counter()
         try:
             r = orig_clasificar(dataset_id, tags_only=tags_only, **kwargs)
@@ -142,7 +143,10 @@ def instalar_parches(es, ve, pairs, horas, crono):
             raise
         finally:
             fila.update(segundos=round(time.perf_counter() - t, 3), inicio_s=round(t - crono.t0, 3))
-            local.fila = previa
+            with registro.lock:
+                c = registro.criterios.pop(dataset_id, None)
+            if c is not None:
+                fila[col_base], fila["criterio_umbral"] = c["criterio_codigo"], c["criterio_umbral"]
             crono.guardar(fila)
 
     es.classify_dataset = clasificar
@@ -424,6 +428,9 @@ def main():
     p.add_argument("--seed", type=int, default=42)
     p.add_argument("--threads", "-t", type=int, default=4, help="hilos de la elegibilidad (como Joan)")
     p.add_argument("--horas", type=float, default=24.0, help="umbral entre sesiones de commits (Joan: 6 h fijo)")
+    p.add_argument("--aceptar-umbral-base-distinto", action="store_true",
+                   help="si MIN_SUBSTANTIVE_GAP_HOURS de Joan deja de ser 6 h, solo avisar (sin esta opción la "
+                        "medición se detiene); la columna criterio_<base>h y los textos llevan el valor real")
     p.add_argument("--max-dataset-mb", type=float, default=500.0)
     p.add_argument("--skip-size", action="store_true", help="no calcular approx_size_bytes (Fase 1b)")
     p.add_argument("--input-csv", default=None,
@@ -465,14 +472,16 @@ def main():
     for nombre in ("httpx", "httpcore"):
         logging.getLogger(nombre).setLevel(logging.WARNING)
 
-    crono = Cronometros(salida / "tiempos_joan.csv")
+    base = comprobar_umbral_base(es, args.aceptar_umbral_base_distinto)
+    col_base = mc.columna_criterio_base(base)
+    crono = Cronometros(salida / "tiempos_joan.csv", campos_tiempos(base))
     instalar_parches(es, ve, pairs, args.horas, crono)
     es.DATA_DIR = str(salida / "joan")
     if args.seed is not None:
         random.seed(args.seed)
 
     info = {"etiqueta": args.etiqueta, "modo": args.modo, "inicio": datetime.now().isoformat(timespec="seconds"),
-            "umbral_h": args.horas, "texto_umbral": mc.texto_umbral(args.horas),
+            "umbral_h": args.horas, "umbral_base_h": base, "texto_umbral": mc.texto_umbral(args.horas, base),
             "max_commits": es.MAX_COMMITS, "max_dataset_mb": args.max_dataset_mb,
             "hilos_elegibilidad": args.threads, "seed": args.seed, "max_scanned": args.max_scanned,
             "input_csv": args.input_csv, "skip_size": args.skip_size,
@@ -515,10 +524,10 @@ def main():
                                                    for k, v in out["clock"].durations.items()},
         funnel_summary=funnel,
         elegibles={"datasets_clasificados": len(eleg),
-                   "con_6h": sum(1 for t in eleg if t["criterio_6h"]),
+                   "con_base": sum(1 for t in eleg if t[col_base]),
                    "con_umbral": sum(1 for t in eleg if t["criterio_umbral"]),
-                   "solo_con_6h": sum(1 for t in eleg if t["criterio_6h"] and not t["criterio_umbral"]),
-                   "por_criterio_6h": {c: sum(1 for t in eleg if t["criterio_6h"] == c) for c in ("A", "B")},
+                   "solo_con_base": sum(1 for t in eleg if t[col_base] and not t["criterio_umbral"]),
+                   "por_criterio_base": {c: sum(1 for t in eleg if t[col_base] == c) for c in ("A", "B")},
                    "por_criterio_umbral": {c: sum(1 for t in eleg if t["criterio_umbral"] == c) for c in ("A", "B")}})
     info["comprobacion_pares"] = escribir_pares(run_dir, salida / "pares_joan.csv")
     (salida / "fases_joan.json").write_text(json.dumps(info, indent=2, ensure_ascii=False), encoding="utf-8")
@@ -530,7 +539,7 @@ def main():
     c = info["comprobacion_pares"]
     print(f"\n{'=' * 70}\n  MEDICIÓN DE JOAN: {args.etiqueta} ({args.modo})\n{'=' * 70}")
     print(f"  {info['texto_umbral']}")
-    print(f"  Datasets clasificados: {e['datasets_clasificados']}; elegibles con 6 h: {e['con_6h']}, "
+    print(f"  Datasets clasificados: {e['datasets_clasificados']}; elegibles con {base:g} h: {e['con_base']}, "
           f"con {args.horas:g} h: {e['con_umbral']}")
     print(f"  Pares: {c['pares']} (comparison_status: {c['en_comparison_status']}; sin estado: "
           f"{c['pares_sin_estado']}; estados sin par: {c['estados_sin_par']})")

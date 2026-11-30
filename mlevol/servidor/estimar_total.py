@@ -11,8 +11,16 @@ Combina dos mediciones de servidor/medir_joan.py y servidor/medir_agente.py:
       De aquí salen los segundos por par (Joan y agente) y por elegible (versiones). NO es una muestra
       aleatoria nueva.
 Y, como referencia, la sección 7 de servidor/estimar_servidor.py (otro universo: todos los datasets
-tabulares), y las fracciones de las secciones 1 y 6.2 para el escenario "modelo solo en pares con texto de
-metadatos cambiado".
+tabulares).
+
+Escenarios del agente: 1 = sin modelo (`ninguno`) en todos los pares; 2 = con modelo (`ollama`) en todos; 3 = el
+modelo solo en los pares con texto de metadatos cambiado (agente/llm/mixto.py). El escenario 3 sale:
+  - del tiempo medido con `--backend mixto` (medir_agente.py), si lo hay;
+  - si no, de f·t_modelo + (1 − f)·t_reglas, con f = fracción de pares con texto_metadatos_cambia = sí en las
+    propias mediciones (columna de agente/tiempos_agente*.csv, la anota cualquier backend);
+  - si las mediciones son anteriores a esa columna, con la f de referencia de estimar_servidor.py (secciones 1
+    y 6.2), avisándolo.
+Para cada escenario se da el total y las HORAS DE GPU: solo el tiempo de las llamadas al modelo (seg_modelo).
 
 Mediciones separadas (descarga en gessi2 con descargar_pares.py, análisis sin conexión en el servidor de GPU con
 `medir_joan.py --modo analizar-pares` y `medir_agente.py --offline`): el tiempo por par de cada herramienta es
@@ -111,6 +119,17 @@ def leer_medicion(etiqueta, raiz=None):
     return m
 
 
+def umbral_base(m):
+    """MIN_SUBSTANTIVE_GAP_HOURS del código de Joan en la medición (6 h; otro valor solo con
+    --aceptar-umbral-base-distinto en medir_joan.py; las mediciones antiguas no lo guardan: 6 h)."""
+    return float(m["fases"].get("umbral_base_h") or mc.UMBRAL_CODIGO_JOAN)
+
+
+def elegibles_base(eg, clave):
+    """Lee los recuentos con el umbral base de fases_joan.json (claves *_base; las antiguas, *_6h)."""
+    return eg.get(f"{clave}_base", eg.get(f"{clave}_6h"))
+
+
 def pares_joan_medidos(m):
     """Segundos por par de Joan. Todo en un proceso: la fila 'par' de tiempos_joan.csv (compare_revisions:
     listado del árbol + descarga + comparación). Separada: listado del árbol y descarga (gessi2) + lectura y
@@ -150,7 +169,8 @@ def tiempos_agente(mediciones, backend, modelo=None):
                 intentos += bool(r.get("intento_conexion"))
                 continue
             rec, an = float(d["seg_agente"]), float(r["seg_analizar"])
-            out.append({"rec": rec, "an": an, "total": rec + an, "modelo": r["modelo"], "separado": True})
+            out.append({"rec": rec, "an": an, "total": rec + an, "modelo": r["modelo"], "separado": True,
+                        **_columnas_modelo(r)})
     for m in mediciones:
         rec = {}
         for r in m["agente"]:
@@ -165,12 +185,92 @@ def tiempos_agente(mediciones, backend, modelo=None):
                 errores += r["estado"] != "ok"
                 continue
             out.append({"rec": rec[par], "an": float(r["seg_analizar"]), "total": rec[par] + float(r["seg_analizar"]),
-                        "modelo": r["modelo"], "separado": False})
+                        "modelo": r["modelo"], "separado": False, **_columnas_modelo(r)})
     return out, errores, intentos
 
 
+def _columnas_modelo(r):
+    """seg_modelo (None en mediciones anteriores a la columna) y texto_metadatos_cambia ('sí', 'no' o '')."""
+    seg = r.get("seg_modelo")
+    return {"seg_modelo": float(seg) if seg not in (None, "") else None,
+            "cambia": r.get("texto_metadatos_cambia") or ""}
+
+
+# ================================================================================
+# escenario 3 y horas de GPU (funciones puras: las prueba tests/test_estimar_total.py)
+# ================================================================================
+def fraccion_texto_cambiado(mediciones):
+    """Pares con texto de metadatos cambiado en las mediciones (columna texto_metadatos_cambia de
+    agente/tiempos_agente.csv y tiempos_agente_offline.csv, con cualquier backend: depende solo del par).
+    Devuelve una lista de 0/1, un valor por par distinto (vacía si ninguna medición tiene la columna); f es su media."""
+    valor = {}
+    for m in mediciones:
+        for clave in ("agente", "agente_off"):
+            for r in m.get(clave, []):
+                if r.get("estado") == "ok" and r.get("texto_metadatos_cambia") in ("sí", "no"):
+                    valor[(m.get("etiqueta"), r["par"])] = 1 if r["texto_metadatos_cambia"] == "sí" else 0
+    return list(valor.values())
+
+
+def escenario_3(t_reglas, t_modelo, t_mixto=None, f=None):
+    """Segundos por par del escenario 3 y cómo se obtuvo: (media de mixto, "medido") si hay tiempos de mixto;
+    si no, (f·t_modelo + (1 − f)·t_reglas, "f"). Los tiempos son medias por par (o None)."""
+    if t_mixto is not None:
+        return t_mixto, "medido"
+    if None not in (t_reglas, t_modelo, f):
+        return f * t_modelo + (1 - f) * t_reglas, "f"
+    return None, None
+
+
+def seg_modelo_por_par(seg_modelo, an_con=None, an_sin=None):
+    """Segundos de modelo por par de un backend: la media de seg_modelo si se midió; si no (mediciones anteriores
+    a la columna), media(analizar con modelo) − media(analizar sin modelo), que es una aproximación."""
+    if seg_modelo:
+        return media(seg_modelo), "medido"
+    if None not in (an_con, an_sin):
+        return max(0.0, an_con - an_sin), "aprox"
+    return None, None
+
+
+def gpu_escenario_3(seg_mixto, seg_modelo_2, f):
+    """Segundos de modelo por par del escenario 3: medidos con mixto (media de seg_modelo, con 0 en los pares sin
+    modelo) o f · segundos de modelo por par del escenario 2."""
+    if seg_mixto:
+        return media(seg_mixto), "medido"
+    if None not in (seg_modelo_2, f):
+        return f * seg_modelo_2, "f"
+    return None, None
+
+
+def horas_gpu(pares, seg_por_par):
+    """Horas de GPU (solo el tiempo de modelo) para `pares` pares."""
+    return None if None in (pares, seg_por_par) else pares * seg_por_par / 3600
+
+
+def texto_escenario_3(est, T, f, origen_f, ref, backend_mixto, backend_sin, backend_con, etiquetas_t):
+    """La frase de la sección 5 que dice cómo se calcula el escenario 3 y de dónde sale f."""
+    if T["cambia"]:
+        n, si = len(T["cambia"]), sum(T["cambia"])
+        txt_f = (f"f = {si} de {n} pares con texto de metadatos cambiado = **{fnum(f, 3)}** (de las propias "
+                 f"mediciones `{etiquetas_t}`: columna `texto_metadatos_cambia` de `agente/tiempos_agente*.csv`)")
+    elif f is not None and ref:
+        txt_f = (f"f = p_meta · (1 − f_solo_cabecera) = {fnum(ref['p_meta'], 3)} · (1 − {fnum(ref['f_cab'], 3)}) = "
+                 f"**{fnum(f, 3)}** (REFERENCIA de `estimar_servidor.py`: las mediciones no tienen la columna "
+                 "`texto_metadatos_cambia`)")
+    else:
+        txt_f = "f: sin datos (ni la columna `texto_metadatos_cambia` ni la referencia de `estimar_servidor.py`)"
+    if est["metodo3"] == "medido":
+        return (f"Escenario 3: tiempo **medido** con `--backend {backend_mixto}` en {len(T['t3'])} pares (reglas en "
+                f"todos y el modelo solo si cambia el texto de los metadatos). Para comparar, {txt_f}.")
+    if est["metodo3"] == "f":
+        return (f"Escenario 3 (sin medición de `{backend_mixto}`): s/par = f·t_modelo + (1 − f)·t_reglas, con t_modelo "
+                f"el de `{backend_con}` y t_reglas el de `{backend_sin}`; {txt_f}.")
+    return f"Escenario 3: pendiente. {txt_f}."
+
+
 def datasets_embudo(m):
-    """Un registro por dataset de la muestra (a): elegible con el umbral y con 6 h, pares dentro del tope y
+    """Un registro por dataset de la muestra (a): elegible con el umbral y con el umbral base de Joan (6 h; ver
+    umbral_base), pares dentro del tope y
     too_large, y tiempo de elegibilidad pasado a tiempo de pared (la elegibilidad va en hilos)."""
     eleg = [t for t in m["tiempos"] if t["fase"] == "elegibilidad"]
     funnel = m["fases"].get("funnel_summary", {})
@@ -181,7 +281,8 @@ def datasets_embudo(m):
     for p in m["pares"]:
         d = pares_big if p["estado_joan"] == "too_large" else pares_ok
         d[p["repo"]] = d.get(p["repo"], 0) + 1
-    return [{"id": t["dataset_id"], "e": 1 if t["criterio_umbral"] else 0, "e6": 1 if t["criterio_6h"] else 0,
+    col_base = mc.columna_criterio_base(umbral_base(m))
+    return [{"id": t["dataset_id"], "e": 1 if t["criterio_umbral"] else 0, "e6": 1 if t.get(col_base) else 0,
              "ok": pares_ok.get(t["dataset_id"], 0), "big": pares_big.get(t["dataset_id"], 0),
              "elig": float(t["segundos"]) * factor} for t in eleg], factor
 
@@ -241,6 +342,8 @@ def main():
     p.add_argument("--backend-sin", default="ninguno")
     p.add_argument("--backend-con", default="ollama")
     p.add_argument("--modelo-con", default=None, help="si se midió más de un modelo con --backend-con")
+    p.add_argument("--backend-mixto", default="mixto",
+                   help="backend del escenario 3 medido (modelo solo con texto de metadatos cambiado)")
     p.add_argument("--raiz-mediciones", default=None,
                    help="carpeta con las mediciones (por defecto, servidor/resultados/medicion)")
     p.add_argument("--salida", default=None, help="por defecto, <raíz de las mediciones>/estimacion_total.md")
@@ -262,6 +365,7 @@ def main():
     etiquetas_t = ", ".join(m["etiqueta"] for m in tiempos)
     fa, funnel = a["fases"], a["fases"].get("funnel_summary", {})
     horas = fa["umbral_h"]
+    base = umbral_base(a)
 
     # ---- (a) embudo -----------------------------------------------------------------
     ds, factor = datasets_embudo(a)
@@ -285,9 +389,14 @@ def main():
          "par_big": [x["total"] for x in J if x["estado"] == "too_large"]}
     a0, err0, int0 = tiempos_agente(tiempos, args.backend_sin)
     a1, err1, int1 = tiempos_agente(tiempos, args.backend_con, args.modelo_con)
+    a3, err3, int3 = tiempos_agente(tiempos, args.backend_mixto, args.modelo_con)
     separadas = [m for m in tiempos if m["separada"]]
     desc_filas = [d for m in separadas for d in m["descarga"].values()]
-    T["t0"], T["t1"] = [x["total"] for x in a0], [x["total"] for x in a1]
+    T["t0"], T["t1"], T["t3"] = [x["total"] for x in a0], [x["total"] for x in a1], [x["total"] for x in a3]
+    T["an0"], T["an1"] = [x["an"] for x in a0], [x["an"] for x in a1]
+    T["g1"] = [x["seg_modelo"] for x in a1 if x["seg_modelo"] is not None]
+    T["g3"] = [x["seg_modelo"] for x in a3 if x["seg_modelo"] is not None]
+    T["cambia"] = fraccion_texto_cambiado(tiempos)
     modelos_con = sorted({x["modelo"] for x in a1})
     todos_pares = [q for m in tiempos for q in m["pares"]]
     tags_rapidos = [q for q in todos_pares if q.get("origen") == "tag" and q.get("horas_entre") not in ("", None)
@@ -295,7 +404,11 @@ def main():
     tags_rapidos_a = [q for q in a["pares"] if q.get("origen") == "tag" and q.get("horas_entre") not in ("", None)
                       and float(q["horas_entre"]) < 24]
     ref = referencia_estimar_servidor()
-    f = ref["p_meta"] * (1 - ref["f_cab"]) if ref and ref["p_meta"] is not None and ref["f_cab"] is not None else None
+    f_ref = (ref["p_meta"] * (1 - ref["f_cab"]) if ref and ref["p_meta"] is not None and ref["f_cab"] is not None
+             else None)
+    # f: de las propias mediciones (columna texto_metadatos_cambia); si no la tienen, la de referencia
+    f = media(T["cambia"]) if T["cambia"] else f_ref
+    origen_f = "medicion" if T["cambia"] else ("referencia" if f_ref is not None else None)
 
     def calcular(dsx, Tx):
         """Totales para N datasets con un juego de datasets (a) y de tiempos (b)."""
@@ -312,11 +425,19 @@ def main():
             r["joan_pares"] = N * (q_ok * (tpo or 0) + q_big * (tpb or 0))
         r["joan"] = None if None in (r["joan_vers"], r["joan_pares"]) else \
             (listado or 0) + r["joan_elig"] + r["joan_vers"] + r["joan_pares"]
-        m0, m1 = media(Tx["t0"]), media(Tx["t1"])
+        m0, m1, m3 = media(Tx["t0"]), media(Tx["t1"]), media(Tx["t3"])
+        fx = media(Tx["cambia"]) if Tx["cambia"] else f_ref
+        r["f"] = fx
+        r["s3"], r["metodo3"] = escenario_3(m0, m1, m3, fx)
         r["ag1"] = N * q_ok * m0 if m0 is not None else None
         r["ag2"] = N * q_ok * m1 if m1 is not None else None
-        r["ag3"] = N * q_ok * (m0 + f * (m1 - m0)) if None not in (m0, m1, f) else None
-        r["s3"] = (m0 + f * (m1 - m0)) if None not in (m0, m1, f) else None
+        r["ag3"] = N * q_ok * r["s3"] if r["s3"] is not None else None
+        # horas de GPU: solo el tiempo de modelo
+        r["g2_par"], r["metodo_g2"] = seg_modelo_por_par(Tx["g1"], media(Tx["an1"]), media(Tx["an0"]))
+        r["g3_par"], r["metodo_g3"] = gpu_escenario_3(Tx["g3"], r["g2_par"], fx)
+        r["gpu1"] = 0.0
+        r["gpu2"] = horas_gpu(N * q_ok, r["g2_par"])
+        r["gpu3"] = horas_gpu(N * q_ok, r["g3_par"])
         return r
 
     est = calcular(ds, T)
@@ -325,7 +446,7 @@ def main():
     boots = [calcular(remuestra(rnd, ds), {k: remuestra(rnd, v) for k, v in T.items()}) for _ in range(N_BOOT)]
 
     def ic(clave):
-        vals = sorted(b[clave] for b in boots if b[clave] is not None)
+        vals = sorted(b[clave] for b in boots if b.get(clave) is not None)
         if len(vals) < N_BOOT * 0.9:
             return None, None
         return vals[int(0.025 * len(vals))], vals[int(0.975 * len(vals)) - 1]
@@ -340,12 +461,12 @@ def main():
         L.append("> **PRUEBA LOCAL.** Muestra mínima y sesgada: los números solo comprueban que el kit funciona.\n")
     L.append(f"Generado con `servidor/estimar_total.py`. Embudo (a): `{a['etiqueta']}`. Tiempos por par (b): "
              f"`{etiquetas_t}`. Extrapolado a **{fnum(N)} datasets**.\n")
-    L.append(f"**{mc.texto_umbral(horas)}.**\n")
+    L.append(f"**{mc.texto_umbral(horas, base)}.**\n")
 
     L.append("## 0. De dónde sale cada número\n")
     L.append("| Número | Fuente |")
     L.append("|---|---|")
-    L.append(f"| Proporción de elegibles (6 h y {horas:g} h), pares por dataset, pares `too_large` | (a) `{a['etiqueta']}`: "
+    L.append(f"| Proporción de elegibles ({base:g} h y {horas:g} h), pares por dataset, pares `too_large` | (a) `{a['etiqueta']}`: "
              f"muestra aleatoria de {fnum(n)} datasets (`tiempos_joan.csv`, `pares_joan.csv`) |")
     L.append(f"| Coste fijo del listado de la población | (a) `duration_sampling_s` de `funnel_summary.json` |")
     L.append(f"| Tiempo de elegibilidad por dataset | (a) `duration_eligibility_s` / n (tiempo de pared con "
@@ -359,15 +480,22 @@ def main():
         L.append("| Segundos por par del agente, medición separada | descarga: `descarga/tiempos_descarga.csv` "
                  "(gessi2); analizar: `agente/tiempos_agente_offline.csv` (servidor de GPU, sin conexión) |")
         L.append("| MB descargados por par | `descarga/tiempos_descarga.csv` y `descarga/descarga.json` |")
-    L.append("| Fracción de pares con texto de metadatos cambiado (escenario 3) | `estimar_servidor.py`, secciones 1 "
-             "y 6.2 (`servidor/resultados/cache`) |")
+    if origen_f == "medicion":
+        L.append(f"| Fracción f de pares con texto de metadatos cambiado (escenario 3) | (b) `{etiquetas_t}`: columna "
+                 "`texto_metadatos_cambia` de `agente/tiempos_agente*.csv` |")
+    elif origen_f == "referencia":
+        L.append("| Fracción f de pares con texto de metadatos cambiado (escenario 3) | referencia: `estimar_servidor.py`, "
+                 "secciones 1 y 6.2 (las mediciones no tienen la columna `texto_metadatos_cambia`) |")
+    L.append(f"| Escenario 3 medido | (b) `{etiquetas_t}`: filas `--backend {args.backend_mixto}` de "
+             "`agente/tiempos_agente*.csv` (si las hay) |")
+    L.append("| Horas de GPU (solo modelo) | columna `seg_modelo` de `agente/tiempos_agente*.csv` |")
     L.append("| Universo de referencia (sección 7) | `estimar_servidor.py`, sección 7 |")
     L.append("\n**Aviso: (b) no es una muestra aleatoria nueva.** Junta los pares de la muestra (a) con los de "
              "datasets que ya salieron elegibles en corridas anteriores de Joan (`elegibles-conocidos`). Sirve para "
              "tener más pares cronometrados, pero esos datasets pueden no parecerse a los de la población.\n")
 
     L.append("## 1. Parámetros\n")
-    L.append(f"- {mc.texto_umbral(horas)}. El umbral solo afecta al criterio B (sesiones de commits). Con el "
+    L.append(f"- {mc.texto_umbral(horas, base)}. El umbral solo afecta al criterio B (sesiones de commits). Con el "
              "criterio A cada tag es una versión, sin mirar el tiempo (decisión D2: se dejan).")
     L.append(f"- Tope: {fa['max_dataset_mb']:g} MB, suma de los archivos tabulares de las dos versiones "
              "(`--max-dataset-mb`, valor por defecto de Joan). Se aplica par a par en la Fase 2 (`too_large`, sin "
@@ -417,13 +545,15 @@ def main():
              "Proporción sobre todos los intentos, como `eligible_proportion_of_attempts` de Joan.\n")
     L.append("| | Datasets de la muestra | Proporción | En " + fnum(N) + " datasets |")
     L.append("|---|---|---|---|")
-    for nombre, x in (("Elegibles con 6 h (código de Joan)", e6), (f"Elegibles con {horas:g} h (aplicado)", e24)):
+    for nombre, x in ((f"Elegibles con {base:g} h (código de Joan)", e6), (f"Elegibles con {horas:g} h (aplicado)", e24)):
         L.append(f"| {nombre} | {x} | {fpct(x / n)} | {fnum(N * x / n)} |")
     eg = fa.get("elegibles", {})
-    L.append(f"\nPor criterio — con 6 h: A {eg.get('por_criterio_6h', {}).get('A', '—')}, B "
-             f"{eg.get('por_criterio_6h', {}).get('B', '—')}; con {horas:g} h: A "
+    pc_base = elegibles_base(eg, "por_criterio") or {}
+    solo_base = elegibles_base(eg, "solo_con")
+    L.append(f"\nPor criterio — con {base:g} h: A {pc_base.get('A', '—')}, B "
+             f"{pc_base.get('B', '—')}; con {horas:g} h: A "
              f"{eg.get('por_criterio_umbral', {}).get('A', '—')}, B {eg.get('por_criterio_umbral', {}).get('B', '—')}. "
-             f"Elegibles con 6 h que dejan de serlo con {horas:g} h: {eg.get('solo_con_6h', '—')}. Las dos cifras "
+             f"Elegibles con {base:g} h que dejan de serlo con {horas:g} h: {'—' if solo_base is None else solo_base}. Las dos cifras "
              "salen de los mismos commits de cada dataset, sin llamadas nuevas.\n")
     L.append("| Pares (versión con versión siguiente) | En la muestra | Por dataset | En " + fnum(N) + " datasets | IC 95 % |")
     L.append("|---|---|---|---|---|")
@@ -461,7 +591,12 @@ def main():
     fila_t(f"Agente, analizar con modelo (`{args.backend_con}`{' ' + ', '.join(modelos_con) if modelos_con else ''})",
            [x["an"] for x in a1])
     fila_t("Agente, par con modelo (recolectar + analizar)", T["t1"])
-    L.append(f"\nPares del agente con error: {err0} sin modelo, {err1} con modelo (no entran en las medias).")
+    fila_t(f"Agente, segundos de modelo por par (`{args.backend_con}`)", T["g1"])
+    fila_t(f"Agente, analizar mixto (`{args.backend_mixto}`)", [x["an"] for x in a3])
+    fila_t("Agente, par mixto (recolectar + analizar)", T["t3"])
+    fila_t(f"Agente, segundos de modelo por par (`{args.backend_mixto}`, 0 si no se usa)", T["g3"])
+    L.append(f"\nPares del agente con error: {err0} sin modelo, {err1} con modelo, {err3} mixto (no entran en las "
+             "medias).")
     Js = [x for x in J if x["separado"] and x["estado"] != "too_large"]
     s0 = [x for x in a0 if x["separado"]]
     s1 = [x for x in a1 if x["separado"]]
@@ -493,16 +628,16 @@ def main():
     L.append(f"Pares que se analizan (dentro del tope): **{fnum(est['pares_ok'])}** ({f_ic('pares_ok', fnum)}). "
              f"La columna de {K} en paralelo divide el tiempo entre {K} procesos iguales (cota ideal: Hugging Face "
              "limita las peticiones por usuario).\n")
-    if f is not None:
-        L.append(f"Escenario 3: f = p_meta · (1 − f_solo_cabecera) = {fnum(ref['p_meta'], 3)} · (1 − "
-                 f"{fnum(ref['f_cab'], 3)}) = **{fnum(f, 3)}** de los pares necesitan el modelo; el resto se queda "
-                 "en el tiempo sin modelo. s/par = t₀ + f·(t₁ − t₀).\n")
+    L.append(texto_escenario_3(est, T, f, origen_f, ref, args.backend_mixto, args.backend_sin, args.backend_con,
+                               etiquetas_t) + "\n")
     L.append("s/par de Joan: el par entero (listado del árbol + descarga + lectura y comparación); su total "
              "incluye también el listado de la población, la elegibilidad y las versiones. s/par del agente: "
              "descarga (o recolectar) + analizar.\n")
     L.append(f"| Herramienta / escenario | s/par | Pares | Total, 1 proceso | IC 95 % | {K} en paralelo |")
     L.append("|---|---|---|---|---|---|")
     pend = "pendiente: medir con `--backend " + args.backend_con + "` en el servidor"
+    pend3 = (f"pendiente: medir con `--backend {args.backend_mixto}` o con `{args.backend_con}` y "
+             f"`{args.backend_sin}` (que anotan texto_metadatos_cambia)")
     L.append(f"| Joan: listado + elegibilidad + versiones + pares | {fseg(media(T['par_ok']))} | {fnum(est['pares_ok'])} | "
              f"**{fseg(est['joan'])}** | {f_ic('joan')} | {fseg(est['joan'] / K if est['joan'] is not None else None)} |")
     for clave, nombre, spar in (("ag1", f"Agente 1: sin modelo (`{args.backend_sin}`) en todos los pares", media(T["t0"])),
@@ -510,9 +645,23 @@ def main():
                                 ("ag3", "Agente 3: modelo solo en pares con texto de metadatos cambiado", est["s3"])):
         v = est[clave]
         if v is None:
-            L.append(f"| {nombre} | — | {fnum(est['pares_ok'])} | {pend if clave != 'ag1' else '—'} | — | — |")
+            L.append(f"| {nombre} | — | {fnum(est['pares_ok'])} | "
+                     f"{'—' if clave == 'ag1' else (pend3 if clave == 'ag3' else pend)} | — | — |")
         else:
             L.append(f"| {nombre} | {fseg(spar)} | {fnum(est['pares_ok'])} | **{fseg(v)}** | {f_ic(clave)} | {fseg(v / K)} |")
+    L.append("\n### Horas de GPU del agente (solo el tiempo de modelo)\n")
+    L.append("| Escenario | s de modelo/par | Cómo | Horas de GPU, 1 proceso | IC 95 % | Total del escenario, 1 proceso |")
+    L.append("|---|---|---|---|---|---|")
+    como = {"medido": "medido (`seg_modelo`)", "aprox": "aprox.: analizar con modelo − sin modelo",
+            "f": "f × s de modelo/par del escenario 2", None: "—"}
+    for clave, gclave, nombre, spar, metodo in (
+            ("ag1", "gpu1", f"1: sin modelo (`{args.backend_sin}`)", 0.0, None),
+            ("ag2", "gpu2", f"2: con modelo (`{args.backend_con}`)", est["g2_par"], est["metodo_g2"]),
+            ("ag3", "gpu3", "3: modelo solo con texto de metadatos cambiado", est["g3_par"], est["metodo_g3"])):
+        g = est[gclave]
+        L.append(f"| {nombre} | {fseg(spar)} | {'sin modelo' if clave == 'ag1' else como[metodo]} | "
+                 f"**{fnum(g, 1) + ' h' if g is not None else '—'}** | "
+                 f"{'—' if clave == 'ag1' else f_ic(gclave, lambda x: fnum(x, 1) + ' h')} | {fseg(est[clave])} |")
     L.append(f"\nDesglose de Joan: listado {fseg(listado)} (fijo), elegibilidad {fseg(est['joan_elig'])}, versiones "
              f"{fseg(est['joan_vers'])}, pares {fseg(est['joan_pares'])}.")
     dv, dc = dur.get("Fase 1b (versions)"), dur.get("Fase 2 (classificació de canvis)")
@@ -529,7 +678,7 @@ def main():
         ja = media([x["comparar"] for x in Js]) or 0
         ad = media([x["rec"] for x in (s0 or s1)]) or 0       # la descarga es la misma para los dos backends
         an0, an1 = media([x["an"] for x in s0]), media([x["an"] for x in s1])
-        an3 = an0 + f * (an1 - an0) if None not in (an0, an1, f) else None
+        an3, _ = escenario_3(an0, an1, media([x["an"] for x in a3 if x["separado"]]), f)
         L.append("### Por máquina (mediciones separadas)\n")
         L.append(f"gessi2 descarga para las dos herramientas (Joan: {fseg(jd)}/par más {fseg(big_arbol)} por par "
                  f"`too_large`, que solo lista el árbol; agente: {fseg(ad)}/par). El servidor de GPU analiza las dos "
@@ -588,16 +737,21 @@ def main():
     L.append("- (b) no es una muestra aleatoria nueva (ver sección 0).")
     L.append(f"- Con {e24} elegibles y {pok} pares en (a), los intervalos son anchos; la proporción de elegibles es "
              "el factor que más pesa.")
-    if f is not None:
-        L.append(f"- El escenario 3 usa fracciones medidas en pares de commits seguidos ({fnum(ref['n_pares_meta'])} "
-                 f"pares con cambio de metadatos), no en pares de {horas:g} h.")
+    if origen_f == "referencia":
+        L.append(f"- El escenario 3 usa la f de referencia de `estimar_servidor.py`, medida en pares de commits "
+                 f"seguidos ({fnum(ref['n_pares_meta'])} pares con cambio de metadatos), no en pares de {horas:g} h: "
+                 "las mediciones no tienen la columna `texto_metadatos_cambia` (repite `medir_agente.py`).")
+    if est["metodo_g2"] == "aprox":
+        L.append("- Horas de GPU del escenario 2: las mediciones no tienen `seg_modelo`; se aproximan con analizar "
+                 "con modelo − analizar sin modelo.")
     if not T["t1"]:
         L.append(f"- Sin tiempos con modelo (`{args.backend_con}`): los escenarios 2 y 3 quedan pendientes.")
     if T["vers"] and not T["par_ok"]:
         L.append("- No hay pares de Joan dentro del tope medidos: el tiempo de pares queda sin estimar.")
-    if intentos_j or int0 or int1:
+    if intentos_j or int0 or int1 or int3:
         L.append(f"- Pares con intento de conexión en el análisis sin conexión (no entran en las medias): Joan "
-                 f"{intentos_j}, agente {int0} sin modelo y {int1} con modelo. Les faltaba algo en la caché copiada.")
+                 f"{intentos_j}, agente {int0} sin modelo, {int1} con modelo y {int3} mixto. Les faltaba algo en la "
+                 "caché copiada.")
     fallos = sum(1 for t in filas if t["estado"] in ("excepcion", "error"))
     if fallos:
         L.append(f"- Llamadas de Joan con excepción o error: {fallos} (cuentan en las medias con su tiempo).")

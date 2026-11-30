@@ -28,7 +28,7 @@ cp mlevol/.env.example mlevol/.env                     # y pon tu HF_TOKEN (el .
 pandas, pyarrow…) son las de `requirements.txt` de Joan. Versiones de huggingface_hub probadas con las dos
 herramientas: **1.18.0** (la de Joan) y **2.4.0** (la que usaba el agente). Ver «Pruebas».
 
-Para `--backend ollama`: Ollama con `ollama pull qwen2.5:7b`.
+Para `--backend ollama` o `--backend mixto`: Ollama con `ollama pull qwen2.5:7b`.
 
 ## Uso
 
@@ -37,10 +37,11 @@ Para `--backend ollama`: Ollama con `ollama pull qwen2.5:7b`.
 venv/Scripts/python -m mlevol -n 2000 --seed 42 --backend ninguno
 venv/Scripts/python -m mlevol --datasets ids.txt --backend ollama        # fases 0 y 1b solo sobre esos datasets
 venv/Scripts/python -m mlevol --versiones versions.csv --backend ninguno  # salta las fases 0 y 1b (como --classify-versions)
+venv/Scripts/python -m mlevol --versiones versions.csv --backend mixto    # Ollama solo si cambia el texto de los metadatos
 
 # en dos tiempos: bajar ahora y analizar después sin conexión (p. ej. en otra máquina)
 venv/Scripts/python -m mlevol --solo-descargar --versiones versions.csv --salida C:/mlv/x
-venv/Scripts/python -m mlevol --sin-conexion --salida C:/mlv/x --backend ollama
+venv/Scripts/python -m mlevol --sin-conexion --salida C:/mlv/x --backend ollama   # o --backend mixto
 
 # gessi2: solo descarga, en un venv LIGERO (sin numpy, pandas ni pyarrow), a partir de pares ya elegidos
 python3 -m venv venv_descarga && venv_descarga/bin/python -m pip install -r mlevol/requirements-descarga.txt
@@ -51,12 +52,12 @@ venv_descarga/bin/python -m mlevol descargar --versiones versions.csv --salida /
 |---|---|
 | `--salida DIR` | carpeta de la ejecución (ver «Rutas largas en Windows») |
 | `-n/-m/--seed/-t`, `--datasets`, `--versiones`, `--pares` | entrada: muestreo de Joan, una lista de datasets, un `versions.csv` o un `pares.csv` |
-| `--horas H` (24) | umbral del criterio B y de las sesiones. Es un parche en memoria; en el código de Joan es 6 h. Se anota el criterio con las dos |
+| `--horas H` (24) | umbral del criterio B y de las sesiones. Es un parche en memoria (`integracion/joan.py`, el mismo que usa `servidor/medir_joan.py`); en el código de Joan es 6 h. Se anota el criterio con las dos. Si Joan cambia ese valor, aquí solo se avisa y el informe común dice el valor real (`umbral_base_h`) |
 | `--max-dataset-mb MB` (500) | tope de Joan (`engine_config`) y tope de descarga del agente |
 | `--solo-descargar` | fases de Joan si hacen falta, pares y descarga; no analiza |
 | `--sin-conexion` | analiza lo que hay en `--salida`: `HF_HUB_OFFLINE=1`, árboles guardados y guardia de sockets (solo deja pasar el Ollama local) |
 | `--incluir-grandes` | el agente también analiza los pares `too_large` |
-| `--backend ninguno\|ollama`, `--modelo` | modelo del agente (por defecto `ninguno`) |
+| `--backend ninguno\|ollama\|mixto`, `--modelo` | modelo del agente (por defecto `ninguno`): `ninguno` solo reglas; `ollama` reglas y modelo en todos los pares; `mixto` reglas en todos y el modelo (Ollama, `--modelo`) solo en los pares con texto de metadatos cambiado (ver «Backend mixto») |
 | `--hf-cache DIR` | caché de HF compartida (por defecto `<salida>/descarga/joan_hf_cache`) |
 
 `python -m mlevol descargar` acepta además:
@@ -78,7 +79,9 @@ venv_descarga/bin/python -m mlevol descargar --versiones versions.csv --salida /
    - Todo queda apuntado en `descarga/manifiesto.json`.
 4. **Fase 2 de Joan.** `run_classification` con `engine_config(MB)`. Sin conexión, los árboles salen de
    `joan_arboles/`.
-5. **Agente.** `analizar` en cada par, con los resultados en `<salida>/agente/resultados/`.
+5. **Agente.** `analizar` en cada par, con los resultados en `<salida>/agente/resultados/`. Los tiempos por par
+   (con `texto_metadatos_cambia`, `usa_modelo` y `seg_modelo`) van en `<salida>/agente/tiempos_agente.csv`
+   (`tiempos_agente_sin_conexion.csv` sin conexión) y el total de segundos de modelo en `informe_comun*.json`.
 6. **Informe común:** `<salida>/informe_comun.csv` y `.md`. Sin conexión se llaman `informe_comun_sin_conexion.*`.
 
 El paso 4 deja en `<salida>/joan/run_N/` los archivos de siempre de Joan: `comparison_status.csv` y
@@ -95,12 +98,16 @@ El paso 4 deja en `<salida>/joan/run_N/` los archivos de siempre de Joan: `compa
   - `approx_size_bytes_*`, y también `data_size_bytes_*`, `metadata_size_bytes_*`, `n_data_files_*` y
     `n_metadata_files_*`: tamaño de cada versión separado en datos y metadatos (develop);
   - `created_at`, `license` y `downloads`: muestreo (develop);
-  - `criterio_codigo` y `criterio_umbral`: el criterio con 6 h y con `--horas`.
+  - `criterio_codigo` y `criterio_umbral`: el criterio con el umbral del código de Joan (6 h) y con `--horas`;
+  - `umbral_base_h` y `umbral_aplicado_h`: esos dos umbrales, con su valor real (también en el `.md`).
 - **Agente:**
   - `estado_agente` y `n_cambios_agente`;
   - `codigos_agente`: solo los que salen en el informe;
   - `codigos_agente_todos`;
-  - `nodos_agente`.
+  - `nodos_agente`;
+  - `texto_metadatos_cambia` (sí/no) y `usa_modelo` (sí/no): ver «Backend mixto». Los segundos de modelo no van
+    aquí (el informe no lleva tiempos: dos ejecuciones iguales dan el mismo archivo), sino en
+    `agente/tiempos_agente*.csv`.
 - **Integración:**
   - `aviso_json`: Joan no leyó como datos algún `.json` (desde develop, un `.json` solo es datos si es una lista de
     registros);
@@ -108,6 +115,27 @@ El paso 4 deja en `<salida>/joan/run_N/` los archivos de siempre de Joan: `compa
   - `intentos_conexion`: sin conexión tiene que ser 0.
 
 Las columnas nuevas de develop se leen como opcionales: con ejecuciones antiguas quedan vacías.
+
+### Backend mixto (escenario 3)
+
+`--backend mixto` aplica las reglas en todos los pares y llama al modelo (Ollama, el de `--modelo`) solo en los pares
+cuyo **texto de metadatos cambia**. En los demás, el resultado es exactamente el de `ninguno` (el `.json` solo se
+diferencia en `"backend": "mixto"` y en la clave `"mixto"`). En los pares con modelo, es el de `ollama`: los mismos
+prompts y la misma caché de respuestas (`<par>_llm/`), así que reutiliza las respuestas de una ejecución con `ollama`.
+
+**Texto de metadatos** (`agente/llm/mixto.py`): el texto de los archivos de metadatos de la versión (`h["meta"]`:
+README con su cabecera YAML, `croissant.json`, `LICENSE`, `dataset_infos.json`…), que es lo que el modelo recibe en
+las preguntas de extracción (A y B) y en el diff de la comparación. **Cambia** si ese texto, normalizado (los
+espacios, tabuladores y finales de línea no cuentan), es distinto entre A y B; un archivo de metadatos nuevo,
+eliminado o con otra ruta también cuenta. No cuentan la lista de archivos de datos ni los formatos o separadores
+medidos (el modelo también los ve, pero de eso se ocupan las reglas del inventario y de la fragmentación).
+
+Calidad en los pares de referencia (P01–P20, N01–N08, con las respuestas de `ollama` de `resultados_referencia/`):
+el texto cambia en 23 de 28 pares; en esos, `mixto` da lo mismo que `ollama`. En los 5 restantes (P12, P14, P18,
+N07, N08) no se pierde ningún cambio C000/C110 ni cambia `evaluacion.md` (solo la columna «Modelo»). La única
+diferencia: en N08 `ollama` añadía, fuera de C000, un `tablas_nuevas_o_eliminadas` que solo veía el modelo en la
+lista de archivos de datos (un `.tsv` nuevo); la regla de fragmentación ya lo reporta como `fragmentos`. En N07 el
+mismo cambio pasa de `ambos` a `inventario`.
 
 ### Pares en los que Joan no descarga nada
 
@@ -156,6 +184,11 @@ venv/Scripts/python -m unittest discover -s mlevol/tests -t mlevol/tests   # lo 
 RUN_NETWORK_TESTS=1 venv/Scripts/python -m pytest mlevol/tests/test_integracion_red.py -v   # con red (HF_TOKEN)
 ```
 
+- **`test_mixto.py`:** backend `mixto` con un modelo simulado (sin Ollama ni red): da lo mismo que `ninguno` si el
+  texto de metadatos no cambia y no llama al modelo; si cambia, llama (A, B y comparación) y da lo mismo que
+  `ollama`; y `python -m mlevol --sin-conexion --backend mixto` sobre prueba_sep.
+- **`test_estimar_total.py`:** escenario 3 y horas de GPU de `servidor/estimar_total.py` con mediciones sintéticas
+  (con `mixto` medido, con f de la medición y con CSV antiguos).
 - **`test_regresion.py` (agente):** necesita Ollama con `qwen2.5:7b`, `mlevol/cache/` y la caché de respuestas del
   modelo en `mlevol/resultados/*_llm/`. Las dos carpetas se copian del agente y no se suben (`.gitignore`).
 - **`test_integracion_*.py`:**
@@ -163,7 +196,7 @@ RUN_NETWORK_TESTS=1 venv/Scripts/python -m pytest mlevol/tests/test_integracion_
   | Prueba | Qué comprueba |
   |---|---|
   | `upstream` | `comprobar_upstream.py`, y su mensaje si algo falta o cambia |
-  | `horas` | el parche de 24 h con las funciones de Joan |
+  | `horas` | el parche de 24 h con las funciones de Joan; que `python -m mlevol` y `servidor/medir_joan.py` aplican el mismo parche (sesiones con 6 h y 24 h); que medir_joan se detiene si el umbral base de Joan deja de ser 6 h (salvo `--aceptar-umbral-base-distinto`) |
   | `informe` | con y sin las columnas de develop |
   | `reglas` | que las copias ligeras dan lo mismo que las de Joan |
   | `parquet` | que el lector ligero da lo mismo que pyarrow |

@@ -24,12 +24,15 @@ CAMPOS = ["par", "dataset_id", "version_from", "version_to", "etiqueta_from", "e
           "approx_size_bytes_from", "data_size_bytes_from", "metadata_size_bytes_from", "n_data_files_from",
           "n_metadata_files_from", "approx_size_bytes_to", "data_size_bytes_to", "metadata_size_bytes_to",
           "n_data_files_to", "n_metadata_files_to",
-          "created_at", "license", "downloads", "criterio_codigo", "criterio_umbral",
+          "created_at", "license", "downloads", "criterio_codigo", "criterio_umbral", "umbral_base_h",
+          "umbral_aplicado_h",
           # agente
           "estado_agente", "n_cambios_agente", "codigos_agente", "codigos_agente_todos", "nodos_agente",
+          "texto_metadatos_cambia", "usa_modelo",
           # integración
           "aviso_json", "estado_descarga", "intentos_conexion"]
 TIEMPOS = ()                      # el informe no lleva tiempos: dos ejecuciones iguales dan el mismo archivo
+                                  # (los segundos de modelo van en agente/tiempos_agente*.csv e informe_comun*.json)
 STATUS_OPCIONALES = ("n_rows_from", "n_rows_to", "n_columns_from", "n_columns_to", "n_files_dropped_from",
                      "n_files_dropped_to", "format_from", "format_to", "n_files_from", "n_files_to", "size_bytes")
 VERSION_OPCIONALES = ("approx_size_bytes", "data_size_bytes", "metadata_size_bytes", "n_data_files", "n_metadata_files")
@@ -64,6 +67,10 @@ def _unicos(xs, sin_codigo=None):
     return ";".join(sorted({x for x in xs if x and x != sin_codigo}))
 
 
+def _horas(x):
+    return "" if x is None else f"{float(x):g}"
+
+
 def _num(x):
     try:
         return int(float(x))
@@ -72,7 +79,7 @@ def _num(x):
 
 
 def filas_informe(pares, status, clasificacion, versiones, muestreo, resultados_agente, estados_agente,
-                  criterios=None, manifiesto=None, json_por_par=None):
+                  criterios=None, manifiesto=None, json_por_par=None, umbrales=None):
     """Una fila por par (función pura: la usan las pruebas con CSV sintéticos).
 
     :param pares: filas de pares.csv.
@@ -85,7 +92,11 @@ def filas_informe(pares, status, clasificacion, versiones, muestreo, resultados_
     :param criterios: {dataset_id: {"criterio_codigo", "criterio_umbral"}} del parche de horas.
     :param manifiesto: manifiesto de la descarga (estado_descarga por par).
     :param json_por_par: {par: (n .json de datos en A, n en B)} según los árboles, para el aviso de JSON.
+    :param umbrales: {"umbral_base_h": MIN_SUBSTANTIVE_GAP_HOURS del código de Joan, "umbral_aplicado_h": --horas}:
+        criterio_codigo es el criterio con umbral_base_h (el valor real, no siempre 6 h) y criterio_umbral con el
+        aplicado.
     """
+    umbrales = umbrales or {}
     criterios, manifiesto, json_por_par = criterios or {}, manifiesto or {"pares": {}}, json_por_par or {}
     sin_codigo = cargar_taxonomia()[0]["codigos"].get("sin_codigo")      # "fuera de la taxonomía": no es un código
     st = {(r["dataset_id"], r["version_from"], r["version_to"]): r for r in status}
@@ -115,12 +126,16 @@ def filas_informe(pares, status, clasificacion, versiones, muestreo, resultados_
         for c in MUESTREO_OPCIONALES:
             fila[c] = m.get(c, "")
         fila.update(criterios.get(ds, {}))
+        fila.update(umbral_base_h=_horas(umbrales.get("umbral_base_h")),
+                    umbral_aplicado_h=_horas(umbrales.get("umbral_aplicado_h")))
         fila.update(estado_agente=est.get("estado", "sin_analizar" if not res else "ok"),
                     n_cambios_agente=len(salen) if res else "",
                     codigos_agente=_unicos((c.get("codigo") for c in salen), sin_codigo),
                     codigos_agente_todos=_unicos((c.get("codigo") for c in cambios), sin_codigo),
                     nodos_agente=_unicos(c.get("nodo") for c in salen),
                     intentos_conexion=est.get("intentos", ""),
+                    texto_metadatos_cambia=est.get("texto_metadatos_cambia", ""),
+                    usa_modelo=est.get("usa_modelo", ""),
                     estado_descarga=(manifiesto.get("pares", {}).get(q["par"]) or {}).get("estado_descarga", ""))
         n_json = json_por_par.get(q["par"])
         caidos = _num(s.get("n_files_dropped_from")) + _num(s.get("n_files_dropped_to"))
@@ -150,17 +165,21 @@ def json_de_datos(salida, pares, formatos=("csv", "tsv", "parquet", "jsonl", "js
     return out
 
 
-def escribir(salida, filas, descripciones_joan=None, taxonomia=None, titulo="Informe común por par"):
-    """informe_comun.csv y informe_comun.md en <salida>."""
+def escribir(salida, filas, descripciones_joan=None, taxonomia=None, titulo="Informe común por par", umbrales=None):
+    """informe_comun.csv y informe_comun.md en <salida>. umbrales: como en filas_informe (se escriben en el .md)."""
     salida = Path(salida)
     comun.escribir_csv(salida / "informe_comun.csv", filas, CAMPOS)
     _, nombres = taxonomia or cargar_taxonomia()
     descripciones_joan = descripciones_joan or {}
     L = [f"# {titulo}", "",
          "Una fila por par de versiones: lo que dice la herramienta de Joan (cambios en los datos, C2xx–C5xx) y lo "
-         "que dice el agente (metadatos y fragmentación). Detalle en informe_comun.csv.", "",
-         "| Par | Dataset | Versiones | Joan: estado | Joan: códigos | Agente: estado | Agente: códigos |",
-         "|---|---|---|---|---|---|---|"]
+         "que dice el agente (metadatos y fragmentación). Detalle en informe_comun.csv.", ""]
+    if umbrales and umbrales.get("umbral_base_h") is not None:
+        L += [f"Umbral entre sesiones de commits: en el código de Joan {_horas(umbrales['umbral_base_h'])} h "
+              f"(MIN_SUBSTANTIVE_GAP_HOURS; columna criterio_codigo); aplicado "
+              f"{_horas(umbrales.get('umbral_aplicado_h'))} h (columna criterio_umbral).", ""]
+    L += ["| Par | Dataset | Versiones | Joan: estado | Joan: códigos | Agente: estado | Agente: códigos |",
+          "|---|---|---|---|---|---|---|"]
     for f in filas:
         L.append(f"| {f['par']} | {f['dataset_id']} | {f['version_from'][:7]} → {f['version_to'][:7]} | "
                  f"{f['estado_joan']} | {f['codigos_joan'] or '—'} | {f['estado_agente']} | "

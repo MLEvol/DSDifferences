@@ -104,7 +104,8 @@ def main():
     sub.add_parser("listar")
     s = sub.add_parser("recolectar"); s.add_argument("pares", nargs="+"); s.add_argument("--forzar", action="store_true")
     s = sub.add_parser("analizar"); s.add_argument("pares", nargs="+")
-    s.add_argument("--backend", default="hf", choices=["hf", "anthropic", "ollama", "ninguno"])
+    s.add_argument("--backend", default="hf", choices=["hf", "anthropic", "ollama", "ninguno", "mixto"],
+                   help="mixto: reglas en todos los pares y Ollama solo si cambia el texto de los metadatos")
     s.add_argument("--modelo", default=None)
     s.add_argument("--rehacer", action="store_true")
     sub.add_parser("evaluar")
@@ -129,8 +130,9 @@ def main():
     if args.cmd == "verificar":
         sys.exit(1 if verificar(lista, pares) else 0)
     if args.cmd == "analizar":
-        modelo = args.modelo or os.environ.get("MODELO_LLM") or MODELOS_POR_DEFECTO.get(args.backend)
-        if args.backend == "ollama":
+        modelo = args.modelo or os.environ.get("MODELO_LLM") or MODELOS_POR_DEFECTO.get(
+            "ollama" if args.backend == "mixto" else args.backend)
+        if args.backend in ("ollama", "mixto"):
             comprobar_ollama(modelo)
             ajustar_limites_a_ollama()
     inicio, errores = time.time(), []

@@ -8,8 +8,11 @@ Pasos (con las funciones de Joan y del agente; nada de Joan se modifica, los cam
   3. Descarga, una vez por par, para las dos herramientas (integracion/descarga.py; la misma que
      `python -m mlevol descargar` en gessi2). --solo-descargar para aquí.
   4. Fase 2 de Joan: es.run_classification(versions.csv, es.engine_config(MB)).
-  5. Agente: agente.pipeline.analizar en cada par (salvo too_large sin --incluir-grandes).
-  6. Informe común: <salida>/informe_comun.csv y .md.
+  5. Agente: agente.pipeline.analizar en cada par (salvo too_large sin --incluir-grandes). Con --backend mixto, el
+     modelo solo en los pares con texto de metadatos cambiado (agente/llm/mixto.py). Tiempos por par en
+     <salida>/agente/tiempos_agente.csv (o tiempos_agente_sin_conexion.csv), con texto_metadatos_cambia,
+     usa_modelo y seg_modelo.
+  6. Informe común: <salida>/informe_comun.csv y .md (sin tiempos: dos ejecuciones iguales dan el mismo archivo).
 --sin-conexion: solo 4-6, sobre lo que ya hay en <salida>, con HF_HUB_OFFLINE=1 y la guardia de sockets.
 """
 import argparse
@@ -54,7 +57,9 @@ def argumentos(argv=None):
     p.add_argument("--sin-conexion", action="store_true",
                    help="analiza lo que ya hay en --salida sin conectarse (HF_HUB_OFFLINE=1, guardia de sockets)")
     p.add_argument("--incluir-grandes", action="store_true", help="el agente también en los pares too_large")
-    p.add_argument("--backend", default="ninguno", choices=["ninguno", "ollama"], help="modelo del agente")
+    p.add_argument("--backend", default="ninguno", choices=["ninguno", "ollama", "mixto"],
+                   help="modelo del agente: ninguno (solo reglas), ollama (en todos los pares) o mixto (reglas en "
+                        "todos y Ollama solo en los pares con texto de metadatos cambiado)")
     p.add_argument("--modelo", default=None, help="modelo de Ollama (por defecto qwen2.5:7b)")
     p.add_argument("--rehacer", action="store_true", help="repetir la descarga y las respuestas del modelo")
     p.add_argument("--hf-cache", default=None,
@@ -135,11 +140,22 @@ def fase_2_joan(J, salida, versions_csv, formatos, max_mb, sin_conexion, registr
     return run_dir
 
 
+CAMPOS_TIEMPOS_AGENTE = ["par", "repo", "version_a", "version_b", "backend", "modelo", "estado", "segundos",
+                         "texto_metadatos_cambia", "usa_modelo", "seg_modelo"]
+
+
+def ruta_tiempos_agente(salida, sin_conexion):
+    """Como el informe: la ejecución sin conexión no pisa la de con conexión."""
+    return Path(salida) / "agente" / ("tiempos_agente_sin_conexion.csv" if sin_conexion else "tiempos_agente.csv")
+
+
 def agente_en_pares(pares, salida, args, man, estados_joan):
-    """El agente en cada par. Devuelve ({par: resultado}, {par: {"estado", "intentos"}})."""
+    """El agente en cada par. Devuelve ({par: resultado}, {par: {"estado", "intentos", "segundos",
+    "texto_metadatos_cambia", "usa_modelo", "seg_modelo"}}) y escribe <salida>/agente/tiempos_agente.csv."""
     from agente import config
     from agente.config import MODELOS_POR_DEFECTO, ajustar_limites_a_ollama
     from agente.llm.backends import comprobar_ollama
+    from agente.llm.mixto import si_no
     from agente.pipeline import analizar
     from integracion import sin_conexion
 
@@ -149,12 +165,12 @@ def agente_en_pares(pares, salida, args, man, estados_joan):
     config.RESULTADOS.mkdir(parents=True, exist_ok=True)
     modelo = None
     if args.backend != "ninguno":
-        modelo = args.modelo or os.environ.get("MODELO_LLM") or MODELOS_POR_DEFECTO.get(args.backend)
+        modelo = args.modelo or os.environ.get("MODELO_LLM") or MODELOS_POR_DEFECTO.get("ollama")
     guardia = sin_conexion.Guardia()
     if args.sin_conexion:
         guardia.instalar()
     lista = [q for q in pares if args.incluir_grandes or estados_joan.get(q["par"]) != "too_large"]
-    if args.backend == "ollama" and lista:
+    if args.backend in ("ollama", "mixto") and lista:
         comprobar_ollama(modelo)
         ajustar_limites_a_ollama()
     resultados, estados = {}, {}
@@ -176,17 +192,23 @@ def agente_en_pares(pares, salida, args, man, estados_joan):
             continue
         print(f"== [{k}/{len(lista)}] {par}: {q['repo']} {q['version_a'][:7]} -> {q['version_b'][:7]}")
         t = time.perf_counter()
+        medidas = {}
         try:
-            resultados[par] = analizar(par, q, args.backend, modelo, rehacer=args.rehacer)
+            resultados[par] = analizar(par, q, args.backend, modelo, rehacer=args.rehacer, medidas=medidas)
             estado = "ok"
         except sin_conexion.IntentoDeConexion as e:
             estado = f"intento_de_conexion: {e}"[:200]
         except (Exception, SystemExit) as e:
             estado = f"error: {type(e).__name__}: {e}"[:200]
         estados[par] = {"estado": estado, "intentos": len(guardia.intentos) if args.sin_conexion else "",
-                        "segundos": round(time.perf_counter() - t, 2)}
+                        "segundos": round(time.perf_counter() - t, 2),
+                        "texto_metadatos_cambia": si_no(medidas.get("texto_metadatos_cambia")),
+                        "usa_modelo": si_no(medidas.get("usa_modelo")), "seg_modelo": medidas.get("seg_modelo", "")}
         if estado != "ok":
             print(f"   {estado}")
+    filas_t = [{**{c: q.get(c, "") for c in ("par", "repo", "version_a", "version_b")}, "backend": args.backend,
+                "modelo": modelo or "", **estados[q["par"]]} for q in pares if q["par"] in estados]
+    comun.escribir_csv(ruta_tiempos_agente(salida, args.sin_conexion), filas_t, CAMPOS_TIEMPOS_AGENTE)
     return resultados, estados
 
 
@@ -306,12 +328,13 @@ def main(argv=None):
         elif ruta.exists() and estados.get(q["par"], {}).get("estado") == "ok":
             resultados_disco[q["par"]] = json.loads(ruta.read_text(encoding="utf-8"))
     eleg = sorted((salida / "joan").glob("run_*/eligibility_report.csv"))
+    umbrales = {"umbral_base_h": umbral_codigo, "umbral_aplicado_h": args.horas}
     filas = informe.filas_informe(
         pares, status, comun.leer_csv(run_dir / "change_classification.csv"), comun.leer_csv(versions_csv),
         comun.leer_csv(eleg[-1]) if eleg else [], resultados_disco, estados, registro.criterios, man,
-        informe.json_de_datos(salida, pares, formatos))
+        informe.json_de_datos(salida, pares, formatos), umbrales=umbrales)
     nombre = "informe_comun_sin_conexion" if args.sin_conexion else "informe_comun"
-    ruta_inf = informe.escribir(salida, filas, J.output.CODE_DESCRIPTIONS)
+    ruta_inf = informe.escribir(salida, filas, J.output.CODE_DESCRIPTIONS, umbrales=umbrales)
     if args.sin_conexion:      # no se pisa el informe con conexión: se guarda con otro nombre
         for ext in (".csv", ".md"):
             (salida / f"informe_comun{ext}").replace(salida / f"{nombre}{ext}")
@@ -322,7 +345,16 @@ def main(argv=None):
                 estados_joan=_contar(estados_joan.values()),
                 estados_agente=_contar(re.sub(r":.*", "", e["estado"]) for e in estados.values()),
                 intentos_conexion=total_intentos if args.sin_conexion else None,
-                intentos_joan=[t for _, t in registro.intentos], informe=str(ruta_inf))
+                intentos_joan=[t for _, t in registro.intentos], informe=str(ruta_inf),
+                agente_modelo={"backend": args.backend,
+                               "pares_texto_metadatos_cambia": sum(1 for e in estados.values()
+                                                                   if e.get("texto_metadatos_cambia") == "sí"),
+                               "pares_con_modelo": sum(1 for e in estados.values() if e.get("usa_modelo") == "sí"),
+                               "seg_modelo_total": round(sum(float(e.get("seg_modelo") or 0)
+                                                             for e in estados.values()), 3),
+                               "seg_modelo_por_par": {p: e.get("seg_modelo") for p, e in estados.items()
+                                                      if e.get("seg_modelo") not in (None, "")},
+                               "tiempos": str(ruta_tiempos_agente(salida, args.sin_conexion))})
     (salida / f"{nombre}.json").write_text(json.dumps(info, indent=2, ensure_ascii=False, default=str),
                                            encoding="utf-8")
     print(f"\n{'=' * 70}\n  INFORME COMÚN: {ruta_inf}\n{'=' * 70}")

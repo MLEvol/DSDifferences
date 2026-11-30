@@ -5,7 +5,7 @@ agente_c100.py: envoltorio de la línea de comandos del agente C000/C100.
 El código está en el paquete agente/ (ver docs/ARQUITECTURA.md). Este archivo:
   - mantiene los comandos del README:
         python agente_c100.py listar | recolectar | analizar | evaluar | verificar
-        (con --backend ninguno|ollama|hf|anthropic, --modelo y --pares-csv);
+        (con --backend ninguno|ollama|mixto|hf|anthropic, --modelo y --pares-csv);
   - re-exporta las funciones y constantes que tenía antes del refactor, para que
     "import agente_c100" siga funcionando (servidor/estimar_servidor.py usa, por ejemplo,
     cargar_env, clasificar_metadatos, es_oculto, es_codigo, es_ajeno, extension y sin_cabecera).

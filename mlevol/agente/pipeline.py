@@ -6,11 +6,13 @@ dejaron las anteriores. Para añadir una regla, ver docs/ARQUITECTURA.md.
 
 import json
 import logging
+import time
 
 from agente import config
 from agente.config import COD, TAXONOMIA
 from agente.hf.cache import dir_version
 from agente.informe.par import informe_par
+from agente.llm import mixto
 from agente.llm.prompts import prompt_comparacion
 from agente.llm.respuestas import extraer_version, normalizar_cambios, preguntar
 from agente.recoleccion.hechos_version import datos_version, hechos_version
@@ -79,8 +81,13 @@ REGLAS = [
 ]
 
 
-def analizar(par, fila, backend, modelo, rehacer=False):
-    """Analiza un par: recolecta si hace falta, pregunta al modelo, aplica REGLAS y escribe el .md y el .json."""
+def analizar(par, fila, backend, modelo, rehacer=False, medidas=None):
+    """Analiza un par: recolecta si hace falta, pregunta al modelo, aplica REGLAS y escribe el .md y el .json.
+
+    backend "mixto": el modelo (Ollama, `modelo`) solo si cambia el texto de los metadatos (agente/llm/mixto.py);
+    si no, el resultado es el de "ninguno" (salvo "backend" y la clave "mixto" del .json).
+    medidas: si se da un dict, se rellena con texto_metadatos_cambia, usa_modelo y seg_modelo (con cualquier
+    backend; no cambia el resultado)."""
     if not (dir_version(par, "A") / "inventario.json").exists() or \
        not (dir_version(par, "B") / "inventario.json").exists():
         recolectar(par, fila)
@@ -93,17 +100,26 @@ def analizar(par, fila, backend, modelo, rehacer=False):
     respA = respB = None
     cambios_llm, no_c100 = [], []
     carpeta = config.RESULTADOS / f"{par}_llm"
-    if backend != "ninguno":
-        respA = extraer_version(par, "A", hA, backend, modelo, carpeta / "1_version_A.json", rehacer)
-        respB = extraer_version(par, "B", hB, backend, modelo, carpeta / "2_version_B.json", rehacer)
+    cambia = mixto.texto_metadatos_cambia(par, hA, hB) if (backend == mixto.BACKEND or medidas is not None) else None
+    con_modelo = mixto.usa_modelo(backend, cambia)
+    if backend == mixto.BACKEND:
+        log.info(f"  [{par}] mixto: el texto de metadatos {'cambia: se pregunta al modelo' if cambia else 'no cambia: solo reglas'}")
+    t_modelo = time.perf_counter()
+    if con_modelo:
+        b = mixto.backend_del_modelo(backend)
+        respA = extraer_version(par, "A", hA, b, modelo, carpeta / "1_version_A.json", rehacer)
+        respB = extraer_version(par, "B", hB, b, modelo, carpeta / "2_version_B.json", rehacer)
         log.info(f"  [{par}] comparando A -> B ...")
-        respC = preguntar(backend, modelo, prompt_comparacion(par, hA, hB, cambios_inv),
+        respC = preguntar(b, modelo, prompt_comparacion(par, hA, hB, cambios_inv),
                           carpeta / "3_comparacion.json", rehacer)
         cambios_llm, no_c100 = normalizar_cambios(respC)
         for c in cambios_llm:
             c["origen"] = "modelo"
         for c in no_c100:
             c["origen"] = "modelo"
+    seg_modelo = (time.perf_counter() - t_modelo) if con_modelo else 0.0
+    if medidas is not None:
+        medidas.update(texto_metadatos_cambia=cambia, usa_modelo=con_modelo, seg_modelo=round(seg_modelo, 3))
 
     ctx = Contexto(par=par, fila=fila, hA=hA, hB=hB, hisA=hisA, hisB=hisB, cambios_inv=cambios_inv,
                    fuera_inv=fuera_inv, respA=respA, respB=respB, cambios_llm=cambios_llm, no_c100=no_c100)
@@ -115,7 +131,7 @@ def analizar(par, fila, backend, modelo, rehacer=False):
         "par": par, "repo": fila["repo"],
         "version_A": fila["version_a"], "version_B": fila["version_b"],
         "sha_A": hA["inv"]["sha"], "sha_B": hB["inv"]["sha"],
-        "backend": backend, "modelo": modelo if backend != "ninguno" else None,
+        "backend": backend, "modelo": modelo if con_modelo else None,
         "respuestas_A": respA, "respuestas_B": respB,
         "cambios_c100": cambios, "otros_cambios_no_c100": no_c100,
         "descartados": ctx.descartados,
@@ -124,6 +140,8 @@ def analizar(par, fila, backend, modelo, rehacer=False):
         "fragmentacion": ctx.frag_resumen,
         "datos_version": {"A": datos_version(hA, hisA, respA), "B": datos_version(hB, hisB, respB)},
     }
+    if backend == mixto.BACKEND:          # solo con mixto: los demás backends dan el mismo .json que antes
+        resultado["mixto"] = {"texto_metadatos_cambia": cambia, "usa_modelo": con_modelo}
     config.RESULTADOS.mkdir(exist_ok=True)
     (config.RESULTADOS / f"{par}.json").write_text(json.dumps(resultado, ensure_ascii=False, indent=1), encoding="utf-8")
     (config.RESULTADOS / f"{par}.md").write_text(informe_par(resultado), encoding="utf-8")

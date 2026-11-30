@@ -17,12 +17,16 @@ se mide la primera vez y los backends siguientes solo miden analizar.
 Uso, desde la carpeta del agente (Git Bash):
     venv/Scripts/python -u servidor/medir_agente.py --medicion srv_a --backend ninguno
     venv/Scripts/python -u servidor/medir_agente.py --medicion srv_a --backend ollama --modelo qwen2.5:7b
+    venv/Scripts/python -u servidor/medir_agente.py --medicion srv_a --backend mixto --modelo qwen2.5:7b
+(mixto: reglas en todos los pares y Ollama solo en los pares con texto de metadatos cambiado; ver
+agente/llm/mixto.py.)
 
 Escribe en servidor/resultados/medicion/<etiqueta>/agente/:
     cache/                       lo recolectado (cache/<par>/A y B)
     resultados_<backend>/        informes y respuestas del modelo de cada backend
     pares.csv                    los pares en el formato del agente
-    tiempos_agente.csv           una fila por par y backend
+    tiempos_agente.csv           una fila por par y backend; con cualquier backend, texto_metadatos_cambia (sí/no),
+                                 usa_modelo (sí/no) y seg_modelo (segundos de las llamadas al modelo)
     registro_agente.txt          lo que sale en pantalla
 Se puede cortar y volver a lanzar: los pares ya medidos con ese backend se saltan.
 
@@ -56,8 +60,25 @@ sys.path.insert(0, str(mc.RAIZ))
 
 CAMPOS_TIEMPOS = ["par", "repo", "version_a", "version_b", "backend", "modelo", "estado_joan", "origen",
                   "horas_entre", "recolectado_ahora", "seg_recolectar", "seg_analizar", "seg_total", "estado",
-                  "error", "n_cambios", "fecha"]
+                  "error", "n_cambios", "fecha", "texto_metadatos_cambia", "usa_modelo", "seg_modelo"]
 CAMPOS_OFFLINE = CAMPOS_TIEMPOS + ["intento_conexion", "maquina"]
+
+
+def preparar_csv(ruta, campos):
+    """Crea el CSV de tiempos con su cabecera o, si existe con una cabecera antigua (sin las columnas nuevas), lo
+    reescribe con la cabecera actual: las filas antiguas quedan con esas columnas vacías."""
+    if not ruta.exists():
+        with open(ruta, "w", newline="", encoding="utf-8") as f:
+            csv.DictWriter(f, fieldnames=campos).writeheader()
+        return
+    with open(ruta, newline="", encoding="utf-8") as f:
+        lector = csv.DictReader(f)
+        cabecera, filas = lector.fieldnames or [], list(lector)
+    if cabecera == campos:
+        return
+    extra = [c for c in cabecera if c not in campos]
+    mc.escribir_csv(ruta, filas, campos + extra)
+    print(f"{ruta.name}: cabecera actualizada (columnas nuevas: {', '.join(c for c in campos if c not in cabecera)})")
 
 
 # ================================================================================
@@ -172,7 +193,8 @@ def main():
     p = argparse.ArgumentParser(description="Mide el agente en los pares de una medición de Joan.")
     p.add_argument("--medicion", required=True, help="etiqueta (srv_a) o carpeta de la medición")
     p.add_argument("--versiones", default=None, help="en lugar de pares_joan.csv, un versions*.csv de Joan")
-    p.add_argument("--backend", default="ninguno", choices=["ninguno", "ollama", "hf", "anthropic"])
+    p.add_argument("--backend", default="ninguno", choices=["ninguno", "ollama", "mixto", "hf", "anthropic"],
+                   help="mixto: reglas en todos los pares y Ollama solo en los pares con texto de metadatos cambiado")
     p.add_argument("--modelo", default=None)
     p.add_argument("--incluir-grandes", action="store_true", help="analizar también los pares too_large de Joan")
     p.add_argument("--max-pares", type=int, default=None, help="como mucho estos pares (pruebas)")
@@ -188,8 +210,8 @@ def main():
     base.mkdir(parents=True, exist_ok=True)
     os.environ.setdefault("HF_HUB_DISABLE_PROGRESS_BARS", "1")
     if args.offline:
-        if args.backend not in ("ninguno", "ollama"):
-            sys.exit("--offline solo con --backend ninguno u ollama (los demás necesitan internet).")
+        if args.backend not in ("ninguno", "ollama", "mixto"):
+            sys.exit("--offline solo con --backend ninguno, ollama o mixto (los demás necesitan internet).")
         os.environ["HF_HUB_OFFLINE"] = "1"                # antes de importar huggingface_hub
     mc.registrar_salida(base / "registro_agente.txt")
 
@@ -197,6 +219,7 @@ def main():
     from agente.cli import configurar_logging
     from agente.config import MODELOS_POR_DEFECTO, ajustar_limites_a_ollama
     from agente.llm.backends import comprobar_ollama
+    from agente.llm.mixto import si_no
     from agente.pipeline import analizar
     from agente.recoleccion.inventario import recolectar
     from agente.hf.cache import dir_version
@@ -206,7 +229,8 @@ def main():
     cargar_env()                       # HF_TOKEN de .env del agente (no se muestra)
     modelo = None
     if args.backend != "ninguno":
-        modelo = args.modelo or os.environ.get("MODELO_LLM") or MODELOS_POR_DEFECTO.get(args.backend)
+        modelo = args.modelo or os.environ.get("MODELO_LLM") or MODELOS_POR_DEFECTO.get(
+            "ollama" if args.backend == "mixto" else args.backend)
     nombre = args.backend + (f"_{re.sub(r'[^A-Za-z0-9.-]+', '-', modelo)}" if modelo else "")
     if args.offline:
         nombre += "_offline"
@@ -242,13 +266,13 @@ def main():
     if args.offline:
         print(f"Sin conexión (HF_HUB_OFFLINE=1) en {mc.texto_maquina(maq)}: solo se cronometra analizar; un "
               f"intento de conexión es un error del par.")
-    if args.backend == "ollama" and pendientes:
+    if args.backend in ("ollama", "mixto") and pendientes:
         comprobar_ollama(modelo)
         ajustar_limites_a_ollama()
 
-    if not ruta_t.exists():
-        with open(ruta_t, "w", newline="", encoding="utf-8") as f:
-            csv.DictWriter(f, fieldnames=campos).writeheader()
+    preparar_csv(ruta_t, campos)
+    with open(ruta_t, newline="", encoding="utf-8") as f:
+        campos = next(csv.reader(f))                    # la cabecera del archivo (con columnas antiguas, si las hay)
     inicio = time.time()
     for k, q in enumerate(pendientes, 1):
         par = q["par"]
@@ -268,9 +292,12 @@ def main():
                 recolectar(par, q)
             t_rec = time.perf_counter() - t
             t = time.perf_counter()
-            r = analizar(par, q, args.backend, modelo)
+            medidas = {}
+            r = analizar(par, q, args.backend, modelo, medidas=medidas)
             t_an = time.perf_counter() - t
-            fila.update(estado="ok", n_cambios=len(r.get("cambios_c100") or []))
+            fila.update(estado="ok", n_cambios=len(r.get("cambios_c100") or []),
+                        texto_metadatos_cambia=si_no(medidas.get("texto_metadatos_cambia")),
+                        usa_modelo=si_no(medidas.get("usa_modelo")), seg_modelo=medidas.get("seg_modelo", ""))
         except IntentoDeConexion as e:
             t_an = time.perf_counter() - t
             fila.update(estado="error", error=f"intento de conexión: {e}"[:200])
@@ -286,7 +313,9 @@ def main():
                     seg_total=round(t_rec + t_an, 3))
         with open(ruta_t, "a", newline="", encoding="utf-8") as f:
             csv.DictWriter(f, fieldnames=campos, extrasaction="ignore").writerow(fila)
-        print(f"   {fila['estado']}: recolectar {t_rec:.1f} s, analizar {t_an:.1f} s")
+        print(f"   {fila['estado']}: recolectar {t_rec:.1f} s, analizar {t_an:.1f} s"
+              + (f" (modelo {float(fila['seg_modelo']):.1f} s; texto de metadatos cambia: "
+                 f"{fila['texto_metadatos_cambia']})" if fila.get("seg_modelo") not in (None, "") else ""))
 
     filas = [r for r in mc.leer_csv(ruta_t) if r["backend"] == args.backend and r["modelo"] == (modelo or "")]
     ok = [r for r in filas if r["estado"] == "ok"]
@@ -294,6 +323,12 @@ def main():
           f"{len(filas) - len(ok)} con error; esta vez {(time.time() - inicio) / 60:.1f} min")
     if ok:
         media = lambda k: sum(float(r[k]) for r in ok) / len(ok)
+        con_texto = [r for r in ok if r.get("texto_metadatos_cambia") in ("sí", "no")]
+        if con_texto:
+            n_si = sum(1 for r in con_texto if r["texto_metadatos_cambia"] == "sí")
+            print(f"  Texto de metadatos cambiado: {n_si} de {len(con_texto)} pares; con modelo: "
+                  f"{sum(1 for r in con_texto if r.get('usa_modelo') == 'sí')}; segundos de modelo: "
+                  f"{sum(float(r.get('seg_modelo') or 0) for r in con_texto):.1f}")
         print(f"  Media por par: analizar {media('seg_analizar'):.1f} s; recolectar (cuando se recolectó) "
               f"{sum(float(r['seg_recolectar']) for r in ok if r['recolectado_ahora'] == 'True') / max(1, sum(1 for r in ok if r['recolectado_ahora'] == 'True')):.1f} s")
     print(f"  Tiempos: {ruta_t}\n{'=' * 70}")

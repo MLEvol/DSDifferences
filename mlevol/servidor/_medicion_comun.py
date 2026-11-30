@@ -20,12 +20,20 @@ MEDICION = AQUI / "resultados" / "medicion"          # una subcarpeta por medici
 UMBRAL_CODIGO_JOAN = 6.0                             # MIN_SUBSTANTIVE_GAP_HOURS en eligibility_scan.py
 
 
-def texto_umbral(horas):
-    """Frase que tiene que quedar escrita en fases_joan.json y en estimacion_total.md."""
-    if horas == UMBRAL_CODIGO_JOAN:
-        return "umbral aplicado: 6 h, el del código de Joan, sin parche (MIN_SUBSTANTIVE_GAP_HOURS, sin argumento)"
-    return (f"umbral aplicado: {horas:g} h mediante parche en memoria; en el código de Joan es 6 h fijo "
+def texto_umbral(horas, base=UMBRAL_CODIGO_JOAN):
+    """Frase que tiene que quedar escrita en fases_joan.json y en estimacion_total.md. `base`: el valor de
+    MIN_SUBSTANTIVE_GAP_HOURS en el código de Joan (6 h; otro solo con --aceptar-umbral-base-distinto)."""
+    if horas == base:
+        return (f"umbral aplicado: {base:g} h, el del código de Joan, sin parche (MIN_SUBSTANTIVE_GAP_HOURS, sin "
+                "argumento)")
+    return (f"umbral aplicado: {horas:g} h mediante parche en memoria; en el código de Joan es {base:g} h fijo "
             "(MIN_SUBSTANTIVE_GAP_HOURS, sin argumento)")
+
+
+def columna_criterio_base(base=UMBRAL_CODIGO_JOAN):
+    """Columna de tiempos_joan.csv con el criterio calculado con el umbral del código de Joan: criterio_6h (o
+    criterio_<base>h si Joan cambia el valor y se acepta con --aceptar-umbral-base-distinto)."""
+    return f"criterio_{float(base):g}h"
 
 
 def raiz_mediciones(raiz=None):
