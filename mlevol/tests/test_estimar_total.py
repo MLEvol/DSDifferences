@@ -1,6 +1,7 @@
 """estimar_total.py: escenario 3 (modelo solo con texto de metadatos cambiado) y horas de GPU, con datos sintéticos.
 
-  - funciones puras: escenario_3, seg_modelo_por_par, gpu_escenario_3, horas_gpu, fraccion_texto_cambiado;
+  - funciones puras: escenario_3, seg_modelo_por_par, gpu_escenario_3, horas_gpu, fraccion_texto_cambiado,
+    respuesta_reutilizada (filas con usa_modelo = sí y seg_modelo ≈ 0: no cuentan);
   - una ejecución completa sobre una medición sintética en una carpeta temporal: con mixto medido, sin mixto
     (f de la propia medición) y con CSV antiguos (sin las columnas nuevas).
 """
@@ -60,6 +61,37 @@ class TestFunciones(unittest.TestCase):
         v = et.fraccion_texto_cambiado([m1, m2])
         self.assertEqual(sorted(v), [0, 0, 0, 1])                             # a/J1 sí; a/J2, a/J5, b/J1 no
         self.assertEqual(et.fraccion_texto_cambiado([{"etiqueta": "c", "agente": [], "agente_off": []}]), [])
+
+    def test_respuesta_reutilizada(self):
+        """usa_modelo = sí con seg_modelo ≈ 0 (< 0,5 s): el modelo no se llamó (respuestas de la caché) -> no cuenta."""
+        self.assertTrue(et.respuesta_reutilizada({"usa_modelo": "sí", "seg_modelo": "0"}))
+        self.assertTrue(et.respuesta_reutilizada({"usa_modelo": "sí", "seg_modelo": "0.0"}))
+        self.assertTrue(et.respuesta_reutilizada({"usa_modelo": "sí", "seg_modelo": "0.002"}))  # srv_a_fork, 1-dic
+        self.assertFalse(et.respuesta_reutilizada({"usa_modelo": "sí", "seg_modelo": "0.6"}))
+        self.assertFalse(et.respuesta_reutilizada({"usa_modelo": "sí", "seg_modelo": "12.3"}))
+        self.assertFalse(et.respuesta_reutilizada({"usa_modelo": "no", "seg_modelo": "0"}))      # ninguno / mixto sin modelo
+        self.assertFalse(et.respuesta_reutilizada({"usa_modelo": "", "seg_modelo": ""}))         # fila antigua
+        self.assertFalse(et.respuesta_reutilizada({"usa_modelo": "sí", "seg_modelo": ""}))
+        self.assertFalse(et.respuesta_reutilizada({}))
+
+    def test_tiempos_agente_salta_respuestas_reutilizadas(self):
+        """Medición separada (como srv_a_fork el 1-dic): ollama del 25-nov y, detrás, 'ollama --rehacer' con las
+        respuestas reutilizadas. Cuenta la del 25-nov; mixto (con modelo de verdad) no se toca."""
+        viejo = {"par": "J1", "backend": "ollama", "modelo": "q", "estado": "ok", "seg_analizar": "11",
+                 "texto_metadatos_cambia": "", "usa_modelo": "", "seg_modelo": ""}
+        reut = {**viejo, "seg_analizar": "0.3", "texto_metadatos_cambia": "sí", "usa_modelo": "sí", "seg_modelo": "0.001"}
+        mixto = {**viejo, "backend": "mixto", "seg_analizar": "12", "texto_metadatos_cambia": "sí",
+                 "usa_modelo": "sí", "seg_modelo": "10"}
+        solo_reut = {**reut, "par": "J2"}
+        m = {"agente_off": [viejo, reut, mixto, solo_reut], "agente": [],
+             "descarga": {"J1": {"estado_agente": "ok", "seg_agente": "5"},
+                          "J2": {"estado_agente": "ok", "seg_agente": "5"}}}
+        out, err, intentos = et.tiempos_agente([m], "ollama")
+        self.assertEqual([(x["an"], x["total"], x["seg_modelo"]) for x in out], [(11.0, 16.0, None)])  # J2 no entra
+        self.assertEqual((err, intentos), (0, 0))
+        out3, _, _ = et.tiempos_agente([m], "mixto")
+        self.assertEqual([(x["an"], x["seg_modelo"]) for x in out3], [(12.0, 10.0)])
+        self.assertEqual(et.filas_reutilizadas([m]), 2)
 
 
 class TestEjecucion(unittest.TestCase):
@@ -166,6 +198,21 @@ class TestEjecucion(unittest.TestCase):
         self.assertIn("**10,0 h**", g2)                     # aprox.: analizar 11 s − 1 s
         self.assertIn("aprox.", g2)
         self.assertIn("se aproximan con analizar con modelo − analizar sin modelo", t)
+
+    def test_respuestas_reutilizadas_no_cuentan(self):
+        # ollama antiguo (sin columnas nuevas: 11 s de analizar) y detrás ollama con respuestas reutilizadas
+        # (usa_modelo sí, seg_modelo 0, 1 s): el escenario 2 sigue siendo 1 + 11 = 12 s/par y la GPU, aprox. 10 h
+        antiguas = [{**r, "texto_metadatos_cambia": "", "usa_modelo": "", "seg_modelo": ""} if r["backend"] == "ollama"
+                    else r for r in self.filas_agente]
+        reutilizadas = [{**r, "seg_analizar": "1", "texto_metadatos_cambia": "sí" if r["par"] == "J0" else "no",
+                         "usa_modelo": "sí", "seg_modelo": "0"} for r in self.filas_agente if r["backend"] == "ollama"]
+        t = self.estimar(antiguas + reutilizadas)
+        self.assertIn("| 12,0 s |", self.fila(t, "| Agente 2:"))
+        self.assertIn("**12,0 h**", self.fila(t, "| Agente 2:"))        # 3600 pares · 12 s
+        g2 = self.fila(t, "| 2: con modelo")
+        self.assertIn("**10,0 h**", g2)                                 # aprox.: 11 s − 1 s, no 0 h
+        self.assertIn("aprox.", g2)
+        self.assertIn("`seg_modelo` < 0.5 s ignoradas: 4", t)
 
     def test_umbral_base_distinto_se_lee_de_la_medicion(self):
         fases = json.loads((self.m / "fases_joan.json").read_text(encoding="utf-8"))

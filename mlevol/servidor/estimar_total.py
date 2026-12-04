@@ -160,7 +160,7 @@ def tiempos_agente(mediciones, backend, modelo=None):
     for m in mediciones:
         ultima = {}
         for r in m["agente_off"]:
-            if r["backend"] == backend and (modelo is None or r["modelo"] == modelo):
+            if r["backend"] == backend and (modelo is None or r["modelo"] == modelo) and not respuesta_reutilizada(r):
                 ultima[r["par"]] = r
         for par, r in ultima.items():
             d = m["descarga"].get(par)
@@ -178,7 +178,7 @@ def tiempos_agente(mediciones, backend, modelo=None):
                 rec[r["par"]] = float(r["seg_recolectar"])
         ultima = {}
         for r in m["agente"]:
-            if r["backend"] == backend and (modelo is None or r["modelo"] == modelo):
+            if r["backend"] == backend and (modelo is None or r["modelo"] == modelo) and not respuesta_reutilizada(r):
                 ultima[r["par"]] = r
         for par, r in ultima.items():
             if r["estado"] != "ok" or par not in rec:
@@ -187,6 +187,27 @@ def tiempos_agente(mediciones, backend, modelo=None):
             out.append({"rec": rec[par], "an": float(r["seg_analizar"]), "total": rec[par] + float(r["seg_analizar"]),
                         "modelo": r["modelo"], "separado": False, **_columnas_modelo(r)})
     return out, errores, intentos
+
+
+SEG_MODELO_REUTILIZADA = 0.5   # s: leer las respuestas de la caché tarda ~0,001 s; una llamada real, más de 10 s
+
+
+def respuesta_reutilizada(r):
+    """Fila con usa_modelo = sí y seg_modelo ≈ 0 (< SEG_MODELO_REUTILIZADA): el modelo no se llamó (respuestas
+    reutilizadas de la caché, p. ej. `--backend ollama --rehacer` en srv_a_fork el 1-dic, con las respuestas copiadas
+    del 25-nov: seg_modelo 0,001–0,002 s). No mide el tiempo del modelo, así que no cuenta: se usa la fila anterior
+    del mismo par y backend, si la hay."""
+    seg = r.get("seg_modelo")
+    try:
+        return r.get("usa_modelo") == "sí" and seg not in (None, "") and float(seg) < SEG_MODELO_REUTILIZADA
+    except ValueError:
+        return False
+
+
+def filas_reutilizadas(mediciones):
+    """Cuántas filas de agente/tiempos_agente*.csv se ignoran por respuesta_reutilizada."""
+    return sum(1 for m in mediciones for clave in ("agente", "agente_off") for r in m.get(clave, [])
+               if respuesta_reutilizada(r))
 
 
 def _columnas_modelo(r):
@@ -741,6 +762,11 @@ def main():
         L.append(f"- El escenario 3 usa la f de referencia de `estimar_servidor.py`, medida en pares de commits "
                  f"seguidos ({fnum(ref['n_pares_meta'])} pares con cambio de metadatos), no en pares de {horas:g} h: "
                  "las mediciones no tienen la columna `texto_metadatos_cambia` (repite `medir_agente.py`).")
+    n_reut = filas_reutilizadas(tiempos)
+    if n_reut:
+        L.append(f"- Filas del agente con `usa_modelo = sí` y `seg_modelo` < {SEG_MODELO_REUTILIZADA:g} s ignoradas: "
+                 f"{n_reut} (respuestas del modelo reutilizadas de la caché: no miden su tiempo). Cuenta la fila "
+                 "anterior del mismo par y backend, si la hay.")
     if est["metodo_g2"] == "aprox":
         L.append("- Horas de GPU del escenario 2: las mediciones no tienen `seg_modelo`; se aproximan con analizar "
                  "con modelo − analizar sin modelo.")
