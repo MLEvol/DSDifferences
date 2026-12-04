@@ -1,0 +1,209 @@
+{
+ "par": "P10",
+ "repo": "dk-crazydiv/huggingface-modelhub",
+ "version_A": "abd32632df97c0c11f61c5a026ddc4fb9e62aaec",
+ "version_B": "ea3ef1b3abb77866dd2e7a27f1d30cd9fe5bb732",
+ "sha_A": "abd32632df97c0c11f61c5a026ddc4fb9e62aaec",
+ "sha_B": "ea3ef1b3abb77866dd2e7a27f1d30cd9fe5bb732",
+ "backend": "ollama",
+ "modelo": "qwen2.5:7b",
+ "respuestas_A": {
+  "fuente": {
+   "valor": "dk-crazydiv",
+   "evidencia": "Repositorio: dk-crazydiv/huggingface-modelhub",
+   "archivo": null
+  },
+  "licencia": {
+   "valor": null,
+   "evidencia": "license\": \"\"",
+   "archivo": "dataset_infos.json"
+  },
+  "formato": {
+   "valor": ".csv",
+   "evidencia": "Formatos: .csv: 1",
+   "archivo": null
+  },
+  "separador": {
+   "valor": ",",
+   "evidencia": "Separador detectado en huggingface-modelhub.csv: coma (,)",
+   "archivo": null
+  },
+  "split": {
+   "valor": "train: 10354",
+   "evidencia": "{\"train\": {\"name\": \"train\", \"num_bytes\": 21457237, \"num_examples\": 10354, \"dataset_name\": \"hate_speech_offensive\"}}",
+   "archivo": "dataset_infos.json"
+  },
+  "temporal": {
+   "valor": null,
+   "evidencia": null,
+   "archivo": null
+  }
+ },
+ "respuestas_B": {
+  "fuente": {
+   "valor": "HuggingFace modelhub",
+   "evidencia": "Metadata information of all the models available on HuggingFace's modelhub\n",
+   "archivo": "dataset_infos.json"
+  },
+  "licencia": {
+   "valor": null,
+   "evidencia": "",
+   "archivo": "dataset_infos.json"
+  },
+  "formato": {
+   "valor": ".csv",
+   "evidencia": "Separador detectado en huggingface-modelhub.csv: coma (,)",
+   "archivo": "README.md"
+  },
+  "separador": {
+   "valor": ",",
+   "evidencia": "Separador detectado en huggingface-modelhub.csv: coma (,)",
+   "archivo": "README.md"
+  },
+  "split": {
+   "valor": "train",
+   "evidencia": "splits: {\"train\": {\"name\": \"train\", \"num_bytes\": 21773558, \"num_examples\": 10406, \"dataset_name\": \"huggingface_modelhub\"}}",
+   "archivo": "dataset_infos.json"
+  },
+  "temporal": {
+   "valor": "2021-01-13T15:08:24.000Z",
+   "evidencia": "lastModified: \"2021-01-13T15:08:24.000Z\"",
+   "archivo": "dataset_infos.json"
+  }
+ },
+ "cambios_c100": [
+  {
+   "elemento": "fecha_version",
+   "descripcion": "Fecha de creación de la versión: 2021-06-19 → 2021-06-20",
+   "valor_A": "2021-06-19",
+   "valor_B": "2021-06-20",
+   "evidencia": "fecha del commit de cada versión",
+   "archivo": "(historial)",
+   "origen": "regla",
+   "codigo": "C000",
+   "nodo": "Related Information › External (C000) › fecha_version",
+   "interes": "sí"
+  },
+  {
+   "elemento": "commits",
+   "descripcion": "Commits hasta cada versión: 3 → 9 (+6 entre A y B); 0 días entre las dos versiones",
+   "valor_A": "3 (versión del 2021-06-19)",
+   "valor_B": "9 (versión del 2021-06-20)",
+   "evidencia": "historial de commits de Hugging Face",
+   "archivo": "(historial)",
+   "origen": "regla",
+   "codigo": "C000",
+   "nodo": "Related Information › External (C000) › commits",
+   "interes": "sí"
+  },
+  {
+   "elemento": "contribuidores",
+   "descripcion": "Contribuidores hasta cada versión: 2 → 3; nuevos: Omar Sanseviero",
+   "valor_A": "dk-crazydiv, system",
+   "valor_B": "Omar Sanseviero, dk-crazydiv, system",
+   "evidencia": "autores de los commits de Hugging Face",
+   "archivo": "(historial)",
+   "origen": "regla",
+   "codigo": "C000",
+   "nodo": "Related Information › External (C000) › contribuidores",
+   "interes": "sí"
+  },
+  {
+   "elemento": "tamano_real",
+   "descripcion": "Tamaño real de los archivos de datos: 21.3 MB → 21.6 MB (+1%)",
+   "valor_A": "21.3 MB",
+   "valor_B": "21.6 MB",
+   "evidencia": "tamaño de los archivos de datos en la lista del repositorio",
+   "archivo": "(inventario)",
+   "origen": "regla",
+   "codigo": "—",
+   "nodo": "no cuenta › tamano_real",
+   "interes": "no (derivada, P2: refleja otro cambio)"
+  },
+  {
+   "elemento": "otros_metadatos",
+   "descripcion": "Se añadió la información de 'downloads_last_month', 'library' y se actualizó la versión a '1.0.2'.",
+   "valor_A": null,
+   "valor_B": "downloads_last_month: int32, library: string",
+   "evidencia": "downloads_last_month: {dtype: \"int32\", id: null, _type: \"Value\"}, library: {dtype: \"string\", id: null, _type: \"Value\"}",
+   "archivo": "dataset_infos.json",
+   "origen": "modelo",
+   "clasificacion": "C000",
+   "clasificacion_motivo": "Información de descargas y biblioteca son datos externos.",
+   "codigo": "—",
+   "nodo": "no cuenta › otros_metadatos (dataset_info)",
+   "interes": "no (derivada, P2: dataset_info declara tamaños, filas y columnas de los datos, igual que dataset_info en la cabecera)"
+  },
+  {
+   "elemento": "otros_metadatos",
+   "descripcion": "README.md: nuevo en B",
+   "valor_A": null,
+   "valor_B": null,
+   "evidencia": "## Summary",
+   "archivo": "README.md",
+   "origen": "regla",
+   "clasificacion": "C000",
+   "clasificacion_motivo": "README.md es información del uso por terceros.",
+   "codigo": "C000",
+   "nodo": "Related Information › External (C000) › otros_metadatos (texto libre, modelo)",
+   "interes": "sí"
+  }
+ ],
+ "otros_cambios_no_c100": [],
+ "descartados": [
+  {
+   "elemento": "otros_metadatos",
+   "descripcion": "Se actualizó la versión a '1.0.2' y se modificó el nombre del builder_name a 'huggingface_modelhub'.",
+   "valor_A": null,
+   "valor_B": null,
+   "evidencia": null,
+   "archivo": null,
+   "origen": "modelo",
+   "motivo": "la evidencia no aparece en lo que cambió entre A y B"
+  }
+ ],
+ "esquema": "taxonomía v0.1 (diciembre 2026)",
+ "cambios_fisicos": [],
+ "fragmentacion": {
+  "A": [
+   "1 archivo (.csv) — columnas: files, lastModified, modelCard, modelId, pipeline_tag, publishedBy … (+1) — p. ej. huggingface-modelhub.csv"
+  ],
+  "B": [
+   "1 archivo (.csv) — columnas: downloads_last_month, files, lastModified, library, modelCard, modelId … (+3) — p. ej. huggingface-modelhub.csv"
+  ],
+  "vertical": [],
+  "nuevas": []
+ },
+ "datos_version": {
+  "A": {
+   "License (C000)": "—",
+   "Language (C100)": "—",
+   "Modality (C100)": "tabular o texto",
+   "Format type (C621)": ".csv (1), .lock (1), .zip (1)",
+   "Field delimiter (C622)": "coma (,)",
+   "Separador decimal (C323, lo da Joan)": "—",
+   "Commits hasta la versión (C000)": "3",
+   "Contributors hasta la versión (C000)": "2",
+   "Fecha de la versión (commit, C000)": "2021-06-19",
+   "Fecha de creación del repositorio (C000)": "2022-03-02",
+   "Tamaño real de los datos (no cuenta: derivado, P2)": "21.3 MB",
+   "Tamaño declarado (no cuenta: derivado, P2)": "—",
+   "Downloads / Likes (C000; valor actual, no de la versión)": "90 / 4 (consultado 2026-11-19)"
+  },
+  "B": {
+   "License (C000)": "—",
+   "Language (C100)": "—",
+   "Modality (C100)": "tabular o texto",
+   "Format type (C621)": ".csv (1), .lock (2), .zip (2)",
+   "Field delimiter (C622)": "coma (,)",
+   "Separador decimal (C323, lo da Joan)": "—",
+   "Commits hasta la versión (C000)": "9",
+   "Contributors hasta la versión (C000)": "3",
+   "Fecha de la versión (commit, C000)": "2021-06-20",
+   "Fecha de creación del repositorio (C000)": "2022-03-02",
+   "Tamaño real de los datos (no cuenta: derivado, P2)": "21.6 MB",
+   "Tamaño declarado (no cuenta: derivado, P2)": "—",
+   "Downloads / Likes (C000; valor actual, no de la versión)": "90 / 4 (consultado 2026-11-19)"
+  }
+ }
+}

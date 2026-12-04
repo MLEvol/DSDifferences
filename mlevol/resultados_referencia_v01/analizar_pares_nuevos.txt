@@ -1,0 +1,84 @@
+Pares de pares_nuevos.csv
+Ollama: conectado en http://localhost:11434, modelo qwen2.5:7b disponible.
+Ollama: num_ctx=16384 -> hasta 26652 caracteres de metadatos y 24652 de diferencias por pregunta
+== N01: CVasNLPExperiments/Caltech101_with_background_test_google_flan_t5_xxl_mode_T_SPECIFIC_ns_100
+  [N01 A] CVasNLPExperiments/Caltech101_with_background_test_google_flan_t5_xxl_mode_T_SPECIFIC_ns_100@1c9e93bdc43900dfe33d1f039caabccb864f3770 -> commit 1c9e93b
+  [N01 A] 2 archivos en total, 0 de metadatos descargados
+  [N01 B] CVasNLPExperiments/Caltech101_with_background_test_google_flan_t5_xxl_mode_T_SPECIFIC_ns_100@9c2b66d2fabaa8a4936df294f5c96667e3e806e6 -> commit 9c2b66d
+  [N01 B] 3 archivos en total, 1 de metadatos descargados
+  [N01] la versión A no tiene archivos de metadatos: se responde solo con el inventario
+  [N01] preguntando por la versión B ...
+  [N01] comparando A -> B ...
+  [N01] 2 cambios C100, 0 cambios fuera de C100 -> resultados/N01.md
+  [N01] 1.2 min
+== N02: electricsheepafrica/africa-mauritius-amb-retail-outlets-f79e4584
+  [N02 A] electricsheepafrica/africa-mauritius-amb-retail-outlets-f79e4584@5ba53af1a0a75963207d4c66287ec3f8074d9c85 -> commit 5ba53af
+  [N02 A] 4 archivos en total, 2 de metadatos descargados
+  [N02 B] electricsheepafrica/africa-mauritius-amb-retail-outlets-f79e4584@8d37dcbb3a3336ee8587b6a6ef09f349b8a78f65 -> commit 8d37dcb
+  [N02 B] 4 archivos en total, 2 de metadatos descargados
+  [N02] preguntando por la versión A ...
+  [N02] preguntando por la versión B ...
+  [N02] comparando A -> B ...
+  [N02] 4 cambios C100, 0 cambios fuera de C100 -> resultados/N02.md
+  [N02] 1.0 min
+== N03: gjata-legacy/ess-mai-poc-004-gcl-law0-global-continuity
+  [N03 A] gjata-legacy/ess-mai-poc-004-gcl-law0-global-continuity@161faac9cb423495f859f09ea8efd21845df0535 -> commit 161faac
+  [N03 A] 48 archivos en total, 8 de metadatos descargados
+  [N03 B] gjata-legacy/ess-mai-poc-004-gcl-law0-global-continuity@5f5358a79c572a537d8c8ee9918f743761d5ecbc -> commit 5f5358a
+  [N03 B] 48 archivos en total, 8 de metadatos descargados
+  [N03] preguntando por la versión A ...
+  [N03] preguntando por la versión B ...
+  [N03] comparando A -> B ...
+  [N03] 2 cambios C100, 0 cambios fuera de C100 -> resultados/N03.md
+  [N03] 1.2 min
+== N04: gabrielsunhyuck/maritime_IALA_dataset
+  [N04 A] gabrielsunhyuck/maritime_IALA_dataset@937519bde9fed9f85c6b26ae2b615a0e55db06f1 -> commit 937519b
+  [N04 A] 2 archivos en total, 1 de metadatos descargados
+  [N04 B] gabrielsunhyuck/maritime_IALA_dataset@d0a4d42409cede5387783f587b6ed41e0639f7b0 -> commit d0a4d42
+  [N04 B] 2 archivos en total, 1 de metadatos descargados
+  [N04] preguntando por la versión A ...
+  [N04] preguntando por la versión B ...
+  [N04] comparando A -> B ...
+  [N04] 1 cambios C100, 0 cambios fuera de C100 -> resultados/N04.md
+  [N04] 0.5 min
+== N05: kowndinya23/flan2021-paraphrase-held-out
+  [N05 A] kowndinya23/flan2021-paraphrase-held-out@08f27ae38d891f6f7e2c27cad5dd0b1ad3387821 -> commit 08f27ae
+  [N05 A] 1 archivos en total, 0 de metadatos descargados
+  [N05 B] kowndinya23/flan2021-paraphrase-held-out@b898b5a9879c4708754e8d79afb793fdd4303184 -> commit b898b5a
+  [N05 B] 4 archivos en total, 1 de metadatos descargados
+  [N05] la versión A no tiene archivos de metadatos: se responde solo con el inventario
+  [N05] preguntando por la versión B ...
+  [N05] comparando A -> B ...
+  [N05] 2 cambios C100, 1 cambios fuera de C100 -> resultados/N05.md
+  [N05] 0.6 min
+== N06: ReubenLim/dual_arm_pack_items_in_box
+  [N06 A] ReubenLim/dual_arm_pack_items_in_box@884114a5424906d076338ee20b909d1303983905 -> commit 884114a
+  [N06 A] 210 archivos en total, 2 de metadatos descargados
+  [N06 B] ReubenLim/dual_arm_pack_items_in_box@f4063795605279f8ea6fa7cd37c6d8913451f122 -> commit f406379
+  [N06 B] 214 archivos en total, 2 de metadatos descargados
+  [N06] preguntando por la versión A ...
+  [N06] preguntando por la versión B ...
+  [N06] comparando A -> B ...
+  [N06] 0 cambios C100, 0 cambios fuera de C100 -> resultados/N06.md
+  [N06] 0.8 min
+== N07: TurkuNLP/Turku-WebQA
+  [N07 A] TurkuNLP/Turku-WebQA@c2fb55b96568a02c1eead5e2979bc1bd8ca02b4c -> commit c2fb55b
+  [N07 A] 2 archivos en total, 1 de metadatos descargados
+  [N07 B] TurkuNLP/Turku-WebQA@4da562c71381ff0420b4b6df9bb0bd766c76b06b -> commit 4da562c
+  [N07 B] 3 archivos en total, 1 de metadatos descargados
+  [N07] preguntando por la versión A ...
+  [N07] preguntando por la versión B ...
+  [N07] comparando A -> B ...
+  [N07] 0 cambios C100, 1 cambios fuera de C100 -> resultados/N07.md
+  [N07] 0.4 min
+== N08: Fancy-MLLM/R1-Onevision-Bench
+  [N08 A] Fancy-MLLM/R1-Onevision-Bench@0613894f316fc4a00395c0c1bcc959622669df3e -> commit 0613894
+  [N08 A] 3 archivos en total, 1 de metadatos descargados
+  [N08 B] Fancy-MLLM/R1-Onevision-Bench@4b7e8133a300fd5287960472859f6db4e66a8878 -> commit 4b7e813
+  [N08 B] 4 archivos en total, 1 de metadatos descargados
+  [N08] preguntando por la versión A ...
+  [N08] preguntando por la versión B ...
+  [N08] comparando A -> B ...
+  [N08] 1 cambios C100, 0 cambios fuera de C100 -> resultados/N08.md
+  [N08] 0.7 min
+== ANALIZAR TERMINADO en 6.4 min: 8 de 8 pares sin errores.

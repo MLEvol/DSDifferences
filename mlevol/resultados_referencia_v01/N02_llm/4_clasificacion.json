@@ -1,0 +1,28 @@
+{
+ "backend": "ollama",
+ "modelo": "qwen2.5:7b",
+ "ollama_version": "0.40.19",
+ "modelo_digest": "845dbda0ea48ed749caafd9e6037047aa19acfcfd82e704d7ca97d631a0b697e",
+ "seed": 42,
+ "segundos": 7.5,
+ "uso": {
+  "prompt_tokens": 1064,
+  "completion_tokens": 110
+ },
+ "prompt": "Clasifico cambios entre dos versiones (A -> B) de un dataset de Hugging Face con la taxonomía \"Dataset Version Differences Taxonomy\" (v0.1). Todos son diferencias de información relacionada (Related Information): información que describe el dataset pero que no está en los datos. Para cada cambio elige UNO de estos dos códigos. Definiciones del documento:\n- C000 (External): \"Differences in generic information of the dataset, which cannot be properly used to process or interpret its content. It typically refers to its origin or usage by other parties.\" Examples: \"Authorship, data collection methodology, provenance, citation, downloads, licensing.\"\n- C100 (Internal): \"Differences in information that, despite being found outside the dataset itself (i.e., not under C200 and C300), explains the content of the dataset and/or is relevant to process and interpret its data.\" Examples: \"Temporal characteristics such as data collection periods or sampling frequency, the order or meaning of categorical values.\"\n\nPrueba para decidir: ¿la información que cambia sirve para procesar o interpretar los datos? Si sí, es C100. Si es de origen o de uso por terceros, es C000.\n\nReglas:\n- Decide por lo que dice el cambio (descripción, valores, evidencia y líneas cambiadas), no por el nombre del archivo.\n- Si un cambio mezcla las dos cosas, elige el código de la información principal y dilo en \"motivo\".\n- \"codigo\" es exactamente \"C000\" o \"C100\". \"motivo\" es una frase corta.\n- Devuelve un registro por cada id, con el mismo id.\n\nDevuelve exactamente un JSON con esta forma:\n{\n \"clasificacion\": [\n  {\n   \"id\": 1,\n   \"codigo\": \"C000\",\n   \"motivo\": \"...\"\n  }\n ]\n}\n\n=== CAMBIOS ===\n[\n {\n  \"id\": 1,\n  \"archivo\": \"README.md\",\n  \"descripcion\": \"README.md: modificado (+40 / −39 líneas)\",\n  \"valor_A\": null,\n  \"valor_B\": null,\n  \"evidencia\": \"+30 rows - 1 Africa country - not-applicable - Repackaged by [Electric Sheep Africa](https://huggingface.co/electricsheepafrica)\",\n  \"lineas_cambiadas\": [\n   \"-30 rows - 1 Africa country - 1970 - Repackaged by [Electric Sheep Africa](https://huggingface.co/electricsheepafrica)\",\n   \"-![years](https://img.shields.io/badge/years-1970-orange)\",\n   \"-![indicators](https://img.shields.io/badge/indicators-1-purple)\",\n   \"-This dataset packages one official CSV resource from **Mauritius** as\",\n   \"-ML-ready Parquet. The CSV is the provenance boundary; all usable indicators or\",\n   \"-tabular columns from the source file stay together in this repo.\",\n   \"-- **Packaging mode:** `indicator_long`\",\n   \"-| `MUS` | 30 | 1970 | 1970 | `Mauritius` |\",\n   \"-- `amb-retail-outlets-1cbd110d` - AMB retail outlets\",\n   \"-| `indicator_id` | `object` | Stable indicator identifier. | `amb-retail-outlets-1cbd110d` |\",\n   \"-| `indicator_name` | `object` | Human-readable indicator name. | `AMB retail outlets` |\",\n   \"-| `country_iso3` | `object` | ISO3 country code. | `MUS` |\"\n  ]\n },\n {\n  \"id\": 2,\n  \"archivo\": \"metadata/source_snapshot.json\",\n  \"descripcion\": \"metadata/source_snapshot.json: modificado (+23 / −23 líneas)\",\n  \"valor_A\": null,\n  \"valor_B\": null,\n  \"evidencia\": \"+    \\\"source_record_id\\\",\",\n  \"lineas_cambiadas\": [\n   \"-\\\"indicator_id\\\",\",\n   \"-\\\"indicator_name\\\",\",\n   \"-\\\"date\\\",\",\n   \"-\\\"year\\\",\",\n   \"-\\\"value\\\",\",\n   \"-\\\"unit\\\",\",\n   \"-\\\"dimension_retail_outlets\\\",\",\n   \"-\\\"dimension_address1\\\",\",\n   \"-\\\"dimension_address2\\\",\",\n   \"-\\\"dimension_address3\\\",\",\n   \"-\\\"dimension_district\\\",\",\n   \"-\\\"dimension_phone\\\",\"\n  ]\n }\n]\n",
+ "respuesta_texto": "{\n \"clasificacion\": [\n  {\n   \"id\": 1,\n   \"codigo\": \"C000\",\n   \"motivo\": \"Redefinición de columnas en el repositorio, no afecta directamente al procesamiento o interpretación de los datos.\"\n  },\n  {\n   \"id\": 2,\n   \"codigo\": \"C000\",\n   \"motivo\": \"Añadida una nueva columna sin explicar su relevancia para la información del dataset principal.\"\n  }\n ]\n}",
+ "respuesta": {
+  "clasificacion": [
+   {
+    "id": 1,
+    "codigo": "C000",
+    "motivo": "Redefinición de columnas en el repositorio, no afecta directamente al procesamiento o interpretación de los datos."
+   },
+   {
+    "id": 2,
+    "codigo": "C000",
+    "motivo": "Añadida una nueva columna sin explicar su relevancia para la información del dataset principal."
+   }
+  ]
+ }
+}

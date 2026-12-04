@@ -1,6 +1,6 @@
 # Arquitectura del agente C000/C100
 
-El agente compara dos versiones (A y B) de un dataset de Hugging Face y reporta los cambios de **metadatos (C000)** y de **fragmentación (C100)**, cada uno con su nodo de la taxonomía del 20-nov. Esta página explica el flujo, qué hace cada módulo y cómo añadir una regla.
+El agente compara dos versiones (A y B) de un dataset de Hugging Face y reporta los cambios de **información relacionada (C000, C100)** y de **almacenamiento (C610, C621, C622, C710)**, cada uno con su código de la taxonomía v0.1 (ver [decisiones/04dic-taxonomia-v01.md](decisiones/04dic-taxonomia-v01.md)). Esta página explica el flujo, qué hace cada módulo y cómo añadir una regla.
 
 ## Flujo
 
@@ -26,8 +26,8 @@ El comando `verificar` (en `cli.py`) comprueba que las revisiones de `pares.csv`
 agente_c100.py            envoltorio: llama a agente.cli.main y re-exporta las funciones de antes
 agente/
   cli.py                  comandos (listar, recolectar, analizar, evaluar, verificar) y logging
-  config.py               rutas, umbrales y constantes (UMBRAL_REPETIDAS, MAX_*…); carga ../taxonomia.json (TAXONOMIA, COD, CODIGO)
-  taxonomia.py            NODO, ARBOL, C110, C120, CONFIGS, FUERA_ESQUEMA, nodo_c000 (los valores salen de ../taxonomia.json)
+  config.py               rutas, umbrales y constantes (UMBRAL_REPETIDAS, MAX_*…); carga ../taxonomia.json (TAXONOMIA, COD)
+  taxonomia.py            ARBOL_V01, codigo_v01, clasificar, cambios_fisicos: código v0.1 y regla de derivadas (valores en ../taxonomia.json)
   modelos.py              tipos (TypedDict) de Cambio, HechosVersion y ResultadoPar
   util.py                 .env, pares, lectura de texto, rutas, tiene_respaldo, aviso_final
   pipeline.py             analizar(): hechos -> modelo -> REGLAS -> informe
@@ -84,14 +84,17 @@ El orden está en `pipeline.REGLAS`, con un comentario por regla que dice por qu
 | 14 | Split y temporal sin sostén | `sin_sosten.py` | 16-nov, P20 |
 | 15 | Cabecera contada dos veces, split de `configs` y split desde `dataset_info` | `cabecera_duplicada.py` | 19-nov N01; 21-nov P07/P09; 23-nov P11 |
 | 16 | Descartar lo marcado sin sostén | `descartar_sin_sosten.py` | |
-| 17 | Documentos que cambiaron y nadie cita | `documentos.py` | 19-nov, P20 (va después de los filtros) |
-| 18 | Citation | `cita.py` | 18-nov; P02, P20 |
-| 19 | Source sin modelo: dominio de alojamiento (F1) y modelo generador (F3) | `fuente.py` | 23-nov, P01 y P04 (va después de documentos y cita) |
-| 20 | Reorganización (grupo D, C110) | `reorganizacion.py` | |
-| 21 | Fragmentación (diagrama MultiFile) | `fragmentacion.py` | 20-nov; 21-nov P03, P09, N05 |
-| 22 | Fecha, commits y contribuidores | `historial.py` | 18-nov |
-| 23 | Tamaño real | `tamano_real.py` | 20-nov |
-| 24 | Orden, descripción por defecto y nodo | `finalizar.py` | 21-nov, N03 |
+| 17 | LeRobot: `meta/info.json` campo a campo, `meta/stats.json` y formato solo en `meta/` (no cuenta) | `lerobot.py` | 4-dic, v0.1 (antes de documentos) |
+| 17b | Croissant: versión, fechas y campos RAI (`rai:*`) → C000, sin modelo | `croissant.py` | 4-dic, filas 5 y 8 (antes de documentos) |
+| 18 | Documentos que cambiaron y nadie cita | `documentos.py` | 19-nov, P20 (va después de los filtros) |
+| 19 | Citation | `cita.py` | 18-nov; P02, P20 |
+| 20 | Source sin modelo: dominio de alojamiento (F1) y modelo generador (F3) | `fuente.py` | 23-nov, P01 y P04 (va después de documentos y cita) |
+| 21 | Reorganización (grupo D: C610 renombrar, C710 repartir; no tabular: no cuenta) | `reorganizacion.py` | 4-dic, v0.1 |
+| 22 | Fragmentación (diagrama MultiFile) | `fragmentacion.py` | 20-nov; 21-nov P03, P09, N05 |
+| 23 | Fecha, commits y contribuidores | `historial.py` | 18-nov |
+| 24 | Tamaño real (no cuenta: P2) | `tamano_real.py` | 20-nov |
+| 25 | Texto libre → C000 o C100 (4ª pregunta al modelo) | `clasificar.py` | 4-dic, v0.1 |
+| 26 | Orden, descripción por defecto, código v0.1 y regla de derivadas | `finalizar.py` | 21-nov, N03; 4-dic |
 
 Las reglas que comparan archivos (temporal, cabecera YAML, cita, fragmentación…) tienen además una función `regla_*` que devuelve los cambios nuevos y que se puede probar sola. La clase decide cómo se unen con lo que ya hay.
 
@@ -102,7 +105,7 @@ Las interpretaciones de la taxonomía están en [decisiones/](decisiones/README.
 1. Crea `agente/reglas/<nombre>.py` con una clase que herede de `Regla`, con `nombre`, una docstring y `aplicar(ctx) -> ctx`. Pon en un comentario el caso que la originó (par y fecha), como las demás.
 2. Si la regla necesita un dato que no está en `Contexto`, añádelo en `reglas/base.py` con un valor por defecto.
 3. Añádela a `pipeline.REGLAS` en su sitio, con un comentario que diga por qué va ahí (qué necesita de las reglas anteriores y qué deja a las siguientes).
-4. Si la regla crea un elemento nuevo, dale nodo en `nodos` de `mlevol/taxonomia.json` (el único sitio de los códigos y nodos; ver mlevol/README.md) o en `nodo_c000` y su sitio en el orden de `reglas/finalizar.py`. Si no, sale como "Fuera de la taxonomía".
+4. Si la regla crea un elemento nuevo, dale papel en `elementos` de `mlevol/taxonomia.json` (el único sitio de los códigos; ver mlevol/README.md) y su sitio en el orden de `reglas/finalizar.py`. Si no, es texto libre: C000 o C100 según el modelo (P4: no hay lista cerrada).
 5. Escribe un test pequeño en `tests/test_reglas_<nombre>.py` con fixtures mínimos en `tests/fixtures/` (ver `tests/_ayuda.py`: cache temporal y hechos mínimos).
 6. Corre los tests de reglas y el de regresión. Si el test de regresión muestra diferencias, revísalas a mano: una regla nueva **debe** cambiar algunos informes. Cuando estén bien, regenera `resultados_referencia/` a propósito, nunca para tapar una diferencia que no se entiende.
 

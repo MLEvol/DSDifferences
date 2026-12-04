@@ -1,0 +1,254 @@
+{
+ "par": "P09",
+ "repo": "Poindexter-Labs/PDL-Bench",
+ "version_A": "e0963593c632dc17903963309fc038463f66745c",
+ "version_B": "b23b5c11c3261f51926cf4629635106f918b789c",
+ "sha_A": "e0963593c632dc17903963309fc038463f66745c",
+ "sha_B": "b23b5c11c3261f51926cf4629635106f918b789c",
+ "backend": "ollama",
+ "modelo": "qwen2.5:7b",
+ "respuestas_A": {
+  "fuente": {
+   "valor": "Poindexter Labs",
+   "evidencia": "PDL-Bench is a multi-domain evaluation benchmark maintained by Poindexter Labs.",
+   "archivo": "./README.md"
+  },
+  "licencia": {
+   "valor": "Creative Commons Attribution 4.0 International",
+   "evidencia": "Creative Commons Attribution 4.0 International\n\n Creative Commons Corporation (“Creative Commons”) is not a law firm and does not provide legal services or legal advice.\nDistribution of Creative Commons public licenses does not create a lawyer-client or other relationship...",
+   "archivo": "./LICENSE.txt"
+  },
+  "formato": {
+   "valor": ".parquet",
+   "evidencia": "- benchmark_dataset_overall.parquet (201926 bytes)\n- benchmark_dataset_puzzles.parquet (21265 bytes)\n- benchmark_dataset_advanced_stem.parquet (146138 bytes)\n- benchmark_dataset_agentic_logistics.parquet (44964 bytes)\n- benchmark_dataset_professional_artifact_creation.parquet (53779 bytes)\n- benchmark_dataset_spreadsheet_data_comprehension.parquet (45365 bytes)\n- benchmark_dataset_long_context.parquet (36185 bytes)\n- benchmark_dataset_image_comprehension.parquet (28468 bytes)\n- benchmark_dataset_truth.parquet (35185 bytes)\n- benchmark_dataset_olympiad_math.parquet (61221 bytes)",
+   "archivo": "./README.md"
+  },
+  "separador": {
+   "valor": null,
+   "evidencia": "No hay archivos CSV/TSV.",
+   "archivo": null
+  },
+  "split": {
+   "valor": "train: 6 configs, overall; puzzles, advanced_stem, agentic_logistics, professional_artifact_creation, long_context, image_comprehension, truth, olympiad_math",
+   "evidencia": "- config_name: overall\n  default: true\n  data_files:\n  - split: train\n    path: benchmark_dataset_overall.parquet\n- config_name: puzzles\n  data_files:\n  - split: train\n    path: benchmark_dataset_puzzles.parquet\n- config_name: advanced_stem\n  data_files:\n  - split: train\n    path: benchmark_dataset_advanced_stem.parquet\n- config_name: agentic_logistics\n  data_files:\n  - split: train\n    path: benchmark_dataset_agentic_logistics.parquet\n- config_name: professional_artifact_creation\n  data_files:\n  - split: train\n    path: benchmark_dataset_professional_artifact_creation.parquet\n- config_name: spreadsheet_data_comprehension\n  data_files:\n  - split: train\n    path: benchmark_dataset_spreadsheet_data_comprehension.parquet\n- config_name: long_context\n  data_files:\n  - split: train\n    path: benchmark_dataset_long_context.parquet\n- config_name: image_comprehension\n  data_files:\n  - split: train\n    path: benchmark_dataset_image_comprehension.parquet\n- config_name: truth\n  data_files:\n  - split: train\n    path: benchmark_dataset_truth.parquet\n- config_name: olympiad_math\n  data_files:\n  - split: train\n    path: benchmark_dataset_olympiad_math.parquet",
+   "archivo": "./README.md"
+  },
+  "temporal": {
+   "valor": null,
+   "evidencia": null,
+   "archivo": null
+  }
+ },
+ "respuestas_B": {
+  "fuente": {
+   "valor": null,
+   "evidencia": null,
+   "archivo": null
+  },
+  "licencia": {
+   "valor": "Creative Commons Attribution 4.0 International",
+   "evidencia": "Creative Commons Attribution 4.0 International\n Creative Commons Corporation (“Creative Commons”) is not a law firm and does not provide legal services or legal advice.",
+   "archivo": "./LICENSE.txt"
+  },
+  "formato": {
+   "valor": ".parquet",
+   "evidencia": "- benchmark_dataset_overall.parquet (488407 bytes)\n- benchmark_dataset_pure_mathematics.parquet (98712 bytes)\n- benchmark_dataset_advanced_science.parquet (134365 bytes)\n- benchmark_dataset_business_operations.parquet (55995 bytes)\n- benchmark_dataset_life_administration.parquet (53025 bytes)\n- benchmark_dataset_software_delivery.parquet (199928 bytes)\n- benchmark_dataset_cyber_operations.parquet (31078 bytes)",
+   "archivo": "./README.md"
+  },
+  "separador": {
+   "valor": null,
+   "evidencia": null,
+   "archivo": null
+  },
+  "split": {
+   "valor": "train: 99 tasks, distributed across six mini-benchmarks; no validation/test splits explicitly mentioned in the metadata but implied by task distribution",
+   "evidencia": "configs:\n- config_name: overall\n  default: true\n  data_files:\n  - split: train\n    path: benchmark_dataset_overall.parquet\n- config_name: pure_mathematics\n  data_files:\n  - split: train\n    path: benchmark_dataset_pure_mathematics.parquet\n- config_name: advanced_science\n  data_files:\n  - split: train\n    path: benchmark_dataset_advanced_science.parquet\n- config_name: business_operations\n  data_files:\n  - split: train\n    path: benchmark_dataset_business_operations.parquet\n- config_name: life_administration\n  data_files:\n  - split: train\n    path: benchmark_dataset_life_administration.parquet\n- config_name: software_delivery\n  data_files:\n  - split: train\n    path: benchmark_dataset_software_delivery.parquet\n- config_name: cyber_operations\n  data_files:\n  - split: train\n    path: benchmark_dataset_cyber_operations.parquet",
+   "archivo": "./README.md"
+  },
+  "temporal": {
+   "valor": null,
+   "evidencia": null,
+   "archivo": null
+  }
+ },
+ "cambios_c100": [
+  {
+   "elemento": "reorganizacion",
+   "subtipo": "no_tabular",
+   "descripcion": "Archivos no tabulares reorganizados (no cuenta, P1): 18 archivos de datos cambian de nombre sin cambiar de contenido (p. ej. Poindexter Labs Results/00 - Benchmark Summary.pdf -> Poindexter Labs Results/v1/00 - Benchmark Summary.pdf)",
+   "valor_A": null,
+   "valor_B": null,
+   "evidencia": "lista de archivos del repositorio",
+   "archivo": "(inventario)",
+   "origen": "ambos",
+   "codigo": "—",
+   "nodo": "no cuenta › reorganización de archivos no tabulares",
+   "interes": "no (no tabular, P1: la taxonomía es de datasets tabulares)"
+  },
+  {
+   "elemento": "configuraciones",
+   "descripcion": "Cambian las configuraciones (subconjuntos) declaradas: configuraciones nuevas: advanced_science, business_operations, cyber_operations, life_administration, pure_mathematics, software_delivery; configuraciones eliminadas: advanced_stem, agentic_logistics, image_comprehension, long_context, olympiad_math, professional_artifact_creation, puzzles, spreadsheet_data_comprehension … (+1)",
+   "valor_A": "advanced_stem, agentic_logistics, image_comprehension, long_context, olympiad_math, overall, professional_artifact_creation, puzzles … (+2)",
+   "valor_B": "advanced_science, business_operations, cyber_operations, life_administration, overall, pure_mathematics, software_delivery",
+   "evidencia": "cabecera YAML del README: configs",
+   "archivo": "README.md",
+   "origen": "regla",
+   "codigo": "—",
+   "nodo": "no cuenta › configuraciones declarado",
+   "interes": "no (derivada, P2: lo declarado refleja un cambio real de archivos que ya sale: tablas nuevas o eliminadas)",
+   "declarado": "sí"
+  },
+  {
+   "elemento": "etiquetas_libres",
+   "descripcion": "Cambian las etiquetas libres (tags); aparece security, software-engineering",
+   "valor_A": "tags: benchmark, evaluation, reasoning",
+   "valor_B": "tags: benchmark, evaluation, reasoning, security, software-engineering",
+   "evidencia": "cabecera YAML del README: tags",
+   "archivo": "README.md",
+   "origen": "regla",
+   "codigo": "C000",
+   "nodo": "Related Information › External (C000) › etiquetas_libres",
+   "interes": "sí"
+  },
+  {
+   "elemento": "fecha_version",
+   "descripcion": "Fecha de creación de la versión: 2026-07-28 → 2026-09-14",
+   "valor_A": "2026-07-28",
+   "valor_B": "2026-09-14",
+   "evidencia": "fecha del commit de cada versión",
+   "archivo": "(historial)",
+   "origen": "regla",
+   "codigo": "C000",
+   "nodo": "Related Information › External (C000) › fecha_version",
+   "interes": "sí"
+  },
+  {
+   "elemento": "commits",
+   "descripcion": "Commits hasta cada versión: 17 → 18 (+1 entre A y B); 48 días entre las dos versiones",
+   "valor_A": "17 (versión del 2026-07-28)",
+   "valor_B": "18 (versión del 2026-09-14)",
+   "evidencia": "historial de commits de Hugging Face",
+   "archivo": "(historial)",
+   "origen": "regla",
+   "codigo": "C000",
+   "nodo": "Related Information › External (C000) › commits",
+   "interes": "sí"
+  },
+  {
+   "elemento": "tamano_real",
+   "descripcion": "Tamaño real de los archivos de datos: 23.7 MB → 28.4 MB (+20%)",
+   "valor_A": "23.7 MB",
+   "valor_B": "28.4 MB",
+   "evidencia": "tamaño de los archivos de datos en la lista del repositorio",
+   "archivo": "(inventario)",
+   "origen": "regla",
+   "codigo": "—",
+   "nodo": "no cuenta › tamano_real",
+   "interes": "no (derivada, P2: refleja otro cambio)"
+  },
+  {
+   "elemento": "otros_metadatos",
+   "descripcion": "Se han añadido detalles sobre el nuevo formato del dataset y se ha eliminado la información de los subsets antiguos.",
+   "valor_A": null,
+   "valor_B": "> **This release supersedes the previous edition of PDL-Bench.** The earlier nine-category structure and its 60 problems have been replaced by the six mini-benchmarks below. The previous release remains available at tag [`v1`](https://huggingface.co/datasets/Poindexter-Labs/PDL-Bench/tree/v1), and its per-category reports are archived under `Poindexter Labs Results/v1/`.\n\n## The six mini-benchmarks",
+   "evidencia": "> **This release supersedes the previous edition of PDL-Bench.** The earlier nine-category structure and its 60 problems have been replaced by the six mini-benchmarks below. The previous release remains available at tag [`v1`](https://huggingface.co/datasets/Poindexter-Labs/PDL-Bench/tree/v1), and its per-category reports are archived under `Poindexter Labs Results/v1/`.",
+   "archivo": "README.md",
+   "origen": "modelo",
+   "clasificacion": "C000",
+   "clasificacion_motivo": "Información sobre el nuevo formato no afecta al procesamiento o interpretación directa de datos.",
+   "codigo": "C000",
+   "nodo": "Related Information › External (C000) › otros_metadatos (texto libre, modelo)",
+   "interes": "sí"
+  }
+ ],
+ "otros_cambios_no_c100": [
+  {
+   "tipo": "tablas_nuevas_o_eliminadas",
+   "descripcion": "Se han eliminado las tablas de categorías y se ha añadido una tabla con los detalles del nuevo formato.",
+   "origen": "ambos"
+  }
+ ],
+ "descartados": [
+  {
+   "elemento": "licencia",
+   "descripcion": null,
+   "valor_A": null,
+   "valor_B": null,
+   "evidencia": null,
+   "archivo": null,
+   "origen": "modelo",
+   "motivo": "la evidencia no aparece en lo que cambió entre A y B"
+  },
+  {
+   "elemento": "split",
+   "descripcion": "Se han redefinido los mini-benchmarks y se ha eliminado la configuración de categoría.",
+   "valor_A": "[config_name: puzzles, config_name: advanced_stem, ..., config_name: spreadsheet_data_comprehension]",
+   "valor_B": "[config_name: pure_mathematics, config_name: advanced_science, ..., config_name: cyber_operations]",
+   "evidencia": "-    path: benchmark_dataset_puzzles.parquet\n+    path: benchmark_dataset_pure_mathematics.parquet\n-    path: benchmark_dataset_advanced_stem.parquet\n+    path: benchmark_dataset_advanced_science.parquet\n-    path: benchmark_dataset_agentic_logistics.parquet\n+    path: benchmark_dataset_business_operations.parquet\n-    path: benchmark_dataset_professional_artifact_creation.parquet\n+    path: benchmark_dataset_life_administration.parquet\n-    path: benchmark_dataset_spreadsheet_data_comprehension.parquet\n+    path: benchmark_dataset_software_delivery.parquet\n-    path: benchmark_dataset_long_context.parquet\n+    path: benchmark_dataset_cyber_operations.parquet",
+   "archivo": "README.md",
+   "origen": "modelo",
+   "motivo": "la cita son las configuraciones (`configs`) de la cabecera YAML: es el mismo cambio que las configuraciones, que ya reporta la regla de la cabecera YAML"
+  }
+ ],
+ "esquema": "taxonomía v0.1 (diciembre 2026)",
+ "cambios_fisicos": [
+  "tablas nuevas o eliminadas"
+ ],
+ "fragmentacion": {
+  "A": [
+   "benchmark_dataset_puzzles: 100% de sus filas están en benchmark_dataset_overall -> se ignora (el más pequeño)",
+   "benchmark_dataset_image_comprehension: 100% de sus filas están en benchmark_dataset_overall -> se ignora (el más pequeño)",
+   "benchmark_dataset_truth: 100% de sus filas están en benchmark_dataset_overall -> se ignora (el más pequeño)",
+   "benchmark_dataset_long_context: 100% de sus filas están en benchmark_dataset_overall -> se ignora (el más pequeño)",
+   "benchmark_dataset_agentic_logistics: 100% de sus filas están en benchmark_dataset_overall -> se ignora (el más pequeño)",
+   "benchmark_dataset_spreadsheet_data_comprehension: 100% de sus filas están en benchmark_dataset_overall -> se ignora (el más pequeño)",
+   "benchmark_dataset_professional_artifact_creation: 100% de sus filas están en benchmark_dataset_overall -> se ignora (el más pequeño)",
+   "benchmark_dataset_olympiad_math: 100% de sus filas están en benchmark_dataset_overall -> se ignora (el más pequeño)",
+   "benchmark_dataset_advanced_stem: 100% de sus filas están en benchmark_dataset_overall -> se ignora (el más pequeño)",
+   "10 archivos (.parquet) — columnas: AS, Ag, Art, Cd, FINAL ANSWER, HM … (+14) — p. ej. benchmark_dataset_advanced_stem.parquet"
+  ],
+  "B": [
+   "benchmark_dataset_cyber_operations: 100% de sus filas están en benchmark_dataset_overall -> se ignora (el más pequeño)",
+   "benchmark_dataset_life_administration: 100% de sus filas están en benchmark_dataset_overall -> se ignora (el más pequeño)",
+   "benchmark_dataset_business_operations: 100% de sus filas están en benchmark_dataset_overall -> se ignora (el más pequeño)",
+   "benchmark_dataset_pure_mathematics: 100% de sus filas están en benchmark_dataset_overall -> se ignora (el más pequeño)",
+   "benchmark_dataset_advanced_science: 100% de sus filas están en benchmark_dataset_overall -> se ignora (el más pequeño)",
+   "benchmark_dataset_software_delivery: 100% de sus filas están en benchmark_dataset_overall -> se ignora (el más pequeño)",
+   "7 archivos (.parquet) — columnas: FINAL ANSWER, ID, INPUT FILES, PROMPT, RUBRICS, SOLUTION … (+6) — p. ej. benchmark_dataset_advanced_science.parquet"
+  ],
+  "vertical": [],
+  "nuevas": []
+ },
+ "datos_version": {
+  "A": {
+   "License (C000)": "cc-by-4.0",
+   "Language (C100)": "—",
+   "Modality (C100)": "imagen",
+   "Format type (C621)": ".parquet (10), .pdf (19), .png (6)",
+   "Field delimiter (C622)": "—",
+   "Separador decimal (C323, lo da Joan)": "—",
+   "Commits hasta la versión (C000)": "17",
+   "Contributors hasta la versión (C000)": "1",
+   "Fecha de la versión (commit, C000)": "2026-07-28",
+   "Fecha de creación del repositorio (C000)": "2026-07-16",
+   "Tamaño real de los datos (no cuenta: derivado, P2)": "23.7 MB",
+   "Tamaño declarado (no cuenta: derivado, P2)": "—",
+   "Downloads / Likes (C000; valor actual, no de la versión)": "2531 / 8 (consultado 2026-11-19)"
+  },
+  "B": {
+   "License (C000)": "cc-by-4.0",
+   "Language (C100)": "—",
+   "Modality (C100)": "imagen",
+   "Format type (C621)": ".diff (20), .docx (2), .parquet (7), .pdf (24), .png (4), .yaml (30), .zip (90)",
+   "Field delimiter (C622)": "—",
+   "Separador decimal (C323, lo da Joan)": "—",
+   "Commits hasta la versión (C000)": "18",
+   "Contributors hasta la versión (C000)": "1",
+   "Fecha de la versión (commit, C000)": "2026-09-14",
+   "Fecha de creación del repositorio (C000)": "2026-07-16",
+   "Tamaño real de los datos (no cuenta: derivado, P2)": "28.4 MB",
+   "Tamaño declarado (no cuenta: derivado, P2)": "—",
+   "Downloads / Likes (C000; valor actual, no de la versión)": "2531 / 8 (consultado 2026-11-19)"
+  }
+ }
+}

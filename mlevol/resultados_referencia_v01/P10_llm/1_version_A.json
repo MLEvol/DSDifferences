@@ -1,0 +1,43 @@
+{
+ "backend": "ollama",
+ "modelo": "qwen2.5:7b",
+ "segundos": 19.5,
+ "uso": {
+  "prompt_tokens": 1384,
+  "completion_tokens": 264
+ },
+ "prompt": "Te paso los metadatos de UNA versión de un dataset de Hugging Face.\n\nResponde estas 6 preguntas sobre el dataset en su conjunto:\n- fuente: de dónde provienen los datos (quién los recolectó o generó, cómo, de qué dataset o sitio derivan) y dónde se aloja o publica el dataset (URL de origen).\n- licencia: licencia o términos de uso del dataset.\n- formato: formato(s) de archivo en que se distribuyen los datos (csv, parquet, jsonl, json, arrow...).\n- separador: delimitador de campos de los archivos de texto tabulares (csv/tsv). \"no aplica\" si no hay archivos de ese tipo.\n- split: particiones de los datos (train/validation/test u otras), sus tamaños y cómo se construyeron.\n- temporal: periodo en que se recolectaron los datos, años o fechas que cubren los datos, frecuencia de muestreo (p. ej. fps, Hz) y fechas de actualización del contenido. NO cuenta la fecha de publicación de la versión ni la fecha de un commit.\n\nReglas:\n- Usa solo lo que aparece en los archivos o en los datos medidos automáticamente.\n- \"valor\" es un resumen corto (máximo 300 caracteres) y concreto: nombres, números, fechas.\n- \"evidencia\" es una cita literal del archivo indicado en \"archivo\".\n- Si el dato no aparece, \"valor\": null.\n- El nombre del repositorio o de la organización NO es evidencia: la fuente, la licencia, etc. tienen que estar escritas en un archivo de metadatos.\n\nDevuelve exactamente este JSON:\n{\n \"fuente\": {\n  \"valor\": \"texto o null\",\n  \"evidencia\": \"cita literal o null\",\n  \"archivo\": \"ruta o null\"\n },\n \"licencia\": {\n  \"valor\": \"texto o null\",\n  \"evidencia\": \"cita literal o null\",\n  \"archivo\": \"ruta o null\"\n },\n \"formato\": {\n  \"valor\": \"texto o null\",\n  \"evidencia\": \"cita literal o null\",\n  \"archivo\": \"ruta o null\"\n },\n \"separador\": {\n  \"valor\": \"texto o null\",\n  \"evidencia\": \"cita literal o null\",\n  \"archivo\": \"ruta o null\"\n },\n \"split\": {\n  \"valor\": \"texto o null\",\n  \"evidencia\": \"cita literal o null\",\n  \"archivo\": \"ruta o null\"\n },\n \"temporal\": {\n  \"valor\": \"texto o null\",\n  \"evidencia\": \"cita literal o null\",\n  \"archivo\": \"ruta o null\"\n }\n}\n\n=== METADATOS ===\nRepositorio: dk-crazydiv/huggingface-modelhub  (revisión abd32632df97c0c11f61c5a026ddc4fb9e62aaec, commit abd3263)\n\n## Archivos de datos (3)\nFormatos: .csv: 1, .lock: 1, .zip: 1\n- dummy/1.0.0/dummy_data.zip (568 bytes)\n- dummy/1.0.0/dummy_data.zip.lock (0 bytes)\n- huggingface-modelhub.csv (21341037 bytes)\nScripts (no son datos): huggingface-modelhub.py\n\n## Datos medidos automáticamente\n- Separador detectado en huggingface-modelhub.csv: coma (,)\n\n## Archivos de metadatos\n### dataset_infos.json\n```\n{\"default\": {\"description\": \"Metadata information of all the models available on HuggingFace's modelhub\\n\", \"citation\": \"\\n\", \"homepage\": \"https://huggingface.co/models\", \"license\": \"\", \"features\": {\"modelId\": {\"dtype\": \"string\", \"id\": null, \"_type\": \"Value\"}, \"lastModified\": {\"dtype\": \"string\", \"id\": null, \"_type\": \"Value\"}, \"tags\": {\"feature\": {\"dtype\": \"string\", \"id\": null, \"_type\": \"Value\"}, \"length\": -1, \"id\": null, \"_type\": \"Sequence\"}, \"pipeline_tag\": {\"dtype\": \"string\", \"id\": null, \"_type\": \"Value\"}, \"files\": {\"feature\": {\"dtype\": \"string\", \"id\": null, \"_type\": \"Value\"}, \"length\": -1, \"id\": null, \"_type\": \"Sequence\"}, \"publishedBy\": {\"dtype\": \"string\", \"id\": null, \"_type\": \"Value\"}, \"modelCard\": {\"dtype\": \"large_string\", \"id\": null, \"_type\": \"Value\"}}, \"post_processed\": null, \"supervised_keys\": null, \"task_templates\": null, \"builder_name\": \"hate_speech_offensive\", \"config_name\": \"default\", \"version\": {\"version_str\": \"1.0.0\", \"description\": null, \"major\": 1, \"minor\": 0, \"patch\": 0}, \"splits\": {\"train\": {\"name\": \"train\", \"num_bytes\": 21457237, \"num_examples\": 10354, \"dataset_name\": \"hate_speech_offensive\"}}, \"download_checksums\": {\"huggingface-modelhub.csv\": {\"num_bytes\": 21341037, \"checksum\": \"53d63e7c4fab45592c34bf52927e397377be731cfed82568718bcba27523d85c\"}}, \"download_size\": 21341037, \"post_processing_size\": null, \"dataset_size\": 21457237, \"size_in_bytes\": 42798274}}\n```\n",
+ "respuesta_texto": "{\n \"fuente\": {\n  \"valor\": \"dk-crazydiv\",\n  \"evidencia\": \"Repositorio: dk-crazydiv/huggingface-modelhub\",\n  \"archivo\": null\n },\n \"licencia\": {\n  \"valor\": null,\n  \"evidencia\": \"license\\\": \\\"\\\"\",\n  \"archivo\": \"dataset_infos.json\"\n },\n \"formato\": {\n  \"valor\": \".csv\",\n  \"evidencia\": \"Formatos: .csv: 1\",\n  \"archivo\": null\n },\n \"separador\": {\n  \"valor\": \",\",\n  \"evidencia\": \"Separador detectado en huggingface-modelhub.csv: coma (,)\",\n  \"archivo\": null\n },\n \"split\": {\n  \"valor\": \"train: 10354\",\n  \"evidencia\": \"{\\\"train\\\": {\\\"name\\\": \\\"train\\\", \\\"num_bytes\\\": 21457237, \\\"num_examples\\\": 10354, \\\"dataset_name\\\": \\\"hate_speech_offensive\\\"}}\",\n  \"archivo\": \"dataset_infos.json\"\n },\n \"temporal\": {\n  \"valor\": null,\n  \"evidencia\": null,\n  \"archivo\": null\n }\n}",
+ "respuesta": {
+  "fuente": {
+   "valor": "dk-crazydiv",
+   "evidencia": "Repositorio: dk-crazydiv/huggingface-modelhub",
+   "archivo": null
+  },
+  "licencia": {
+   "valor": null,
+   "evidencia": "license\": \"\"",
+   "archivo": "dataset_infos.json"
+  },
+  "formato": {
+   "valor": ".csv",
+   "evidencia": "Formatos: .csv: 1",
+   "archivo": null
+  },
+  "separador": {
+   "valor": ",",
+   "evidencia": "Separador detectado en huggingface-modelhub.csv: coma (,)",
+   "archivo": null
+  },
+  "split": {
+   "valor": "train: 10354",
+   "evidencia": "{\"train\": {\"name\": \"train\", \"num_bytes\": 21457237, \"num_examples\": 10354, \"dataset_name\": \"hate_speech_offensive\"}}",
+   "archivo": "dataset_infos.json"
+  },
+  "temporal": {
+   "valor": null,
+   "evidencia": null,
+   "archivo": null
+  }
+ }
+}

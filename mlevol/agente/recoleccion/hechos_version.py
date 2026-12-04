@@ -144,26 +144,26 @@ def tamano_real(h):
 
 
 def datos_version(h, his, resp):
-    """Lo que vale cada nodo del esquema en una versión (para el informe)."""
+    """Lo que vale cada dato de una versión, con su código v0.1 (para el informe)."""
     cab = h.get("cabecera") or {}
     lic = cab.get("license")
     if not lic and isinstance((resp or {}).get("licencia"), dict):
         lic = resp["licencia"].get("valor")
     actual = (his or {}).get("actual") or {}
     return {
-        "License": _txt(_conj(lic)) if lic else "—",
-        "Language": (_txt({mla.nombre_idioma(c) for c in mla.normalizar_idiomas(_conj(cab.get("language")))})
+        "License (C000)": _txt(_conj(lic)) if lic else "—",
+        "Language (C100)": (_txt({mla.nombre_idioma(c) for c in mla.normalizar_idiomas(_conj(cab.get("language")))})
                      if mla else _txt(_conj(cab.get("language")))),
-        "Modality": _txt(_modalidades(h)) if _modalidades(h) else "tabular o texto",
-        "Format": ", ".join(f"{k} ({v})" for k, v in h["formatos"].items()) or "—",
-        "Field delimiter": _txt({nombre_sep(s) for s in h["separadores"].values() if s}),
-        "Separador decimal": _txt({d for d in h.get("decimales", {}).values() if d}),
-        "Commits hasta la versión": str(his["commits"]) if his else "—",
-        "Contributors hasta la versión": str(len(his.get("autores") or [])) if his else "—",
-        "Creation date › Version (fecha del commit)": str((his or {}).get("fecha_version") or "—")[:10],
-        "Creation date › Repository": str(actual.get("fecha_creacion") or (his or {}).get("primer_commit") or "—")[:10],
-        "Real size (archivos de datos)": _mb(tamano_real(h)),
-        "Declared size (irrelevante)": _txt(_conj(cab.get("size_categories"))),
-        "Downloads / Likes (valor actual, no de la versión)":
+        "Modality (C100)": _txt(_modalidades(h)) if _modalidades(h) else "tabular o texto",
+        "Format type (C621)": ", ".join(f"{k} ({v})" for k, v in h["formatos"].items()) or "—",
+        "Field delimiter (C622)": _txt({nombre_sep(s) for s in h["separadores"].values() if s}),
+        "Separador decimal (C323, lo da Joan)": _txt({d for d in h.get("decimales", {}).values() if d}),
+        "Commits hasta la versión (C000)": str(his["commits"]) if his else "—",
+        "Contributors hasta la versión (C000)": str(len(his.get("autores") or [])) if his else "—",
+        "Fecha de la versión (commit, C000)": str((his or {}).get("fecha_version") or "—")[:10],
+        "Fecha de creación del repositorio (C000)": str(actual.get("fecha_creacion") or (his or {}).get("primer_commit") or "—")[:10],
+        "Tamaño real de los datos (no cuenta: derivado, P2)": _mb(tamano_real(h)),
+        "Tamaño declarado (no cuenta: derivado, P2)": _txt(_conj(cab.get("size_categories"))),
+        "Downloads / Likes (C000; valor actual, no de la versión)":
             f"{actual.get('descargas', '—')} / {actual.get('likes', '—')} (consultado {actual.get('consultado', '—')})" if actual else "—",
     }

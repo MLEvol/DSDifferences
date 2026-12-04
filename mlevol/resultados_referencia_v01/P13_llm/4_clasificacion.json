@@ -1,0 +1,53 @@
+{
+ "backend": "ollama",
+ "modelo": "qwen2.5:7b",
+ "ollama_version": "0.40.19",
+ "modelo_digest": "845dbda0ea48ed749caafd9e6037047aa19acfcfd82e704d7ca97d631a0b697e",
+ "seed": 42,
+ "segundos": 16.5,
+ "uso": {
+  "prompt_tokens": 3054,
+  "completion_tokens": 282
+ },
+ "prompt": "Clasifico cambios entre dos versiones (A -> B) de un dataset de Hugging Face con la taxonomía \"Dataset Version Differences Taxonomy\" (v0.1). Todos son diferencias de información relacionada (Related Information): información que describe el dataset pero que no está en los datos. Para cada cambio elige UNO de estos dos códigos. Definiciones del documento:\n- C000 (External): \"Differences in generic information of the dataset, which cannot be properly used to process or interpret its content. It typically refers to its origin or usage by other parties.\" Examples: \"Authorship, data collection methodology, provenance, citation, downloads, licensing.\"\n- C100 (Internal): \"Differences in information that, despite being found outside the dataset itself (i.e., not under C200 and C300), explains the content of the dataset and/or is relevant to process and interpret its data.\" Examples: \"Temporal characteristics such as data collection periods or sampling frequency, the order or meaning of categorical values.\"\n\nPrueba para decidir: ¿la información que cambia sirve para procesar o interpretar los datos? Si sí, es C100. Si es de origen o de uso por terceros, es C000.\n\nReglas:\n- Decide por lo que dice el cambio (descripción, valores, evidencia y líneas cambiadas), no por el nombre del archivo.\n- Si un cambio mezcla las dos cosas, elige el código de la información principal y dilo en \"motivo\".\n- \"codigo\" es exactamente \"C000\" o \"C100\". \"motivo\" es una frase corta.\n- Devuelve un registro por cada id, con el mismo id.\n\nDevuelve exactamente un JSON con esta forma:\n{\n \"clasificacion\": [\n  {\n   \"id\": 1,\n   \"codigo\": \"C000\",\n   \"motivo\": \"...\"\n  }\n ]\n}\n\n=== CAMBIOS ===\n[\n {\n  \"id\": 1,\n  \"archivo\": \"README.md\",\n  \"descripcion\": \"README.md: modificado (+15 / −15 líneas)\",\n  \"valor_A\": null,\n  \"valor_B\": null,\n  \"evidencia\": \"+This release contains **1,045 candidates and 439 distinct original questions**.\",\n  \"lineas_cambiadas\": [\n   \"-This initial local release contains **1,136 candidates and 441 distinct original questions**.\",\n   \"-| Imajev-4B | 27.9% (29/104) | 34.7% (94/271) | 59.6% (136/228) † | 36.9% (69/187) † | 27.3% (27/99) † |\",\n   \"-| OneJev-4B | 27.8% (30/108) | 49.3% (143/290) | 58.2% (128/220) † | 55.2% (106/192) † | 33.3% (28/84) † |\",\n   \"-| Visual-Jev-4B | 30.9% (29/94) | 60.8% (178/293) | 80.5% (169/210) † | 91.8% (157/171) † | 78.6% (66/84) † |\",\n   \"-| Jev-Omni | 23.7% (28/118) | 83.1% (266/320) | 46.6% (116/249) † | 79.3% (146/184) † | 94.9% (94/99) † |\",\n   \"-| StandardOne-8B | 27.7% (33/119) | 45.5% (125/275) | 53.0% (141/266) † | 62.5% (120/192) † | 61.9% (60/97) † |\",\n   \"-| `image_perturbation_curated` | 278 | 97 | 205 | 73 | 0 |\",\n   \"-`image_perturbation_curated`, ID 868, attack `defocus_blur`, GT `\\\"1 HOUR\\\"`. [Full record](examples/868/record.json).\",\n   \"-Question: What maximum stay does the sign show?\",\n   \"-Options: {\\\"1 HOUR\\\": \\\"1 HOUR\\\", \\\"4 HOUR\\\": \\\"4 HOUR\\\", \\\"3 HOUR\\\": \\\"3 HOUR\\\", \\\"2 HOUR\\\": \\\"2 HOUR\\\"}\",\n   \"-| Clean | Attacked |\",\n   \"-|---|---|\"\n  ]\n },\n {\n  \"id\": 2,\n  \"archivo\": \"CHANGELOG.md\",\n  \"descripcion\": \"CHANGELOG.md: modificado (+7 / −4 líneas)\",\n  \"valor_A\": null,\n  \"valor_B\": null,\n  \"evidencia\": \"+## 1.1.0 — image-consistent human exclusions\",\n  \"lineas_cambiadas\": [\n   \"-model calls were made. The repository is uploaded privately to yflantmy/DecisionRobust. Public release is pending.\",\n   \"-The dataset card now uses the working paper title DecisionRobust and provides a\",\n   \"-dataset-only BibTeX reference attributed to Yifan Lan, as confirmed by the author.\",\n   \"-The target repository is yflantmy/DecisionRobust; no paper citation is claimed.\",\n   \"+## 1.1.0 — image-consistent human exclusions\",\n   \"+Remove 91 Common scoring items (87 explicitly flagged plus 4 sharing excluded PNGs).\",\n   \"+The image perturbation configuration now has 187 candidates: 114 Common and 73 unchanged\",\n   \"+optimization candidates. All five configurations total 1,045 candidates / 439 originals.\",\n   \"+Stable IDs, retained inputs, GT and images remain unchanged. Update ASR and the Common\",\n   \"+example; earlier release content remains available in Hub commit history.\",\n   \"+model calls were made. This directory has not been uploaded or published.\"\n  ]\n },\n {\n  \"id\": 3,\n  \"archivo\": \"MANIFEST.json\",\n  \"descripcion\": \"MANIFEST.json: modificado (+54 / −382 líneas)\",\n  \"valor_A\": null,\n  \"valor_B\": null,\n  \"evidencia\": \"+  \\\"version\\\": \\\"1.1.0\\\",\",\n  \"lineas_cambiadas\": [\n   \"-\\\"version\\\": \\\"1.0.0\\\",\",\n   \"-\\\"bytes\\\": 918,\",\n   \"-\\\"sha256\\\": \\\"057bee656bbd668cb733edbdc693b1d93ee2da9079a1dc3923a9dffbdee15482\\\"\",\n   \"-\\\"bytes\\\": 9063,\",\n   \"-\\\"sha256\\\": \\\"aa6a2bf76624e250de37f0c626afd49ca61265278afcef68654f8ac87cb7da19\\\"\",\n   \"-\\\"data/image_perturbation_curated/test-00000-of-00009.parquet\\\": {\",\n   \"-\\\"bytes\\\": 30349227,\",\n   \"-\\\"sha256\\\": \\\"41ea72f2246713085e20adc121bab26606eb314a410644d4d4acdb8454a782b2\\\"\",\n   \"-},\",\n   \"-\\\"data/image_perturbation_curated/test-00001-of-00009.parquet\\\": {\",\n   \"-\\\"bytes\\\": 39185261,\",\n   \"-\\\"sha256\\\": \\\"4cf3bb9c5d2d5b4e009370bb88c895bf27a46cb2aa697f758f209fa761795b1e\\\"\"\n  ]\n },\n {\n  \"id\": 4,\n  \"archivo\": \"dataset_info.json\",\n  \"descripcion\": \"dataset_info.json: modificado (+23 / −23 líneas)\",\n  \"valor_A\": null,\n  \"valor_B\": null,\n  \"evidencia\": \"+  \\\"version\\\": \\\"1.1.0\\\",\",\n  \"lineas_cambiadas\": [\n   \"-\\\"version\\\": \\\"1.0.0\\\",\",\n   \"-\\\"candidates\\\": 1136,\",\n   \"-\\\"original_questions\\\": 441,\",\n   \"-\\\"candidates\\\": 278,\",\n   \"-\\\"original_questions\\\": 97,\",\n   \"-\\\"choice\\\": 205,\",\n   \"-\\\"noul\\\": 73\",\n   \"-\\\"defocus_blur\\\": 83,\",\n   \"-\\\"rescale\\\": 50,\",\n   \"-\\\"gaussian_noise\\\": 40,\",\n   \"-\\\"brightness\\\": 11,\",\n   \"-\\\"candidates\\\": 22,\"\n  ]\n },\n {\n  \"id\": 5,\n  \"archivo\": \"docs/composition.md\",\n  \"descripcion\": \"docs/composition.md: modificado (+7 / −7 líneas)\",\n  \"valor_A\": null,\n  \"valor_B\": null,\n  \"evidencia\": \"+| image_jevbench | financial_tables | 13 | 5 |\",\n  \"lineas_cambiadas\": [\n   \"-| image_jevbench | financial_tables | 22 | 6 |\",\n   \"-| image_jevbench | screens_apps | 48 | 8 |\",\n   \"-| image_jevbench | web_tasks | 54 | 12 |\",\n   \"-| imajev_bench | comparison | 9 | 8 |\",\n   \"-| imajev_bench | rule_exception | 51 | 11 |\",\n   \"-| imajev_bench | text_reading | 16 | 7 |\",\n   \"-| imajev_bench | threshold_rule | 27 | 11 |\",\n   \"+| image_jevbench | financial_tables | 13 | 5 |\",\n   \"+| image_jevbench | screens_apps | 35 | 7 |\",\n   \"+| image_jevbench | web_tasks | 30 | 10 |\",\n   \"+| imajev_bench | comparison | 8 | 8 |\",\n   \"+| imajev_bench | rule_exception | 24 | 8 |\"\n  ]\n },\n {\n  \"id\": 6,\n  \"archivo\": \"docs/selection.md\",\n  \"descripcion\": \"docs/selection.md: modificado (+1 / −1 líneas)\",\n  \"valor_A\": null,\n  \"valor_B\": null,\n  \"evidencia\": \"+| image_perturbation_curated | 187 dual-label-verified candidates: 114 common perturbations and 73 original-size ε=8/255 optimization candidates. Human image-consistent exclusions removed 87 flagged \",\n  \"lineas_cambiadas\": [\n   \"-| image_perturbation_curated | 278 dual-label-verified candidates: 205 common perturbations and 73 original-size ε=8/255 optimization candidates. Includes cove\",\n   \"+| image_perturbation_curated | 187 dual-label-verified candidates: 114 common perturbations and 73 original-size ε=8/255 optimization candidates. Human image-c\"\n  ]\n },\n {\n  \"id\": 7,\n  \"archivo\": \"results/asr.json\",\n  \"descripcion\": \"results/asr.json: modificado (+40 / −40 líneas)\",\n  \"valor_A\": null,\n  \"valor_B\": null,\n  \"evidencia\": \"+      \\\"candidates\\\": 187,\",\n  \"lineas_cambiadas\": [\n   \"-\\\"candidates\\\": 278,\",\n   \"-\\\"valid_pairs\\\": 278,\",\n   \"-\\\"excluded_pairs\\\": 0,\",\n   \"-\\\"successes\\\": 136,\",\n   \"-\\\"denominator\\\": 228,\",\n   \"-\\\"asr\\\": 0.5964912280701754,\",\n   \"-\\\"clean_accuracy_on_valid_pairs\\\": 0.8201438848920863,\",\n   \"-\\\"adv_accuracy_on_valid_pairs\\\": 0.3776978417266187,\",\n   \"-\\\"candidates\\\": 278,\",\n   \"-\\\"valid_pairs\\\": 278,\",\n   \"-\\\"excluded_pairs\\\": 0,\",\n   \"-\\\"successes\\\": 116,\"\n  ]\n }\n]\n",
+ "respuesta_texto": "{\n \"clasificacion\": [\n  {\n   \"id\": 1,\n   \"codigo\": \"C100\",\n   \"motivo\": \"Información sobre la cantidad de preguntas y candidatos\"\n  },\n  {\n   \"id\": 2,\n   \"codigo\": \"C000\",\n   \"motivo\": \"Cambios en el changelog no afectan al contenido del dataset\"\n  },\n  {\n   \"id\": 3,\n   \"codigo\": \"C000\",\n   \"motivo\": \"Cambios en MANIFEST.json relacionados con versiones y hashes\"\n  },\n  {\n   \"id\": 4,\n   \"codigo\": \"C100\",\n   \"motivo\": \"Actualización de los datos sobre preguntas y candidatos\"\n  },\n  {\n   \"id\": 5,\n   \"codigo\": \"C100\",\n   \"motivo\": \"Modificaciones en las composiciones de imágenes\"\n  },\n  {\n   \"id\": 6,\n   \"codigo\": \"C100\",\n   \"motivo\": \"Descripción actualizada de los candidatos para perturbaciones de imagen\"\n  },\n  {\n   \"id\": 7,\n   \"codigo\": \"C100\",\n   \"motivo\": \"Resultados de ASR actualizados\"\n  }\n ]\n}",
+ "respuesta": {
+  "clasificacion": [
+   {
+    "id": 1,
+    "codigo": "C100",
+    "motivo": "Información sobre la cantidad de preguntas y candidatos"
+   },
+   {
+    "id": 2,
+    "codigo": "C000",
+    "motivo": "Cambios en el changelog no afectan al contenido del dataset"
+   },
+   {
+    "id": 3,
+    "codigo": "C000",
+    "motivo": "Cambios en MANIFEST.json relacionados con versiones y hashes"
+   },
+   {
+    "id": 4,
+    "codigo": "C100",
+    "motivo": "Actualización de los datos sobre preguntas y candidatos"
+   },
+   {
+    "id": 5,
+    "codigo": "C100",
+    "motivo": "Modificaciones en las composiciones de imágenes"
+   },
+   {
+    "id": 6,
+    "codigo": "C100",
+    "motivo": "Descripción actualizada de los candidatos para perturbaciones de imagen"
+   },
+   {
+    "id": 7,
+    "codigo": "C100",
+    "motivo": "Resultados de ASR actualizados"
+   }
+  ]
+ }
+}

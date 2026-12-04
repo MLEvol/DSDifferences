@@ -1,4 +1,4 @@
-"""Fragmentación (C100) según el diagrama "MultiFile Management": C110, C120 y filas nuevas."""
+"""Fragmentación (C700 en la v0.1) según el diagrama "MultiFile Management": C710, C610, C720 (anotado) y filas nuevas."""
 
 import csv
 import json
@@ -173,11 +173,13 @@ def tablas_version(por_patron, cols):
 
 
 def regla_fragmentacion(par, hA, hB):
-    """Storage › Fragmentation (C100). Devuelve (cambios, resumen):
-      - cambios: C110 (la misma tabla, con las mismas columnas, repartida en otros archivos) y
-        'fragmentos' (archivos con las mismas columnas que solo se añaden o se quitan; pendiente de
-        Alberto si es C110 o solo filas nuevas, C421);
-      - resumen: cómo queda cada versión (tablas, archivos, ignorados por filas repetidas, C120)."""
+    """Storage › Fragmentation (C700). Devuelve (cambios, resumen):
+      - cambios: reorganizacion con subtipo resharding (C710: la misma tabla, con las mismas columnas, repartida en
+        otros archivos) o renombrado (C610: los archivos solo cambian de nombre o de carpeta con el mismo contenido),
+        y 'fragmentos' (archivos con las mismas columnas que solo se añaden o se quitan: filas nuevas o
+        eliminadas, C421/C422 de Joan);
+      - resumen: cómo queda cada versión (tablas, archivos, ignorados por filas repetidas) y, en la clave
+        "vertical", las tablas con columnas distintas (C720: no se unen y no sale)."""
     fs_cache = {}
     pa, ca = columnas_version(par, "A", hA, fs_cache)
     pb, cb = columnas_version(par, "B", hB, fs_cache)
@@ -222,11 +224,11 @@ def regla_fragmentacion(par, hA, hB):
                 notas.append(f"{p}: {frac:.0%} de sus filas están en {grande} -> se ignora (el más pequeño)")
         return [p for p in patrones if p not in ignorados], ignorados, notas
 
-    cambios, resumen = [], {"A": [], "B": [], COD["vertical"]: [], "nuevas": []}
+    cambios, resumen = [], {"A": [], "B": [], "vertical": [], "nuevas": []}
     for ka, kb in pares_t:
         fa_, fb_ = archivos(pa, ga[ka]), archivos(pb, gb[kb])
         if {sin_extension(r) for r in fa_} == {sin_extension(r) for r in fb_}:
-            continue                    # mismos archivos (el formato lo mira C000 › Format)
+            continue                    # mismos archivos (el formato lo mira la regla de formato: C621/C622)
         vivos_a, ign_a, notas_a = resolver("A", hA, pa, ga[ka]) if len(ga[ka]) > 1 else (ga[ka], [], [])
         vivos_b, ign_b, notas_b = resolver("B", hB, pb, gb[kb]) if len(gb[kb]) > 1 else (gb[kb], [], [])
         fa_, fb_ = archivos(pa, vivos_a), archivos(pb, vivos_b)
@@ -261,8 +263,16 @@ def regla_fragmentacion(par, hA, hB):
             tipo, interes = REORG, "sí"
             if hay_ids and (nuevos_ids or quitados_ids):
                 detalle += f"; {len(nuevos_ids)} archivos con contenido nuevo y {len(quitados_ids)} que ya no están"
-        cambios.append({"elemento": tipo, "subtipo": COD["horizontal"],
-                        "descripcion": (f"Fragmentación horizontal ({COD['horizontal']}) de la {desc_tabla}: {detalle}" if tipo == REORG
+        # (4-dic, v0.1) si todo lo que cambia son archivos renombrados con el mismo contenido, es C610 (Storage
+        # location: Filename, Path); si las filas se reparten de otra forma, C710 (Horizontal)
+        ren_b = {sin_extension(ruta_por_id_b[ida.get(r)]) for r in renombrados}
+        ren_a = {sin_extension(r) for r in renombrados}
+        solo_renombrado = tipo == REORG and renombrados and set(n_quitados) <= ren_a and set(n_nuevos) <= ren_b
+        subtipo = "filas" if tipo == FRAGMENTOS else "renombrado" if solo_renombrado else "resharding"
+        cod_reorg = COD["ubicacion"] if subtipo == "renombrado" else COD["horizontal"]
+        cambios.append({"elemento": tipo, "subtipo": subtipo,
+                        "descripcion": (f"{'Ubicación' if subtipo == 'renombrado' else 'Fragmentación horizontal'} "
+                                        f"({cod_reorg}) de la {desc_tabla}: {detalle}" if tipo == REORG
                                         else f"Misma tabla con archivos añadidos o quitados ({desc_tabla}): {detalle}. "
                                              f"El diagrama MultiFile los une en una tabla, así que no es fragmentación "
                                              f"sino filas nuevas o eliminadas"),
@@ -270,11 +280,11 @@ def regla_fragmentacion(par, hA, hB):
                         "evidencia": "lista de archivos y columnas de cada archivo", "archivo": "(inventario)",
                         "origen": "regla", "interes_c100": interes})
 
-    # Columnas distintas (diagrama: ✗) -> C120 / tabla con otras columnas: no sale, solo se anota
+    # Columnas distintas (diagrama: ✗) -> C720 / tabla con otras columnas: no sale, solo se anota
     for lado, por_patron, grupos, cols_, solo in (("A", pa, ga, ca, solo_a), ("B", pb, gb, cb, solo_b)):
         con_cols = [k for k in grupos if not (isinstance(k, tuple) and k and k[0] == "?")]
         if len(con_cols) > 1:
-            resumen[COD["vertical"]].append(f"versión {lado}: {len(con_cols)} tablas con columnas distintas "
+            resumen["vertical"].append(f"versión {lado}: {len(con_cols)} tablas con columnas distintas "
                                    f"(fragmentación vertical o tablas distintas: no se unen y no sale)")
         otro_vacio = not (gb if lado == "A" else ga)
         for k in sorted(solo, key=lambda k: archivos(por_patron, grupos[k])[0]):   # orden fijo (libres_b es un set)
@@ -285,7 +295,7 @@ def regla_fragmentacion(par, hA, hB):
                 resumen["nuevas"].append(f"tabla solo en {lado} ({n}): en {otro} no había archivos tabulares, "
                                          f"así que son filas {'nuevas (' + COD['filas_anadidas'] + ')' if lado == 'B' else 'eliminadas (' + COD['filas_eliminadas'] + ')'}")
                 continue
-            resumen[COD["vertical"]].append(f"tabla solo en {lado} ({n}): "
+            resumen["vertical"].append(f"tabla solo en {lado} ({n}): "
                                    + ("columnas sin comprobar, se trata como tabla aparte" if isinstance(k, tuple)
                                       else "otras columnas, no sale"))
     for lado, por_patron, grupos in (("A", pa, ga), ("B", pb, gb)):
@@ -299,34 +309,27 @@ def regla_fragmentacion(par, hA, hB):
 
 
 class ReglaFragmentacion(Regla):
-    """Fragmentación (20-nov) con el diagrama MultiFile; también marca la reorganización no tabular como
-    pendiente y el estado C100 de las configuraciones."""
+    """Fragmentación (20-nov) con el diagrama MultiFile (C710/C610 en la v0.1)."""
     nombre = "fragmentacion"
 
     def aplicar(self, ctx: Contexto) -> Contexto:
         par, cambios = ctx.par, ctx.cambios
-        # REGLA (20-nov): fragmentación (C100) según el diagrama MultiFile. La reorganización de arriba
-        # (grupo D) ya es C110; esta regla además mira las columnas de cada archivo y las filas repetidas.
+        # REGLA (20-nov): fragmentación según el diagrama MultiFile. La reorganización de arriba (grupo D) ya da
+        # C710/C610; esta regla además mira las columnas de cada archivo y las filas repetidas.
         try:
             frag, frag_resumen = regla_fragmentacion(par, ctx.hA, ctx.hB)
         except Exception as e:
             log.info(f"  [{par}] no se pudo analizar la fragmentación: {type(e).__name__}: {e}")
-            frag, frag_resumen = [], {"A": [], "B": [], COD["vertical"]: [], "error": f"{type(e).__name__}: {e}"}
-        existente = next((c for c in cambios if c["elemento"] == REORG), None)
+            frag, frag_resumen = [], {"A": [], "B": [], "vertical": [], "error": f"{type(e).__name__}: {e}"}
         for c in frag:
-            if c["elemento"] == REORG and existente:
-                existente["descripcion"] = f"{existente['descripcion']}. {c['descripcion']}"
-            else:
-                cambios.append(c)
-        # (21-nov) Si la reorganización no toca ninguna tabla (solo PDF, vídeos, imágenes…), el diagrama MultiFile
-        # no la cubre: queda pendiente de Alberto si es C110 (P09: PDF renombrados).
-        if existente and not any(c["elemento"] == REORG for c in frag) and not frag_resumen.get("error"):
-            existente["interes_c100"] = f"pendiente (solo archivos no tabulares: ¿{COD['horizontal']}?)"
-        c110_firme = [c for c in cambios if c["elemento"] == REORG and c.get("interes_c100", "sí") == "sí"]
-        hay_filas = any(c["elemento"] == FRAGMENTOS for c in cambios)
-        for c in cambios:
-            if c["elemento"] == "configuraciones":
-                c["estado_c100"] = (COD["horizontal"] if c110_firme else "filas" if (hay_filas or frag_resumen.get("nuevas"))
-                                    else "otras_columnas" if frag_resumen.get(COD["vertical"]) else "sin_cambio")
+            # si la regla de reorganización ya vio el mismo caso (mismo código), se suma a su descripción
+            if c["elemento"] == REORG:
+                cod = "renombrado" if c["subtipo"] == "renombrado" else "fila"
+                existente = next((x for x in cambios if x["elemento"] == REORG and x.get("subtipo") != "no_tabular"
+                                  and (x.get("subtipo") == "renombrado") == (cod == "renombrado")), None)
+                if existente:
+                    existente["descripcion"] = f"{existente['descripcion']}. {c['descripcion']}"
+                    continue
+            cambios.append(c)
         ctx.frag_resumen = frag_resumen
         return ctx

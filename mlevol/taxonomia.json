@@ -1,73 +1,276 @@
 {
-  "_descripcion": "ÚNICO sitio de los códigos y nodos de la taxonomía que usan el agente C000/C100 (agente/config.py, agente/taxonomia.py, reglas, informes y evaluación) y el informe común (integracion/informe.py). Para reorganizar los códigos se edita este archivo (y las pruebas que comprueban los valores). En los textos, {metadatos}, {fragmentacion}, {horizontal}, {vertical}, {filas_anadidas} y {filas_eliminadas} se sustituyen por los códigos de 'codigos'. Los códigos de Joan (C210…C530) no están aquí: salen de su diffengine/output.py (CODE_DESCRIPTIONS).",
-  "esquema": "taxonomía del 20-nov",
-  "codigos": {
-    "metadatos": "C000",
-    "fragmentacion": "C100",
-    "horizontal": "C110",
-    "vertical": "C120",
-    "filas_anadidas": "C421",
-    "filas_eliminadas": "C422",
-    "sin_codigo": "—"
+ "_descripcion": "ÚNICO sitio de los códigos de la taxonomía que usan el agente (agente/config.py, agente/taxonomia.py, reglas, informes y evaluación), el informe común (integracion/informe.py) y el exportador al formato de Joan (integracion/formato_joan.py). 'arbol_v01' es el árbol del documento v0.1 (nombre del documento; 'corto' es el nombre corto provisional, solo en C000 y C100). 'codigos' da el código de cada papel que usa el agente; 'elementos' dice qué papel tiene cada elemento que detecta el agente (criterios_taxonomia_v01.md y decisiones del 4-dic). En los textos, {externa}, {interna}, {horizontal}… se sustituyen por los códigos de 'codigos'. Los códigos de Joan (C210…C530) son las hojas C2xx–C5xx de este árbol; sus nombres en catalán salen de su diffengine/output.py (CODE_DESCRIPTIONS).",
+ "esquema": "taxonomía v0.1 (diciembre 2026)",
+ "documento": "Dataset Version Differences Taxonomy (v0.1, December 2026), A. Abelló, C. Gómez, L. López y C. Ayala",
+ "arbol_v01": [
+  {
+   "codigo": "C000",
+   "nombre": "External",
+   "corto": "Context",
+   "padre": null,
+   "dimension": "Related Information"
   },
-  "nombres": {
-    "metadatos": "Dataset metadata",
-    "fragmentacion": "Storage › Fragmentation",
-    "horizontal": "Storage › Fragmentation › Horizontal",
-    "vertical": "Storage › Fragmentation › Vertical"
+  {
+   "codigo": "C100",
+   "nombre": "Internal",
+   "corto": "Semantics",
+   "padre": null,
+   "dimension": "Related Information"
   },
-  "codigo_filas": "{filas_anadidas}/{filas_eliminadas} (Joan)",
-  "nodos": {
-    "licencia": "License",
-    "idioma": "Language",
-    "modalidad": "Modality",
-    "formato": "Format",
-    "fuente": "Source",
-    "procedencia": "Source",
-    "separador": "Field delimiter",
-    "split": "Train/Test split",
-    "valores_categoricos": "Description of categorical values (Order and meaning)",
-    "fecha_version": "Other › Relevant for analysis › Creation date › Version",
-    "tamano_real": "Other › Relevant for analysis › Real size",
-    "tamano_declarado": "Other › Irrelevant › Declared size",
-    "commits": "Other › Relevant for analysis › Commits",
-    "contribuidores": "Other › Relevant for analysis › Contributors",
-    "cita": "Other › Irrelevant › Citation"
+  {
+   "codigo": "C200",
+   "nombre": "Column Set",
+   "padre": null,
+   "dimension": "Schema"
   },
-  "nodo_temporal": "Temporal characteristics",
-  "temporal_sub": {
-    "periodo": "Data collection periods",
-    "frecuencia": "Frecuencia de recolección o publicación",
-    "muestreo": "Sampling frequency"
+  {
+   "codigo": "C210",
+   "nombre": "Columns order",
+   "padre": "C200",
+   "dimension": "Schema"
   },
-  "nodo_horizontal": "Storage › Fragmentation › Horizontal ({horizontal})",
-  "nodo_vertical": "Storage › Fragmentation › Vertical ({vertical})",
-  "nodo_configuraciones": "Storage › Fragmentation ({fragmentacion}) › configuraciones de la cabecera YAML",
-  "nodo_filas_anadidas": "Storage › Fragmentation ({fragmentacion}) › archivos añadidos o quitados (no es {horizontal}: filas nuevas o eliminadas)",
-  "nodo_fuera": "Fuera de la taxonomía (no sale)",
-  "arbol": [
-    ["License", "cabecera YAML (normalizada) y modelo"],
-    ["Language", "cabecera YAML (`language`, `multilinguality`)"],
-    ["Modality", "extensiones de los archivos de datos"],
-    ["Format", "inventario de archivos"],
-    ["Source", "modelo (texto) y cabecera YAML (`source_datasets`, creadores)"],
-    ["Temporal characteristics › Data collection periods", "regla de rangos de años y modelo"],
-    ["Temporal characteristics › Frecuencia de recolección o publicación", "regla de frecuencias (daily, monthly, cada mes…)"],
-    ["Temporal characteristics › Sampling frequency", "regla de fps, Hz, sampling rate, intervalos"],
-    ["Field delimiter", "primeras líneas de los CSV/TSV, separador declarado y separador decimal"],
-    ["Train/Test split", "modelo y cabecera YAML (`configs`, `dataset_info`)"],
-    ["Description of categorical values (Order and meaning)", "cabecera YAML (`class_label`)"],
-    ["Other › Relevant for analysis › Creation date › Repository", "no cambia entre versiones: va en los datos por versión"],
-    ["Other › Relevant for analysis › Creation date › Version", "fecha del commit de cada versión"],
-    ["Other › Relevant for analysis › Downloads", "Hugging Face solo da el valor actual: no hay valor por versión"],
-    ["Other › Relevant for analysis › Likes", "Hugging Face solo da el valor actual: no hay valor por versión"],
-    ["Other › Relevant for analysis › Commits", "historial de commits"],
-    ["Other › Relevant for analysis › Contributors", "autores de los commits"],
-    ["Other › Relevant for analysis › Real size", "suma del tamaño de los archivos de datos"],
-    ["Other › Irrelevant › Libraries, Hosting platforms, Regions", "no se reportan"],
-    ["Other › Irrelevant › Declared size", "cabecera YAML (`size_categories`, filas y bytes de `dataset_info`)"],
-    ["Other › Irrelevant › Citation", "sección Citation, BibTeX y CITATION.cff"],
-    ["{nodo_horizontal}", "los mismos datos, con las mismas columnas, repartidos de otra forma (re-sharding, renombrar, reagrupar)"],
-    ["{nodo_vertical}", "columnas distintas entre archivos: se descarta y no sale (solo se anota)"]
-  ]
+  {
+   "codigo": "C220",
+   "nombre": "Column",
+   "padre": "C200",
+   "dimension": "Schema"
+  },
+  {
+   "codigo": "C221",
+   "nombre": "Extra column",
+   "padre": "C220",
+   "dimension": "Schema"
+  },
+  {
+   "codigo": "C222",
+   "nombre": "Absent column",
+   "padre": "C220",
+   "dimension": "Schema"
+  },
+  {
+   "codigo": "C223",
+   "nombre": "Renamed column",
+   "padre": "C220",
+   "dimension": "Schema"
+  },
+  {
+   "codigo": "C300",
+   "nombre": "Column characteristics",
+   "padre": null,
+   "dimension": "Schema"
+  },
+  {
+   "codigo": "C310",
+   "nombre": "Categorical",
+   "padre": "C300",
+   "dimension": "Schema"
+  },
+  {
+   "codigo": "C311",
+   "nombre": "Categorical column type",
+   "padre": "C310",
+   "dimension": "Schema"
+  },
+  {
+   "codigo": "C312",
+   "nombre": "Allowed categorical column values",
+   "padre": "C310",
+   "dimension": "Schema"
+  },
+  {
+   "codigo": "C320",
+   "nombre": "Numerical",
+   "padre": "C300",
+   "dimension": "Schema"
+  },
+  {
+   "codigo": "C321",
+   "nombre": "Numerical column type",
+   "padre": "C320",
+   "dimension": "Schema"
+  },
+  {
+   "codigo": "C322",
+   "nombre": "Allowed numerical column values",
+   "padre": "C320",
+   "dimension": "Schema"
+  },
+  {
+   "codigo": "C323",
+   "nombre": "Numerical column format",
+   "padre": "C320",
+   "dimension": "Schema"
+  },
+  {
+   "codigo": "C400",
+   "nombre": "Row set",
+   "padre": null,
+   "dimension": "Instances"
+  },
+  {
+   "codigo": "C410",
+   "nombre": "Rows order",
+   "padre": "C400",
+   "dimension": "Instances"
+  },
+  {
+   "codigo": "C420",
+   "nombre": "Row",
+   "padre": "C400",
+   "dimension": "Instances"
+  },
+  {
+   "codigo": "C421",
+   "nombre": "Extra row",
+   "padre": "C420",
+   "dimension": "Instances"
+  },
+  {
+   "codigo": "C422",
+   "nombre": "Absent row",
+   "padre": "C420",
+   "dimension": "Instances"
+  },
+  {
+   "codigo": "C500",
+   "nombre": "Data values",
+   "padre": null,
+   "dimension": "Instances"
+  },
+  {
+   "codigo": "C510",
+   "nombre": "Extra missing value",
+   "padre": "C500",
+   "dimension": "Instances"
+  },
+  {
+   "codigo": "C520",
+   "nombre": "Absent missing value",
+   "padre": "C500",
+   "dimension": "Instances"
+  },
+  {
+   "codigo": "C530",
+   "nombre": "Value update not involving missing",
+   "padre": "C500",
+   "dimension": "Instances"
+  },
+  {
+   "codigo": "C600",
+   "nombre": "Characteristics",
+   "padre": null,
+   "dimension": "Storage"
+  },
+  {
+   "codigo": "C610",
+   "nombre": "Storage location",
+   "padre": "C600",
+   "dimension": "Storage"
+  },
+  {
+   "codigo": "C620",
+   "nombre": "Storage format",
+   "padre": "C600",
+   "dimension": "Storage"
+  },
+  {
+   "codigo": "C621",
+   "nombre": "Format type",
+   "padre": "C620",
+   "dimension": "Storage"
+  },
+  {
+   "codigo": "C622",
+   "nombre": "Format configuration",
+   "padre": "C620",
+   "dimension": "Storage"
+  },
+  {
+   "codigo": "C700",
+   "nombre": "Fragmentation",
+   "padre": null,
+   "dimension": "Storage"
+  },
+  {
+   "codigo": "C710",
+   "nombre": "Horizontal",
+   "padre": "C700",
+   "dimension": "Storage"
+  },
+  {
+   "codigo": "C720",
+   "nombre": "Vertical",
+   "padre": "C700",
+   "dimension": "Storage"
+  }
+ ],
+ "codigos": {
+  "externa": "C000",
+  "interna": "C100",
+  "ubicacion": "C610",
+  "formato_tipo": "C621",
+  "formato_config": "C622",
+  "numerico_formato": "C323",
+  "horizontal": "C710",
+  "vertical": "C720",
+  "filas_anadidas": "C421",
+  "filas_eliminadas": "C422",
+  "sin_codigo": "—",
+  "sin_decidir": "C000/C100"
+ },
+ "codigo_filas": "{filas_anadidas}/{filas_eliminadas} (Joan)",
+ "elementos": {
+  "licencia": "externa",
+  "fuente": "externa",
+  "procedencia": "externa",
+  "cita": "externa",
+  "fecha_version": "externa",
+  "commits": "externa",
+  "contribuidores": "externa",
+  "tarea": "externa",
+  "etiquetas_libres": "externa",
+  "acceso": "externa",
+  "nombre": "externa",
+  "idioma": "interna",
+  "modalidad": "interna",
+  "temporal": "interna",
+  "valores_categoricos": "interna",
+  "lerobot_descriptivo": "interna",
+  "split": "declarado",
+  "configuraciones": "declarado",
+  "lerobot_rutas": "declarado_rutas",
+  "otros_metadatos": "clasificar",
+  "formato": "formato",
+  "separador": "separador",
+  "reorganizacion": "reorganizacion",
+  "fragmentos": "filas_joan",
+  "tamano_real": "no_cuenta_P2",
+  "tamano_declarado": "no_cuenta_P2",
+  "esquema_declarado": "no_cuenta_P2",
+  "lerobot_contadores": "no_cuenta_P2",
+  "version_declarada": "externa",
+  "rai_croissant": "externa"
+ },
+ "motivos": {
+  "P1": "no (no tabular, P1: la taxonomía es de datasets tabulares)",
+  "P2": "no (derivada, P2: refleja otro cambio)",
+  "declarado_P2": "no (derivada, P2: lo declarado refleja un cambio real de archivos que ya sale: {cambios})",
+  "joan_C323": "no (separador decimal: lo detecta la herramienta de Joan como {numerico_formato})",
+  "joan_filas": "no: son filas nuevas o eliminadas ({filas_anadidas}/{filas_eliminadas}, herramienta de Joan)",
+  "sin_decidir": "sí (sin decidir entre {externa} y {interna}: sin modelo)",
+  "pendiente_modelo": "pendiente (reorganización que solo ve el modelo)",
+  "lerobot_meta": "no (metadatos de LeRobot en meta/, no datos del dataset: su formato lo explica el cambio de codebase_version, {interna})",
+  "dataset_info_P2": "no (derivada, P2: dataset_info declara tamaños, filas y columnas de los datos, igual que dataset_info en la cabecera)"
+ },
+ "como": {
+  "C000": "reglas (cabecera YAML, cita, historial de commits, fuente) y modelo; texto libre con la 4ª pregunta al modelo",
+  "C100": "reglas (cabecera YAML, temporal, modalidad, LeRobot, split y separador declarados) y modelo; texto libre con la 4ª pregunta al modelo",
+  "C000/C100": "texto libre sin modelo: cuenta como información relacionada, sin decidir entre C000 y C100",
+  "C610": "lista de archivos: archivos tabulares que cambian de nombre o de carpeta con el mismo contenido (mismo hash)",
+  "C621": "lista de archivos: cambia la extensión de los archivos tabulares (CSV, TSV, Parquet, JSONL, JSON)",
+  "C622": "primeras líneas de los CSV/TSV (separador de campos) y extensión de compresión (.gz, .bz2, .zip…)",
+  "C710": "lista de archivos y columnas (diagrama MultiFile): la misma tabla repartida en otros archivos (re-sharding, reagrupación)",
+  "C720": "columnas distintas entre archivos: el diagrama MultiFile no los une; se anota y no sale"
+ },
+ "nodo_fragmentos": "Row (C420) › {filas_anadidas}/{filas_eliminadas}: archivos añadidos o quitados con las mismas columnas (herramienta de Joan)"
 }

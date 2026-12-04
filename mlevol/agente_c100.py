@@ -41,7 +41,6 @@ from agente.config import (  # noqa: F401
     MAX_RECURSOS,
     REORG,
     FRAGMENTOS,
-    CODIGO,
     CITA,
     OTROS_ANALISIS,
     TEMPORAL_SUB,
@@ -194,14 +193,12 @@ from agente.reglas.temporal import (  # noqa: F401
 from agente.taxonomia import (  # noqa: F401
     ETIQUETAS,
     NOMBRE_ETIQUETA,
-    NODO,
-    C110,
-    C120,
-    CONFIGS,
-    ARBOL,
-    FUERA_ESQUEMA,
-    FILAS_ANADIDAS,
-    nodo_c000,
+    NOMBRE,
+    CORTO,
+    CODIGOS_AGENTE,
+    codigo_v01,
+    clasificar,
+    nombre_codigo,
 )
 from agente.util import (  # noqa: F401
     cargar_env,

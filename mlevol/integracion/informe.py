@@ -9,12 +9,13 @@ warehouse/models/staging, para que también funcione con ejecuciones antiguas):
   - versions.csv                       tamaño de cada versión en datos y metadatos (develop, 8bf52ff)
   - eligibility_report.csv             created_at, license, downloads (develop, ff348fd), si hubo Fase 0
   - agente/resultados/<par>.json       códigos del agente (cambios_c100[].codigo)
-Los nombres de los códigos del agente salen de mlevol/taxonomia.json; los de Joan, de su CODE_DESCRIPTIONS.
+Los nombres de los códigos del agente salen de mlevol/taxonomia.json (taxonomía v0.1); los de Joan, de su
+CODE_DESCRIPTIONS, con el nombre v0.1 al lado (son los mismos códigos: las hojas C2xx–C5xx de la v0.1, sin mapeo).
 """
 import json
 from pathlib import Path
 
-from integracion import comun
+from integracion import comun, formato_joan
 
 CAMPOS = ["par", "dataset_id", "version_from", "version_to", "etiqueta_from", "etiqueta_to", "origen", "horas_entre",
           # Joan
@@ -40,13 +41,14 @@ MUESTREO_OPCIONALES = ("created_at", "license", "downloads")
 
 
 def cargar_taxonomia(ruta=None):
-    """taxonomia.json (el mismo archivo que lee el agente; MLEVOL_TAXONOMIA para otra copia)."""
+    """(taxonomia.json, {código: nombre}) — el mismo archivo que lee el agente; MLEVOL_TAXONOMIA para otra copia.
+    Los nombres son los del documento v0.1 (C000 y C100 con su nombre corto delante)."""
     import os
     from integracion import rutas
     ruta = Path(ruta or os.environ.get("MLEVOL_TAXONOMIA") or rutas.MLEVOL / "taxonomia.json")
-    datos = json.loads(ruta.read_text(encoding="utf-8"))
+    datos, nombres = formato_joan.cargar_taxonomia(ruta)
     cod = datos["codigos"]
-    nombres = {cod[k]: v for k, v in datos.get("nombres", {}).items() if k in cod}
+    nombres[cod["sin_decidir"]] = "External o Internal, sin decidir (texto libre sin modelo)"
     nombres[datos["codigo_filas"].format(**cod)] = "filas añadidas o quitadas (herramienta de Joan)"
     return datos, nombres
 
@@ -56,11 +58,6 @@ def _leer(ruta):
     if not ruta or not ruta.exists() or ruta.stat().st_size == 0:
         return []
     return comun.leer_csv(ruta)
-
-
-def _sale(cambio):
-    """¿El cambio sale en el informe del agente? (interés "sí…"; lo demás se anota pero no sale)."""
-    return str(cambio.get("interes") or "").startswith("sí")
 
 
 def _unicos(xs, sin_codigo=None):
@@ -98,7 +95,8 @@ def filas_informe(pares, status, clasificacion, versiones, muestreo, resultados_
     """
     umbrales = umbrales or {}
     criterios, manifiesto, json_por_par = criterios or {}, manifiesto or {"pares": {}}, json_por_par or {}
-    sin_codigo = cargar_taxonomia()[0]["codigos"].get("sin_codigo")      # "fuera de la taxonomía": no es un código
+    taxonomia = formato_joan.cargar_taxonomia()
+    sin_codigo = taxonomia[0]["codigos"].get("sin_codigo")      # lo que no cuenta: no es un código
     st = {(r["dataset_id"], r["version_from"], r["version_to"]): r for r in status}
     cods = {}
     for r in clasificacion:
@@ -112,7 +110,9 @@ def filas_informe(pares, status, clasificacion, versiones, muestreo, resultados_
         va, vb, m = ver.get((ds, a), {}), ver.get((ds, b), {}), mue.get(ds, {})
         res = resultados_agente.get(q["par"]) or {}
         cambios = res.get("cambios_c100") or []
-        salen = [c for c in cambios if _sale(c)]
+        # (4-dic) lo que cuenta, con la regla de derivadas: lo declarado no cuenta si Joan da C421/C422 en el par
+        del_par = formato_joan.cambios_del_par(res, cods.get((ds, a, b), set()), taxonomia)
+        salen = [c for _, c, _, cuenta in del_par if cuenta]
         est = estados_agente.get(q["par"], {})
         fila = {"par": q["par"], "dataset_id": ds, "version_from": a, "version_to": b,
                 "etiqueta_from": q.get("etiqueta_a", ""), "etiqueta_to": q.get("etiqueta_b", ""),
@@ -131,7 +131,7 @@ def filas_informe(pares, status, clasificacion, versiones, muestreo, resultados_
         fila.update(estado_agente=est.get("estado", "sin_analizar" if not res else "ok"),
                     n_cambios_agente=len(salen) if res else "",
                     codigos_agente=_unicos((c.get("codigo") for c in salen), sin_codigo),
-                    codigos_agente_todos=_unicos((c.get("codigo") for c in cambios), sin_codigo),
+                    codigos_agente_todos=_unicos((cod for cod, _, _, _ in del_par), sin_codigo),
                     nodos_agente=_unicos(c.get("nodo") for c in salen),
                     intentos_conexion=est.get("intentos", ""),
                     texto_metadatos_cambia=est.get("texto_metadatos_cambia", ""),
@@ -173,7 +173,8 @@ def escribir(salida, filas, descripciones_joan=None, taxonomia=None, titulo="Inf
     descripciones_joan = descripciones_joan or {}
     L = [f"# {titulo}", "",
          "Una fila por par de versiones: lo que dice la herramienta de Joan (cambios en los datos, C2xx–C5xx) y lo "
-         "que dice el agente (metadatos y fragmentación). Detalle en informe_comun.csv.", ""]
+         "que dice el agente (información relacionada C000/C100 y almacenamiento C6xx/C7xx), con la taxonomía v0.1. "
+         "Detalle en informe_comun.csv; los mismos códigos en el formato de Joan, en formato_joan/.", ""]
     if umbrales and umbrales.get("umbral_base_h") is not None:
         L += [f"Umbral entre sesiones de commits: en el código de Joan {_horas(umbrales['umbral_base_h'])} h "
               f"(MIN_SUBSTANTIVE_GAP_HOURS; columna criterio_codigo); aplicado "
@@ -188,7 +189,8 @@ def escribir(salida, filas, descripciones_joan=None, taxonomia=None, titulo="Inf
     usados_a = sorted({c for f in filas for c in f["codigos_agente"].split(";") if c})
     if usados_j or usados_a:
         L += ["", "## Códigos", ""]
-        L += [f"- **{c}** (Joan): {descripciones_joan.get(c, '')}" for c in usados_j]
+        L += [f"- **{c}** (Joan): {descripciones_joan.get(c, '')}" + (f" — v0.1: {nombres[c]}" if c in nombres else "")
+              for c in usados_j]
         L += [f"- **{c}** (agente): {nombres.get(c, '')}" for c in usados_a]
     avisos = [f for f in filas if f["aviso_json"]]
     if avisos:

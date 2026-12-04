@@ -1,0 +1,237 @@
+{
+ "par": "P11",
+ "repo": "DFKI-SLT/science_ie",
+ "version_A": "f14b8b8105f4df32081319ebc32886b3e24593d6",
+ "version_B": "263dea70250d7b60f7b56d80d0f7633eaaba4b56",
+ "sha_A": "f14b8b8105f4df32081319ebc32886b3e24593d6",
+ "sha_B": "263dea70250d7b60f7b56d80d0f7633eaaba4b56",
+ "backend": "ollama",
+ "modelo": "qwen2.5:7b",
+ "respuestas_A": {
+  "fuente": {
+   "valor": "ScienceIE es un conjunto de datos creado por expertos para la tarea de SemEval de extraer frases clave y relaciones entre ellas de documentos científicos. Los datos provienen de publicaciones de acceso abierto de ScienceDirect.",
+   "evidencia": "Annotations creators: expert-generated\nLanguage creators: found\nHomepage: [https://scienceie.github.io/index.html](https://scienceie.github.io/index.html)",
+   "archivo": "README.md"
+  },
+  "licencia": {
+   "valor": "other",
+   "evidencia": "license: ['other']",
+   "archivo": "README.md"
+  },
+  "formato": {
+   "valor": "json",
+   "evidencia": "An example of 'train' looks as follows:\n```json\n{\n  \"id\": \"S0375960115004120_1\", \n  \"tokens\": [\"Another\", \"remarkable\", \"feature\", \"of\", \"the\", \"quantum\", \"field\", \"treatment\", \"can\", \"be\", \"revealed\", \"from\", \"the\", \"investigation\", \"of\", \"the\", \"vacuum\", \"state\", \".\"], \n  \"tags\": [0, 0, 0, 0, 0, 1, 2, 2, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 0]\n}\n```",
+   "archivo": "README.md"
+  },
+  "separador": {
+   "valor": "null",
+   "evidencia": "No hay archivos CSV/TSV.",
+   "archivo": "README.md"
+  },
+  "split": {
+   "valor": "train/validation/test",
+   "evidencia": "splits:\n  - name: train\n    num_bytes: 1185658\n    num_examples: 2388\n  - name: validation\n    num_bytes: 204095\n    num_examples: 400\n  - name: test\n    num_bytes: 399069\n    num_examples: 838",
+   "archivo": "README.md"
+  },
+  "temporal": {
+   "valor": "null",
+   "evidencia": "No se especifica un periodo de recolección de datos.",
+   "archivo": "README.md"
+  }
+ },
+ "respuestas_B": {
+  "fuente": {
+   "valor": "ScienceDirect open access publications",
+   "evidencia": "A corpus for the task was built from ScienceDirect open access publications and was available freely for participants, without the need to sign a copyright agreement.",
+   "archivo": "README.md"
+  },
+  "licencia": {
+   "valor": "other",
+   "evidencia": "license: ['other']",
+   "archivo": "README.md"
+  },
+  "formato": {
+   "valor": ".parquet",
+   "evidencia": "Formatos: .parquet: 18",
+   "archivo": "metadatos"
+  },
+  "separador": {
+   "valor": "null",
+   "evidencia": "No hay archivos CSV/TSV.",
+   "archivo": "metadatos"
+  },
+  "split": {
+   "valor": "train/validation/test",
+   "evidencia": "splits: [{'name': 'train', 'num_bytes': 1185658, 'num_examples': 2388}, {'name': 'validation', 'num_bytes': 204095, 'num_examples': 400}, {'name': 'test', 'num_bytes': 399069, 'num_examples': 838}]",
+   "archivo": "README.md"
+  },
+  "temporal": {
+   "valor": null,
+   "evidencia": null,
+   "archivo": null
+  }
+ },
+ "cambios_c100": [
+  {
+   "elemento": "fragmentos",
+   "subtipo": "filas",
+   "descripcion": "Misma tabla con archivos añadidos o quitados (tabla con columnas id, tags, tokens): 3 → 12 archivos; solo se añaden 9 archivos (p. ej. subtask_a/test-00000-of-00001). El diagrama MultiFile los une en una tabla, así que no es fragmentación sino filas nuevas o eliminadas",
+   "valor_A": "ner/test-00000-of-00001.parquet, ner/train-00000-of-00001.parquet, ner/validation-00000-of-00001.parquet",
+   "valor_B": "ner/test-00000-of-00001.parquet, ner/train-00000-of-00001.parquet, ner/validation-00000-of-00001.parquet, subtask_a/test-00000-of-00001.parquet … (+8)",
+   "evidencia": "lista de archivos y columnas de cada archivo",
+   "archivo": "(inventario)",
+   "origen": "regla",
+   "interes_c100": "no: son filas nuevas (C421, herramienta de Joan)",
+   "codigo": "C421/C422 (Joan)",
+   "nodo": "Row (C420) › C421/C422: archivos añadidos o quitados con las mismas columnas (herramienta de Joan)",
+   "interes": "no: son filas nuevas (C421, herramienta de Joan)"
+  },
+  {
+   "elemento": "tamano_declarado",
+   "descripcion": "Cambia el tamaño declarado: re: filas train 24558, validation 4838, test 6618 → train 24556, validation 4838, test 6618; subtask_a: bytes (descarga, total) (13704567, 1788834) → (384454, 1788822); subtask_b: bytes (descarga, total) (13704567, 1788834) → (385722, 1788822); subtask_c: bytes (descarga, total) (13704567, 30110706) → (399228, 30109730)",
+   "valor_A": null,
+   "valor_B": null,
+   "evidencia": "cabecera YAML del README: dataset_info",
+   "archivo": "README.md",
+   "origen": "regla",
+   "codigo": "—",
+   "nodo": "no cuenta › tamano_declarado",
+   "interes": "no (derivada, P2: refleja otro cambio)"
+  },
+  {
+   "elemento": "configuraciones",
+   "descripcion": "Cambian las configuraciones (subconjuntos) declaradas: configuraciones nuevas: re, science_ie, subtask_a, subtask_b, subtask_c; la configuración por defecto pasa de ner a science_ie",
+   "valor_A": "ner",
+   "valor_B": "ner, re, science_ie, subtask_a, subtask_b, subtask_c",
+   "evidencia": "cabecera YAML del README: configs",
+   "archivo": "README.md",
+   "origen": "regla",
+   "codigo": "—",
+   "nodo": "no cuenta › configuraciones declarado",
+   "interes": "no (derivada, P2: lo declarado refleja un cambio real de archivos que ya sale: C421, tablas nuevas o eliminadas)",
+   "declarado": "sí"
+  },
+  {
+   "elemento": "cita",
+   "descripcion": "Cambia la cita (sección Citation, BibTeX o CITATION) en README.md",
+   "valor_A": null,
+   "valor_B": null,
+   "evidencia": "}",
+   "archivo": "README.md",
+   "origen": "regla",
+   "codigo": "C000",
+   "nodo": "Related Information › External (C000) › cita",
+   "interes": "sí"
+  },
+  {
+   "elemento": "commits",
+   "descripcion": "Commits hasta cada versión: 13 → 22 (+9 entre A y B); 0 días entre las dos versiones",
+   "valor_A": "13 (versión del 2024-05-15)",
+   "valor_B": "22 (versión del 2024-05-15)",
+   "evidencia": "historial de commits de Hugging Face",
+   "archivo": "(historial)",
+   "origen": "regla",
+   "codigo": "C000",
+   "nodo": "Related Information › External (C000) › commits",
+   "interes": "sí"
+  },
+  {
+   "elemento": "tamano_real",
+   "descripcion": "Tamaño real de los archivos de datos: 0.4 MB → 2.9 MB (+633%)",
+   "valor_A": "0.4 MB",
+   "valor_B": "2.9 MB",
+   "evidencia": "tamaño de los archivos de datos en la lista del repositorio",
+   "archivo": "(inventario)",
+   "origen": "regla",
+   "codigo": "—",
+   "nodo": "no cuenta › tamano_real",
+   "interes": "no (derivada, P2: refleja otro cambio)"
+  },
+  {
+   "elemento": "otros_metadatos",
+   "descripcion": "README.md: modificado (+63 / −30 líneas)",
+   "valor_A": null,
+   "valor_B": null,
+   "evidencia": "+Note: The default config `science_ie` converts the original .txt & .ann files to a dictionary format that is easier to use.",
+   "archivo": "README.md",
+   "origen": "regla",
+   "clasificacion": "C000",
+   "clasificacion_motivo": "Cambios en el tamaño descargado y generado no afectan al procesamiento o interpretación de datos",
+   "codigo": "C000",
+   "nodo": "Related Information › External (C000) › otros_metadatos (texto libre, modelo)",
+   "interes": "sí"
+  }
+ ],
+ "otros_cambios_no_c100": [
+  {
+   "tipo": "tablas_nuevas_o_eliminadas",
+   "descripcion": "Se añadieron nuevas configuraciones y splits en el README.md",
+   "origen": "modelo"
+  }
+ ],
+ "descartados": [
+  {
+   "elemento": "formato",
+   "descripcion": "Formato de los archivos de datos cambiaron de .csv a .parquet",
+   "valor_A": ".csv",
+   "valor_B": ".parquet",
+   "evidencia": "re/test-00000-of-00001.parquet, re/train-00000-of-00001.parquet, re/validation-00000-of-00001.parquet, science_ie/test-00000-of-00001.parquet, science_ie/train-00000-of-00001.parquet, science_ie/validation-00000-of-00001.parquet, subtask_a/test-00000-of-00001.parquet, subtask_a/train-00000-of-00001.parquet, subtask_a/validation-00000-of-00001.parquet, subtask_b/test-00000-of-00001.parquet, subtask_b/train-00000-of-00001.parquet, subtask_b/validation-00000-of-00001.parquet, subtask_c/test-00000-of-00001.parquet, subtask_c/train-00000-of-00001.parquet, subtask_c/validation-00000-of-00001.parquet",
+   "archivo": "README.md",
+   "origen": "modelo",
+   "motivo": "la evidencia no aparece en lo que cambió entre A y B"
+  }
+ ],
+ "esquema": "taxonomía v0.1 (diciembre 2026)",
+ "cambios_fisicos": [
+  "C421",
+  "tablas nuevas o eliminadas"
+ ],
+ "fragmentacion": {
+  "A": [
+   "3 archivos (.parquet) — columnas: id, tags, tokens — p. ej. ner/test-00000-of-00001.parquet"
+  ],
+  "B": [
+   "12 archivos (.parquet) — columnas: id, tags, tokens — p. ej. ner/test-00000-of-00001.parquet",
+   "3 archivos (.parquet) — columnas: arg1_end, arg1_start, arg1_type, arg2_end, arg2_start, arg2_type … (+3) — p. ej. re/test-00000-of-00001.parquet",
+   "3 archivos (.parquet) — columnas: id, keyphrases, relations, text — p. ej. science_ie/test-00000-of-00001.parquet"
+  ],
+  "vertical": [
+   "versión B: 3 tablas con columnas distintas (fragmentación vertical o tablas distintas: no se unen y no sale)",
+   "tabla solo en B (3 archivos, p. ej. re/test-00000-of-00001.parquet): otras columnas, no sale",
+   "tabla solo en B (3 archivos, p. ej. science_ie/test-00000-of-00001.parquet): otras columnas, no sale"
+  ],
+  "nuevas": []
+ },
+ "datos_version": {
+  "A": {
+   "License (C000)": "other",
+   "Language (C100)": "eng (English)",
+   "Modality (C100)": "tabular o texto",
+   "Format type (C621)": ".parquet (3)",
+   "Field delimiter (C622)": "—",
+   "Separador decimal (C323, lo da Joan)": "—",
+   "Commits hasta la versión (C000)": "13",
+   "Contributors hasta la versión (C000)": "2",
+   "Fecha de la versión (commit, C000)": "2024-05-15",
+   "Fecha de creación del repositorio (C000)": "2023-01-05",
+   "Tamaño real de los datos (no cuenta: derivado, P2)": "0.4 MB",
+   "Tamaño declarado (no cuenta: derivado, P2)": "1K<n<10K",
+   "Downloads / Likes (C000; valor actual, no de la versión)": "335 / 0 (consultado 2026-11-19)"
+  },
+  "B": {
+   "License (C000)": "other",
+   "Language (C100)": "eng (English)",
+   "Modality (C100)": "tabular o texto",
+   "Format type (C621)": ".parquet (18)",
+   "Field delimiter (C622)": "—",
+   "Separador decimal (C323, lo da Joan)": "—",
+   "Commits hasta la versión (C000)": "22",
+   "Contributors hasta la versión (C000)": "2",
+   "Fecha de la versión (commit, C000)": "2024-05-15",
+   "Fecha de creación del repositorio (C000)": "2023-01-05",
+   "Tamaño real de los datos (no cuenta: derivado, P2)": "2.9 MB",
+   "Tamaño declarado (no cuenta: derivado, P2)": "1K<n<10K",
+   "Downloads / Likes (C000; valor actual, no de la versión)": "335 / 0 (consultado 2026-11-19)"
+  }
+ }
+}

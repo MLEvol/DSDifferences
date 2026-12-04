@@ -1,0 +1,43 @@
+{
+ "backend": "ollama",
+ "modelo": "qwen2.5:7b",
+ "segundos": 25.1,
+ "uso": {
+  "prompt_tokens": 1874,
+  "completion_tokens": 329
+ },
+ "prompt": "Te paso los metadatos de UNA versión de un dataset de Hugging Face.\n\nResponde estas 6 preguntas sobre el dataset en su conjunto:\n- fuente: de dónde provienen los datos (quién los recolectó o generó, cómo, de qué dataset o sitio derivan) y dónde se aloja o publica el dataset (URL de origen).\n- licencia: licencia o términos de uso del dataset.\n- formato: formato(s) de archivo en que se distribuyen los datos (csv, parquet, jsonl, json, arrow...).\n- separador: delimitador de campos de los archivos de texto tabulares (csv/tsv). \"no aplica\" si no hay archivos de ese tipo.\n- split: particiones de los datos (train/validation/test u otras), sus tamaños y cómo se construyeron.\n- temporal: periodo en que se recolectaron los datos, años o fechas que cubren los datos, frecuencia de muestreo (p. ej. fps, Hz) y fechas de actualización del contenido. NO cuenta la fecha de publicación de la versión ni la fecha de un commit.\n\nReglas:\n- Usa solo lo que aparece en los archivos o en los datos medidos automáticamente.\n- \"valor\" es un resumen corto (máximo 300 caracteres) y concreto: nombres, números, fechas.\n- \"evidencia\" es una cita literal del archivo indicado en \"archivo\".\n- Si el dato no aparece, \"valor\": null.\n- El nombre del repositorio o de la organización NO es evidencia: la fuente, la licencia, etc. tienen que estar escritas en un archivo de metadatos.\n\nDevuelve exactamente este JSON:\n{\n \"fuente\": {\n  \"valor\": \"texto o null\",\n  \"evidencia\": \"cita literal o null\",\n  \"archivo\": \"ruta o null\"\n },\n \"licencia\": {\n  \"valor\": \"texto o null\",\n  \"evidencia\": \"cita literal o null\",\n  \"archivo\": \"ruta o null\"\n },\n \"formato\": {\n  \"valor\": \"texto o null\",\n  \"evidencia\": \"cita literal o null\",\n  \"archivo\": \"ruta o null\"\n },\n \"separador\": {\n  \"valor\": \"texto o null\",\n  \"evidencia\": \"cita literal o null\",\n  \"archivo\": \"ruta o null\"\n },\n \"split\": {\n  \"valor\": \"texto o null\",\n  \"evidencia\": \"cita literal o null\",\n  \"archivo\": \"ruta o null\"\n },\n \"temporal\": {\n  \"valor\": \"texto o null\",\n  \"evidencia\": \"cita literal o null\",\n  \"archivo\": \"ruta o null\"\n }\n}\n\n=== METADATOS ===\nRepositorio: dk-crazydiv/huggingface-modelhub  (revisión ea3ef1b3abb77866dd2e7a27f1d30cd9fe5bb732, commit ea3ef1b)\n\n## Archivos de datos (5)\nFormatos: .csv: 1, .lock: 2, .zip: 2\n- dummy/1.0.0/dummy_data.zip (568 bytes)\n- dummy/1.0.0/dummy_data.zip.lock (0 bytes)\n- dummy/1.0.2/dummy_data.zip (595 bytes)\n- dummy/1.0.2/dummy_data.zip.lock (0 bytes)\n- huggingface-modelhub.csv (21630712 bytes)\nScripts (no son datos): huggingface-modelhub.py\n\n## Datos medidos automáticamente\n- Separador detectado en huggingface-modelhub.csv: coma (,)\n\n## Archivos de metadatos\n### README.md\n```\n## Summary\nMetadata information of all the models uploaded on [HuggingFace modelhub](https://huggingface.co/models)\nDataset was last updated on 15th June 2021. Contains information on 10,354 models (v1).\nOnly `train` dataset is provided\n\n## Loading data\n```python\nfrom datasets import load_dataset\nmodelhub_dataset = load_dataset(\"dk-crazydiv/huggingface-modelhub\")\n```\n### Useful commands:\n```python\nmodelhub_dataset[\"train\"] # Access train subset  (the only subset available)\nmodelhub_dataset[\"train\"][0] # Access the dataset elements by index \nmodelhub_dataset[\"train\"].features # Get the columns present in the dataset.\n```\n### Sample dataset:\n```json\n{\n  \"files\": [\n    \".gitattributes\",\n    \"README.md\",\n    \"config.json\",\n    \"pytorch_model.bin\",\n    \"spiece.model\",\n    \"tf_model.h5\",\n    \"tokenizer.json\",\n    \"with-prefix-tf_model.h5\"\n  ],\n  \"lastModified\": \"2021-01-13T15:08:24.000Z\",\n  \"modelId\": \"albert-base-v1\",\n  \"pipeline_tag\": \"fill-mask\",\n  \"publishedBy\": \"huggingface\",\n  \"tags\": [\n    \"pytorch\",\n    \"tf\",\n    \"albert\",\n    \"masked-lm\",\n    \"en\",\n    \"dataset:bookcorpus\",\n    \"dataset:wikipedia\",\n    \"arxiv:1909.11942\",\n    \"transformers\",\n    \"exbert\",\n    \"license:apache-2.0\",\n    \"fill-mask\"\n  ],\n  \"modelCard\": \"...\"\n}\n```\n## Bugs:\nPlease report any bugs/improvements to me on [twitter](https://twitter.com/kartik_godawat)\n```\n### dataset_infos.json\n```\n{\"default\": {\"description\": \"Metadata information of all the models available on HuggingFace's modelhub\\n\", \"citation\": \"\\n\", \"homepage\": \"https://huggingface.co/models\", \"license\": \"\", \"features\": {\"modelId\": {\"dtype\": \"string\", \"id\": null, \"_type\": \"Value\"}, \"lastModified\": {\"dtype\": \"string\", \"id\": null, \"_type\": \"Value\"}, \"tags\": {\"feature\": {\"dtype\": \"string\", \"id\": null, \"_type\": \"Value\"}, \"length\": -1, \"id\": null, \"_type\": \"Sequence\"}, \"pipeline_tag\": {\"dtype\": \"string\", \"id\": null, \"_type\": \"Value\"}, \"files\": {\"feature\": {\"dtype\": \"string\", \"id\": null, \"_type\": \"Value\"}, \"length\": -1, \"id\": null, \"_type\": \"Sequence\"}, \"publishedBy\": {\"dtype\": \"string\", \"id\": null, \"_type\": \"Value\"}, \"downloads_last_month\": {\"dtype\": \"int32\", \"id\": null, \"_type\": \"Value\"}, \"library\": {\"dtype\": \"string\", \"id\": null, \"_type\": \"Value\"}, \"modelCard\": {\"dtype\": \"large_string\", \"id\": null, \"_type\": \"Value\"}}, \"post_processed\": null, \"supervised_keys\": null, \"task_templates\": null, \"builder_name\": \"huggingface_modelhub\", \"config_name\": \"default\", \"version\": {\"version_str\": \"1.0.2\", \"description\": null, \"major\": 1, \"minor\": 0, \"patch\": 2}, \"splits\": {\"train\": {\"name\": \"train\", \"num_bytes\": 21773558, \"num_examples\": 10406, \"dataset_name\": \"huggingface_modelhub\"}}, \"download_checksums\": {\"huggingface-modelhub.csv\": {\"num_bytes\": 21630712, \"checksum\": \"022d13e774e8c5b5b34503aaa3485d838123e571adca89916eb1442b216e4ab6\"}}, \"download_size\": 21630712, \"post_processing_size\": null, \"dataset_size\": 21773558, \"size_in_bytes\": 43404270}}\n```\n",
+ "respuesta_texto": "{\n \"fuente\": {\n  \"valor\": \"HuggingFace modelhub\",\n  \"evidencia\": \"Metadata information of all the models available on HuggingFace's modelhub\\n\",\n  \"archivo\": \"dataset_infos.json\"\n },\n \"licencia\": {\n  \"valor\": null,\n  \"evidencia\": \"\",\n  \"archivo\": \"dataset_infos.json\"\n },\n \"formato\": {\n  \"valor\": \".csv\",\n  \"evidencia\": \"Separador detectado en huggingface-modelhub.csv: coma (,)\",\n  \"archivo\": \"README.md\"\n },\n \"separador\": {\n  \"valor\": \",\",\n  \"evidencia\": \"Separador detectado en huggingface-modelhub.csv: coma (,)\",\n  \"archivo\": \"README.md\"\n },\n \"split\": {\n  \"valor\": \"train\",\n  \"evidencia\": \"splits: {\\\"train\\\": {\\\"name\\\": \\\"train\\\", \\\"num_bytes\\\": 21773558, \\\"num_examples\\\": 10406, \\\"dataset_name\\\": \\\"huggingface_modelhub\\\"}}\",\n  \"archivo\": \"dataset_infos.json\"\n },\n \"temporal\": {\n  \"valor\": \"2021-01-13T15:08:24.000Z\",\n  \"evidencia\": \"lastModified: \\\"2021-01-13T15:08:24.000Z\\\"\",\n  \"archivo\": \"dataset_infos.json\"\n }\n}",
+ "respuesta": {
+  "fuente": {
+   "valor": "HuggingFace modelhub",
+   "evidencia": "Metadata information of all the models available on HuggingFace's modelhub\n",
+   "archivo": "dataset_infos.json"
+  },
+  "licencia": {
+   "valor": null,
+   "evidencia": "",
+   "archivo": "dataset_infos.json"
+  },
+  "formato": {
+   "valor": ".csv",
+   "evidencia": "Separador detectado en huggingface-modelhub.csv: coma (,)",
+   "archivo": "README.md"
+  },
+  "separador": {
+   "valor": ",",
+   "evidencia": "Separador detectado en huggingface-modelhub.csv: coma (,)",
+   "archivo": "README.md"
+  },
+  "split": {
+   "valor": "train",
+   "evidencia": "splits: {\"train\": {\"name\": \"train\", \"num_bytes\": 21773558, \"num_examples\": 10406, \"dataset_name\": \"huggingface_modelhub\"}}",
+   "archivo": "dataset_infos.json"
+  },
+  "temporal": {
+   "valor": "2021-01-13T15:08:24.000Z",
+   "evidencia": "lastModified: \"2021-01-13T15:08:24.000Z\"",
+   "archivo": "dataset_infos.json"
+  }
+ }
+}

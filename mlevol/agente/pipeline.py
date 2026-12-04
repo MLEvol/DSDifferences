@@ -9,7 +9,7 @@ import logging
 import time
 
 from agente import config
-from agente.config import COD, TAXONOMIA
+from agente.config import TAXONOMIA
 from agente.hf.cache import dir_version
 from agente.informe.par import informe_par
 from agente.llm import mixto
@@ -24,6 +24,8 @@ from agente.reglas.archivo_por_cita import ArchivoPorCita
 from agente.reglas.base import Contexto
 from agente.reglas.cabecera_duplicada import CabeceraDuplicada
 from agente.reglas.cabecera_yaml import ReglaCabeceraYaml
+from agente.reglas.clasificar import ClasificarTextoLibre
+from agente.reglas.croissant import ReglaCroissant
 from agente.reglas.cita import ReglaCita
 from agente.reglas.descartar_sin_sosten import DescartarSinSosten
 from agente.reglas.documentos import ReglaDocumentos
@@ -34,6 +36,7 @@ from agente.reglas.fuente import ReglaFuente
 from agente.reglas.fuera_c100 import FueraC100
 from agente.reglas.historial import ReglaHistorial
 from agente.reglas.inventario import cambios_inventario
+from agente.reglas.lerobot import ReglaLeRobot
 from agente.reglas.licencia import LicenciaIgual
 from agente.reglas.modalidad import ReglaModalidad
 from agente.reglas.otro_a_otros import OtroAOtrosMetadatos
@@ -44,6 +47,7 @@ from agente.reglas.sin_sosten import SplitTemporalSinSosten
 from agente.reglas.tamano_real import ReglaTamanoReal
 from agente.reglas.temporal import ReglaTemporal
 from agente.reglas.unir_inventario import UnirInventario
+from agente.taxonomia import cuenta
 
 log = logging.getLogger("agente_c100")
 
@@ -69,15 +73,21 @@ REGLAS = [
     CabeceraDuplicada(),        # (19-nov N01; 21-nov P07/P09) necesita de_cabecera y las configuraciones
     DescartarSinSosten(),       # quita lo marcado por las dos anteriores y lo añade a los descartados
     # --- 5. reglas que miran lo que queda --------------------------------------------------------------------
+    ReglaLeRobot(),             # (4-dic, v0.1) ANTES de documentos: meta/info.json y meta/stats.json campo a campo; los
+                                # documentos ya citados no se registran otra vez
+    ReglaCroissant(),           # (4-dic, fila 5) versión y fechas del croissant -> C000; antes de documentos
     ReglaDocumentos(),          # (19-nov, P20) DESPUÉS de los filtros: un split o temporal descartado ya no tapa el README
     ReglaCita(),                # (18-nov) después de documentos, como antes
     ReglaFuente(),              # (23-nov, P01/P04) DESPUÉS de documentos y cita: su archivo no tapa los otros cambios
                                 # de ese archivo (documentos) ni lo toma la cita; se une con el "fuente" del modelo
-    ReglaReorganizacion(),      # grupo D (C110); quita la reorganización del modelo de "fuera de C100"
-    ReglaFragmentacion(),       # (20-nov) después de la reorganización: se suma a ella; estado C100 de configuraciones
+    ReglaReorganizacion(),      # grupo D (C610 renombrar, C710 repartir; no tabular: no cuenta); quita la
+                                # reorganización del modelo de "fuera de C100"
+    ReglaFragmentacion(),       # (20-nov) después de la reorganización: se suma a ella (C710/C610)
     ReglaHistorial(),           # (18-nov) fecha, commits y contribuidores
-    ReglaTamanoReal(),          # (20-nov) tamaño real
-    Finalizar(),                # al final: orden, descripción por defecto (N03) y nodo de cada cambio
+    ReglaTamanoReal(),          # (20-nov) tamaño real (no cuenta en la v0.1: derivado, P2)
+    ClasificarTextoLibre(),     # (4-dic, v0.1) después de todas las reglas que crean otros_metadatos: 4ª pregunta al
+                                # modelo, C000 o C100 (sin modelo: "C000/C100")
+    Finalizar(),                # al final: orden, descripción por defecto (N03), código v0.1 y regla de derivadas
 ]
 
 
@@ -121,8 +131,13 @@ def analizar(par, fila, backend, modelo, rehacer=False, medidas=None):
     if medidas is not None:
         medidas.update(texto_metadatos_cambia=cambia, usa_modelo=con_modelo, seg_modelo=round(seg_modelo, 3))
 
+    clasificar = None
+    if con_modelo:            # (4-dic) 4ª pregunta, solo si hay modelo (las 3 anteriores no cambian: caché intacta)
+        def clasificar(prompt):
+            return preguntar(mixto.backend_del_modelo(backend), modelo, prompt, carpeta / "4_clasificacion.json", rehacer)
     ctx = Contexto(par=par, fila=fila, hA=hA, hB=hB, hisA=hisA, hisB=hisB, cambios_inv=cambios_inv,
-                   fuera_inv=fuera_inv, respA=respA, respB=respB, cambios_llm=cambios_llm, no_c100=no_c100)
+                   fuera_inv=fuera_inv, respA=respA, respB=respB, cambios_llm=cambios_llm, no_c100=no_c100,
+                   preguntar_clasificacion=clasificar)
     for regla in REGLAS:
         ctx = regla.aplicar(ctx)
     cambios, no_c100 = ctx.cambios, ctx.no_c100
@@ -135,8 +150,8 @@ def analizar(par, fila, backend, modelo, rehacer=False, medidas=None):
         "respuestas_A": respA, "respuestas_B": respB,
         "cambios_c100": cambios, "otros_cambios_no_c100": no_c100,
         "descartados": ctx.descartados,
-        "esquema": (f"{TAXONOMIA['nombres']['metadatos']} ({COD['metadatos']}) y {TAXONOMIA['nombres']['fragmentacion']} "
-                    f"({COD['fragmentacion']}), {TAXONOMIA['esquema']}"),
+        "esquema": TAXONOMIA["esquema"],
+        "cambios_fisicos": ctx.fisicos,
         "fragmentacion": ctx.frag_resumen,
         "datos_version": {"A": datos_version(hA, hisA, respA), "B": datos_version(hB, hisB, respB)},
     }
@@ -145,6 +160,6 @@ def analizar(par, fila, backend, modelo, rehacer=False, medidas=None):
     config.RESULTADOS.mkdir(exist_ok=True)
     (config.RESULTADOS / f"{par}.json").write_text(json.dumps(resultado, ensure_ascii=False, indent=1), encoding="utf-8")
     (config.RESULTADOS / f"{par}.md").write_text(informe_par(resultado), encoding="utf-8")
-    log.info(f"  [{par}] {len(cambios)} cambios ({COD['metadatos']} y {COD['fragmentacion']}), {len(no_c100)} fuera "
+    log.info(f"  [{par}] {sum(1 for c in cambios if cuenta(c))} cambios que cuentan ({len(cambios)} anotados), {len(no_c100)} fuera "
           f"-> resultados/{par}.md")
     return resultado

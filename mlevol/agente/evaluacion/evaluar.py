@@ -10,7 +10,7 @@ from collections import Counter, defaultdict
 from agente import config
 from agente.config import CITA, COD, ELEMENTOS, FRAGMENTOS, OTROS, REORG
 from agente.informe.par import _celda
-from agente.taxonomia import ARBOL, ETIQUETAS, NOMBRE_ETIQUETA, nodo_c000
+from agente.taxonomia import CODIGOS_AGENTE, ETIQUETAS, LEROBOT, NOMBRE_ETIQUETA, cuenta, nombre_codigo
 
 log = logging.getLogger("agente_c100")
 
@@ -26,6 +26,14 @@ def origen_grupo_a(origenes):
     return o.pop() if len(o) == 1 else "ambos"
 
 
+def _codigos(cambios, todos=False):
+    """Códigos v0.1 de unos cambios: los que cuentan; con todos=True, también los que no (entre paréntesis)."""
+    cs = list(cambios)
+    si = sorted({c.get("codigo") for c in cs if cuenta(c)})
+    no = sorted({str(c.get("codigo")) for c in cs if not cuenta(c)}) if todos else []
+    return ", ".join(si + [f"({x})" for x in no]) or "—"
+
+
 RE_IGNORADA = re.compile(r"^(.+?): \d+% de sus filas están en (.+?) -> se ignora")
 
 
@@ -36,7 +44,7 @@ def tablas_vistas_por_fragmentacion(r):
     todas sus filas están en otra tabla (P09: subconjuntos de "overall" que se quitan o se añaden).
     Lee las notas de texto del resumen de fragmentación: si cambia su redacción, hay que cambiar esto."""
     frag = r.get("fragmentacion") or {}
-    vistas = [x for x in frag.get(COD["vertical"], []) if x.startswith("tabla solo en")]
+    vistas = [x for x in frag.get("vertical", []) if x.startswith("tabla solo en")]
     vistas += list(frag.get("nuevas", []))
     vistas += [c["descripcion"] for c in r["cambios_c100"] if c["elemento"] == FRAGMENTOS]
     ignoradas = {lado: {m.group(1): m.group(2) for m in map(RE_IGNORADA.match, frag.get(lado, [])) if m}
@@ -69,27 +77,29 @@ def evaluar():
     if not resultados:
         sys.exit("No hay resultados todavía: corre primero 'analizar'.")
 
-    M, F, H, V, FA = COD["metadatos"], COD["fragmentacion"], COD["horizontal"], COD["vertical"], COD["filas_anadidas"]
-    L = [f"# Evaluación del agente ({M} y {F}) contra la revisión manual", "",
-         f"Taxonomía del 20-nov (PostPaper): \"Dataset metadata ({M})\" es lo que antes llamábamos C100, y "
-         f"\"Storage › Fragmentation ({F})\" tiene Horizontal ({H}) y Vertical ({V}, se descarta y no sale). "
-         "Las dos ramas son de este agente.", "",
-         f"Referencia: las {sum(len(v) for v in ref.values())} filas de la hoja Cambios que revisamos como C100 (ahora {M} o {H}), clasificadas en grupos (ver revision_C100.md).",
+    M, F, H, V, FA = COD["externa"], COD["interna"], COD["horizontal"], COD["vertical"], COD["filas_anadidas"]
+    U = COD["ubicacion"]
+    L = [f"# Evaluación del agente (taxonomía v0.1) contra la revisión manual", "",
+         f"{config.TAXONOMIA['documento']}. El agente da la información relacionada ({nombre_codigo(M)}, "
+         f"{nombre_codigo(F)}) y el almacenamiento ({U}, {COD['formato_tipo']}, {COD['formato_config']}, {H}; {V} se anota y "
+         "no sale). Criterios: criterios_taxonomia_v01.md y docs/decisiones/04dic-taxonomia-v01.md.", "",
+         f"Referencia: las {sum(len(v) for v in ref.values())} filas de la hoja Cambios que revisamos como C100 en el esquema "
+         "del 20-nov, clasificadas en grupos (ver revision_C100.md). Los grupos son los de entonces; la columna "
+         "\"Código v0.1\" dice qué código da ahora el agente.",
          "- **A**: encajan en un elemento de la definición → el agente debería encontrarlas.",
-         "- **B**: otra información que describe el dataset. El agente la detecta como otros_metadatos o, si está en la "
-         "cabecera YAML, con su campo (idioma, tareas, tamaño declarado…). Propuesta del 21-nov: solo sale lo que tiene "
-         "nodo en el árbol (por ejemplo Language o Source); lo demás (tareas, etiquetas, nombre, texto…) queda como "
-         "\"fuera de la taxonomía\" y no sale.",
-         f"- **D**: reorganización de archivos → Fragmentation › Horizontal ({H}) desde el 20-nov; el agente debería reportarla como `reorganizacion` ({H}).",
-         f"- **E**: archivo ajeno al dataset → fuera de {M} desde el 10-nov; el agente debería dejarlo fuera.",
-         f"- **C**: tablas nuevas o eliminadas → propuesta del 21-nov con el diagrama MultiFile: **no salen como {F}**. Con "
-         f"otras columnas no se unen (✗); con las mismas columnas se unen a la tabla y lo nuevo son filas ({FA}, de Joan). "
-         f"Se mide si el agente las reconoce, si se ven en la cabecera YAML y si no salen como {H}.",
-         "- **Reclasificadas el 21-nov:** fila 17 (P03 `pooled`) del grupo C a A › split (Train/Test split); fila 33 (P04) "
-         "de B4 a A › fuente (en el árbol procedencia y fuente son Source); fila 91 (P10, fecha de última actualización) "
-         "de A › temporal a B1 (es Creation date › Version).", ""]
+         f"- **B**: otra información que describe el dataset. En la v0.1 no hay lista cerrada (P4): todo es {M} o {F}. "
+         f"El texto libre lo clasifica el modelo (4ª pregunta); sin modelo queda {COD['sin_decidir']}. Lo derivado "
+         "(tamaños, contadores) no cuenta (P2).",
+         f"- **D**: reorganización de archivos → {U} si solo cambian de nombre o de carpeta, {H} si las filas se reparten de "
+         "otra forma; si solo toca archivos no tabulares (PDF, vídeos), no cuenta (P1).",
+         f"- **E**: archivo ajeno al dataset → no sale (sin cambio).",
+         f"- **C**: tablas nuevas o eliminadas → diagrama MultiFile: **no salen como {H}**. Con otras columnas no se unen "
+         f"(✗); con las mismas columnas se unen a la tabla y lo nuevo son filas ({FA}, de Joan). Se mide si el agente las "
+         f"reconoce, si se ven en la cabecera YAML y si no salen como {H}.",
+         f"- **Regla de derivadas (4-dic):** lo declarado en la tarjeta (split, configs, formato o separador) es {F} solo si "
+         "los archivos no cambian; si refleja un cambio real que ya sale, no cuenta (P2).", ""]
     tot = Counter()
-    filas_tabla, extras_lista, detalle_a, detalle_c = [], [], [], []
+    filas_tabla, extras_lista, detalle_a, detalle_c, detalle_d = [], [], [], [], []
     etiquetas_por_par, por_categoria, detalle_b = [], defaultdict(list), []
     por_nodo = defaultdict(list)
     pendientes_nodo = defaultdict(set)
@@ -101,7 +111,7 @@ def evaluar():
         tipos_agente = Counter(c["tipo"] for c in r["otros_cambios_no_c100"])
         n_otros_agente = sum(1 for c in r["cambios_c100"] if c["elemento"] in [OTROS, CITA] + ETIQUETAS)
         for c in r["cambios_c100"]:
-            nodo = c.get("nodo") or nodo_c000(dict(c))[1]
+            nodo = c.get("codigo") if cuenta(c) else "no cuenta"
             por_nodo[nodo].append(par)
             if str(c.get("interes", "")).startswith("pendiente"):
                 pendientes_nodo[nodo].add(par)
@@ -117,10 +127,11 @@ def evaluar():
             ok = x["elemento"] in elems_agente
             del_agente = "; ".join(_celda(c.get("descripcion"), 90) for c in r["cambios_c100"]
                                    if c["elemento"] == x["elemento"]) or "—"
+            cod_v01 = _codigos(c for c in r["cambios_c100"] if c["elemento"] == x["elemento"])
             origen = origen_grupo_a([c.get("origen") for c in r["cambios_c100"] if c["elemento"] == x["elemento"]])
             tot["a_reglas"] += 1 if origen in ("regla", "ambos") else 0
             detalle_a.append(f"| {par} | {x['fila']} | {x['elemento']} | {_celda(x['descripcion'], 90)} | "
-                             f"{'sí' if ok else '**no**'} | {origen} | {del_agente} |")
+                             f"{'sí' if ok else '**no**'} | {origen} | {cod_v01} | {del_agente} |")
         ref_b = [x for x in refs if x["grupo"] == "B"]
         ref_c = [x for x in refs if x["grupo"] == "C"]
         ref_d = [x for x in refs if x["grupo"] == "D"]
@@ -139,14 +150,19 @@ def evaluar():
         cab_c = elems_agente & {"configuraciones", "split"}
         c_cab = len(ref_c) if (ref_c and any(c["elemento"] in cab_c and es_cab(c) for c in r["cambios_c100"])) else 0
         tot["c_cab"] += c_cab
-        # (21-nov) propuesta: el grupo C no sale como C100 (otras columnas: ✗; mismas columnas: filas nuevas)
-        c_firme = any(c["elemento"] == REORG and c.get("interes_c100", "sí") == "sí" for c in r["cambios_c100"])
+        # (21-nov) propuesta: el grupo C no sale como fragmentación (otras columnas: ✗; mismas columnas: filas nuevas)
+        c_firme = any(c["elemento"] == REORG and c.get("codigo") == H and cuenta(c) for c in r["cambios_c100"])
         tot["c_no_sale"] += len(ref_c) if (ref_c and not c_firme) else 0
+        de_b = [c for c in r["cambios_c100"] if c["elemento"] in [OTROS, CITA] + ETIQUETAS + LEROBOT]
         for x in ref_b:
-            hallado = "; ".join(sorted({c["elemento"] for c in r["cambios_c100"] if c["elemento"] in [OTROS, CITA] + ETIQUETAS}))
+            hallado = "; ".join(sorted({c["elemento"] for c in de_b}))
             detalle_b.append(f"| {x.get('subtipo', '') or '—'} | {x['fila']} | {par} | {_celda(x['descripcion'], 70)} | "
-                             f"{hallado or '**nada**'} |")
+                             f"{hallado or '**nada**'} | {_codigos(de_b)} |")
         d_ok = len(ref_d) if (ref_d and REORG in elems_agente) else 0
+        for x in ref_d:
+            detalle_d.append(f"| {par} | {x['fila']} | {_celda(x['descripcion'], 80)} | "
+                             f"{'sí' if REORG in elems_agente else '**no**'} | "
+                             f"{_codigos((c for c in r['cambios_c100'] if c['elemento'] == REORG), todos=True)} |")
         e_ok = sum(1 for x in ref_e if tipos_agente.get(x["elemento"]))
         if REORG in elems_agente and not ref_d:
             for c in r["cambios_c100"]:
@@ -184,8 +200,8 @@ def evaluar():
           f"(el agente cuenta un registro por archivo; la revisión manual, uno por tema)",
           f"- **Grupo B por par:** {tot['b_pares_ok']} de {tot['b_pares_ref']} pares con cambios B en la revisión manual "
           f"también los tienen en el agente; en {tot['b_pares_extra']} pares sin cambios B manuales el agente sí reporta alguno",
-          f"- **Grupo D reportado como {H} (reorganizacion):** {tot['d_ok']} de {tot['d_ref']}",
-          f"- **Grupo E dejado fuera de {M}:** {tot['e_ok']} de {tot['e_ref']}",
+          f"- **Grupo D reconocido (reorganizacion; código v0.1 en el detalle del grupo D):** {tot['d_ok']} de {tot['d_ref']}",
+          f"- **Grupo E dejado fuera:** {tot['e_ok']} de {tot['e_ref']}",
           f"- **Grupo C reconocido (tablas nuevas o eliminadas):** {tot['c_ok']} de {tot['c_ref']} "
           f"(las ve la regla de fragmentación: {tot['c_frag']} de {tot['c_ref']}; ver el detalle del grupo C)",
           f"- **Grupo C que no sale como {H} (propuesta del 21-nov):** {tot['c_no_sale']} de {tot['c_ref']}",
@@ -195,26 +211,32 @@ def evaluar():
           f"- **Elementos de la definición o reorganizaciones que el agente reporta y no están en la revisión manual:** {tot['extras']} (revisar a mano: "
           f"pueden ser hallazgos nuevos o errores del agente)", "",
           "## Por par", "",
-          f"| Par | Grupo A | Grupo D ({H}) | B (manual) | otros metadatos (agente) | Grupo C reconocido | Grupo E fuera | Extras | Modelo |",
+          f"| Par | Grupo A | Grupo D (reorganización) | B (manual) | otros metadatos (agente) | Grupo C reconocido | Grupo E fuera | Extras | Modelo |",
           "|---|---|---|---|---|---|---|---|---|", *filas_tabla, ""]
-    L += ["## Cambios por nodo de la taxonomía (20-nov)", "",
-          "Cuántos cambios de cada nodo reporta el agente y en qué pares.", "",
-          "| Nodo | Cambios | Pares |", "|---|---|---|"]
-    for nodo, _ in ARBOL:
-        ps = por_nodo.get(nodo, [])
-        pend = sorted(pendientes_nodo.get(nodo, set()))
+    L += ["## Cambios por código de la taxonomía v0.1", "",
+          "Cuántos cambios de cada código reporta el agente y en qué pares (\"no cuenta\": derivados, no tabulares, "
+          "filas de Joan y lo que el agente anota sin código).", "",
+          "| Código | Cambios | Pares |", "|---|---|---|"]
+    for cod in CODIGOS_AGENTE + ["no cuenta"]:
+        ps = por_nodo.get(cod, [])
+        pend = sorted(pendientes_nodo.get(cod, set()))
         nota = f" (pendientes de confirmar: {', '.join(pend)})" if pend else ""
-        L.append(f"| {nodo} | {len(ps)} | {', '.join(sorted(set(ps))) or '—'}{nota} |")
-    for nodo in sorted(n for n in por_nodo if n not in {x for x, _ in ARBOL}):
-        ps = por_nodo[nodo]
-        L.append(f"| {nodo} | {len(ps)} | {', '.join(sorted(set(ps)))} |")
+        L.append(f"| {nombre_codigo(cod)} | {len(ps)} | {', '.join(sorted(set(ps))) or '—'}{nota} |")
+    for cod in sorted(n for n in por_nodo if n not in CODIGOS_AGENTE + ["no cuenta"]):
+        ps = por_nodo[cod]
+        L.append(f"| {cod} | {len(ps)} | {', '.join(sorted(set(ps)))} |")
     L.append("")
     if detalle_a:
         L += ["## Detalle del grupo A", "",
               "Coincidencia por elemento: revisar que lo que reporta el agente sea el mismo cambio.", "",
               "Origen: **regla** (reglas o inventario, sin modelo), **modelo** (solo el modelo) o **ambos**.", "",
-              "| Par | Fila Excel | Elemento | Cambio (manual) | ¿Lo encontró? | Origen | Lo que reporta el agente |",
-              "|---|---|---|---|---|---|---|", *detalle_a, ""]
+              "| Par | Fila Excel | Elemento | Cambio (manual) | ¿Lo encontró? | Origen | Código v0.1 | Lo que reporta el agente |",
+              "|---|---|---|---|---|---|---|---|", *detalle_a, ""]
+    if detalle_d:
+        L += ["## Detalle del grupo D", "",
+              "Reorganización de archivos: código v0.1 de lo que reporta el agente (entre paréntesis, lo que no cuenta).", "",
+              "| Par | Fila Excel | Cambio (manual) | ¿Reconocido? | Código v0.1 |", "|---|---|---|---|---|",
+              *detalle_d, ""]
     if detalle_c:
         L += ["## Detalle del grupo C", "",
               "Tablas nuevas o eliminadas: una fila cuenta como reconocida si la regla de fragmentación las ve "
@@ -228,11 +250,11 @@ def evaluar():
               "Nombre en las notas de Alberto: " + "; ".join(f"{k} = {v}" for k, v in NOMBRE_ETIQUETA.items()) + ".", "",
               "| Par | Categoría | Cambio |", "|---|---|---|", *etiquetas_por_par, ""]
     if detalle_b:
-        L += [f"## Grupo B ({M} desde el 14-nov) por subtipo", "",
+        L += [f"## Grupo B por subtipo (v0.1: {M} o {F})", "",
               "Qué reporta el agente en el par de cada fila. Es por par, no por fila: sirve para ver qué subtipos "
               "se le escapan.", "",
-              "| Subtipo | Fila Excel | Par | Cambio (manual) | Lo que reporta el agente en ese par |",
-              "|---|---|---|---|---|", *sorted(detalle_b), ""]
+              "| Subtipo | Fila Excel | Par | Cambio (manual) | Lo que reporta el agente en ese par | Códigos v0.1 en ese par |",
+              "|---|---|---|---|---|---|", *sorted(detalle_b), ""]
     if extras_lista:
         L += ["## Elementos extra a revisar", "", "| Par | Elemento | Lo que reporta el agente | Evidencia | Origen |",
               "|---|---|---|---|---|", *extras_lista, ""]

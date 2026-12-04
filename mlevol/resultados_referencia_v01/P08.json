@@ -1,0 +1,320 @@
+{
+ "par": "P08",
+ "repo": "CLERC-DATA/epee",
+ "version_A": "7b3378e255f5019b9991df07d5c3e99af97fa7f3",
+ "version_B": "ad7deeb9851408fe4de5d0db01ae6ad0adef1131",
+ "sha_A": "7b3378e255f5019b9991df07d5c3e99af97fa7f3",
+ "sha_B": "ad7deeb9851408fe4de5d0db01ae6ad0adef1131",
+ "backend": "ollama",
+ "modelo": "qwen2.5:7b",
+ "respuestas_A": {
+  "fuente": {
+   "valor": null,
+   "evidencia": null,
+   "archivo": null
+  },
+  "licencia": {
+   "valor": "CC BY-NC-SA 4.0",
+   "evidencia": "CC BY-NC-SA 4.0 — [creativecommons.org/licenses/by-nc-sa/4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)",
+   "archivo": "README.md"
+  },
+  "formato": {
+   "valor": ".npy: 900, .json: 900",
+   "evidencia": "- annotations/clerc_v01_001.json (243 bytes)\n- keypoints/600 .npy arrays\n- metadata.csv master index (1 row per clip)",
+   "archivo": "README.md"
+  },
+  "separador": {
+   "valor": ",",
+   "evidencia": "Separador detectado en metadata.csv: coma (,)",
+   "archivo": "metadata.csv"
+  },
+  "split": {
+   "valor": null,
+   "evidencia": null,
+   "archivo": null
+  },
+  "temporal": {
+   "valor": "June 2026",
+   "evidencia": "**v0.2 — June 2026**\n- Added 4th signer (DELTA) and expanded to 600 clips\n- Restructured to 150 fully-parallel phrases × 4 signers (phrase-aligned clip blocks)\n- Same 128 multimodal keypoints/frame and gloss schema as v0.1",
+   "archivo": "BENCHMARK.md"
+  }
+ },
+ "respuestas_B": {
+  "fuente": {
+   "valor": null,
+   "evidencia": null,
+   "archivo": null
+  },
+  "licencia": {
+   "valor": "cc-by-nc-sa-4.0",
+   "evidencia": "- license: cc-by-nc-sa-4.0",
+   "archivo": "README.md"
+  },
+  "formato": {
+   "valor": ".csv, .json, .npy",
+   "evidencia": "- annotations/clerc_v03_0001.json (282 bytes)\n- Formatos: .csv: 1, .json: 1199, .npy: 1199",
+   "archivo": "metadatos.csv"
+  },
+  "separador": {
+   "valor": ",",
+   "evidencia": "Separador detectado en metadata.csv: coma (,)",
+   "archivo": "metadata.csv"
+  },
+  "split": {
+   "valor": null,
+   "evidencia": null,
+   "archivo": null
+  },
+  "temporal": {
+   "valor": null,
+   "evidencia": null,
+   "archivo": null
+  }
+ },
+ "cambios_c100": [
+  {
+   "elemento": "tamano_declarado",
+   "descripcion": "Cambia el tamaño declarado: size_categories n<1K → 1K<n<10K",
+   "valor_A": null,
+   "valor_B": null,
+   "evidencia": "cabecera YAML del README: size_categories",
+   "archivo": "README.md",
+   "origen": "regla",
+   "codigo": "—",
+   "nodo": "no cuenta › tamano_declarado",
+   "interes": "no (derivada, P2: refleja otro cambio)"
+  },
+  {
+   "elemento": "etiquetas_libres",
+   "descripcion": "Cambian las etiquetas libres (tags); aparece benchmark, deaf",
+   "valor_A": "tags: accessibility, american-sign-language, asl, keypoints, mediapipe, multimodal, pose-estimation, sign-language",
+   "valor_B": "tags: accessibility, american-sign-language, asl, benchmark, deaf, keypoints, mediapipe, multimodal … (+2)",
+   "evidencia": "cabecera YAML del README: tags",
+   "archivo": "README.md",
+   "origen": "regla",
+   "codigo": "C000",
+   "nodo": "Related Information › External (C000) › etiquetas_libres",
+   "interes": "sí"
+  },
+  {
+   "elemento": "nombre",
+   "descripcion": "Cambia el nombre del dataset (pretty_name): CLERC Épée v0.2 — Sign Language Data Layer → CLERC Épée v0.3 - Sign Language Data Layer",
+   "valor_A": "CLERC Épée v0.2 — Sign Language Data Layer",
+   "valor_B": "CLERC Épée v0.3 - Sign Language Data Layer",
+   "evidencia": "cabecera YAML del README: pretty_name",
+   "archivo": "README.md",
+   "origen": "regla",
+   "codigo": "C000",
+   "nodo": "Related Information › External (C000) › nombre",
+   "interes": "sí"
+  },
+  {
+   "elemento": "cita",
+   "descripcion": "Cambia la cita (sección Citation, BibTeX o CITATION) en README.md",
+   "valor_A": null,
+   "valor_B": null,
+   "evidencia": "@dataset{clerc_epee_v02_2026,",
+   "archivo": "README.md",
+   "origen": "regla",
+   "codigo": "C000",
+   "nodo": "Related Information › External (C000) › cita",
+   "interes": "sí"
+  },
+  {
+   "elemento": "fecha_version",
+   "descripcion": "Fecha de creación de la versión: 2026-06-27 → 2026-10-23",
+   "valor_A": "2026-06-27",
+   "valor_B": "2026-10-23",
+   "evidencia": "fecha del commit de cada versión",
+   "archivo": "(historial)",
+   "origen": "regla",
+   "codigo": "C000",
+   "nodo": "Related Information › External (C000) › fecha_version",
+   "interes": "sí"
+  },
+  {
+   "elemento": "commits",
+   "descripcion": "Commits hasta cada versión: 21 → 1 (-20 entre A y B); 117 días entre las dos versiones",
+   "valor_A": "21 (versión del 2026-06-27)",
+   "valor_B": "1 (versión del 2026-10-23)",
+   "evidencia": "historial de commits de Hugging Face",
+   "archivo": "(historial)",
+   "origen": "regla",
+   "codigo": "C000",
+   "nodo": "Related Information › External (C000) › commits",
+   "interes": "sí"
+  },
+  {
+   "elemento": "tamano_real",
+   "descripcion": "Tamaño real de los archivos de datos: 163.5 MB → 196.5 MB (+20%)",
+   "valor_A": "163.5 MB",
+   "valor_B": "196.5 MB",
+   "evidencia": "tamaño de los archivos de datos en la lista del repositorio",
+   "archivo": "(inventario)",
+   "origen": "regla",
+   "codigo": "—",
+   "nodo": "no cuenta › tamano_real",
+   "interes": "no (derivada, P2: refleja otro cambio)"
+  },
+  {
+   "elemento": "otros_metadatos",
+   "descripcion": "README.md: modificado (+168 / −74 líneas)",
+   "valor_A": null,
+   "valor_B": null,
+   "evidencia": "+# CLERC Épée v0.3",
+   "archivo": "README.md",
+   "origen": "regla",
+   "clasificacion": "C100",
+   "clasificacion_motivo": "Explica el contenido del dataset y su estructura",
+   "codigo": "C100",
+   "nodo": "Related Information › Internal (C100) › otros_metadatos (texto libre, modelo)",
+   "interes": "sí"
+  },
+  {
+   "elemento": "otros_metadatos",
+   "descripcion": "BENCHMARK.md: modificado (+57 / −34 líneas)",
+   "valor_A": null,
+   "valor_B": null,
+   "evidencia": "+# Épée v0.3 · Signer-Robustness Benchmark",
+   "archivo": "BENCHMARK.md",
+   "origen": "regla",
+   "clasificacion": "C100",
+   "clasificacion_motivo": "Explica el contenido del dataset y sus métricas de prueba",
+   "codigo": "C100",
+   "nodo": "Related Information › Internal (C100) › otros_metadatos (texto libre, modelo)",
+   "interes": "sí"
+  }
+ ],
+ "otros_cambios_no_c100": [
+  {
+   "tipo": "tablas_nuevas_o_eliminadas",
+   "descripcion": "Se añadieron 598 archivos de datos nuevos y se eliminaron 40 archivos existentes.",
+   "origen": "modelo"
+  }
+ ],
+ "descartados": [
+  {
+   "elemento": "fuente",
+   "descripcion": null,
+   "valor_A": null,
+   "valor_B": null,
+   "evidencia": null,
+   "archivo": "README.md",
+   "origen": "modelo",
+   "motivo": "la evidencia no aparece en lo que cambió entre A y B"
+  },
+  {
+   "elemento": "licencia",
+   "descripcion": null,
+   "valor_A": null,
+   "valor_B": null,
+   "evidencia": null,
+   "archivo": "README.md",
+   "origen": "modelo",
+   "motivo": "la evidencia no aparece en lo que cambió entre A y B"
+  },
+  {
+   "elemento": "formato",
+   "descripcion": null,
+   "valor_A": null,
+   "valor_B": null,
+   "evidencia": null,
+   "archivo": "README.md",
+   "origen": "modelo",
+   "motivo": "la evidencia no aparece en lo que cambió entre A y B"
+  },
+  {
+   "elemento": "separador",
+   "descripcion": null,
+   "valor_A": null,
+   "valor_B": null,
+   "evidencia": null,
+   "archivo": "README.md",
+   "origen": "modelo",
+   "motivo": "la evidencia no aparece en lo que cambió entre A y B"
+  },
+  {
+   "elemento": "split",
+   "descripcion": null,
+   "valor_A": null,
+   "valor_B": null,
+   "evidencia": null,
+   "archivo": "README.md",
+   "origen": "modelo",
+   "motivo": "la evidencia no aparece en lo que cambió entre A y B"
+  },
+  {
+   "elemento": "temporal",
+   "descripcion": null,
+   "valor_A": null,
+   "valor_B": null,
+   "evidencia": null,
+   "archivo": "README.md",
+   "origen": "modelo",
+   "motivo": "la evidencia no aparece en lo que cambió entre A y B"
+  },
+  {
+   "elemento": "otros_metadatos",
+   "descripcion": "Se actualizó la información sobre el número total de clips, signers, phrases, frames, signed duration, gloss tokens, unique glosses, mean segments per clip. Se agregaron detalles sobre el segundo registro (FOXTROT) y las frases paralelas en el README.md. Se modificó la descripción del benchmark para incluir comparaciones directas entre v0.2 y v0.3.",
+   "valor_A": null,
+   "valor_B": null,
+   "evidencia": null,
+   "archivo": null,
+   "origen": "modelo",
+   "motivo": "la evidencia no aparece en lo que cambió entre A y B"
+  }
+ ],
+ "esquema": "taxonomía v0.1 (diciembre 2026)",
+ "cambios_fisicos": [
+  "tablas nuevas o eliminadas"
+ ],
+ "fragmentacion": {
+  "A": [
+   "900 archivos (.json) — columnas: clip_id, fps, n_frames, segments, sign_language, signer_id … (+1) — p. ej. annotations/clerc_v01_001.json",
+   "1 archivo (.csv) — columnas: clip_id, fps, gloss_sequence, n_frames, sign_language, signer_id … (+1) — p. ej. metadata.csv"
+  ],
+  "B": [
+   "1199 archivos (.json) — columnas: clip_id, fps, n_frames, parallel, phrase_id, segments … (+3) — p. ej. annotations/clerc_v03_0001.json",
+   "1 archivo (.csv) — columnas: clip_id, fps, gloss_sequence, n_frames, oval_detection, parallel … (+4) — p. ej. metadata.csv"
+  ],
+  "vertical": [
+   "versión A: 2 tablas con columnas distintas (fragmentación vertical o tablas distintas: no se unen y no sale)",
+   "tabla solo en A (900 archivos, p. ej. annotations/clerc_v01_001.json): otras columnas, no sale",
+   "versión B: 2 tablas con columnas distintas (fragmentación vertical o tablas distintas: no se unen y no sale)",
+   "tabla solo en B (1199 archivos, p. ej. annotations/clerc_v03_0001.json): otras columnas, no sale"
+  ],
+  "nuevas": []
+ },
+ "datos_version": {
+  "A": {
+   "License (C000)": "cc-by-nc-sa-4.0",
+   "Language (C100)": "ase (American Sign Language), eng (English)",
+   "Modality (C100)": "tabular o texto",
+   "Format type (C621)": ".csv (1), .json (900), .npy (900)",
+   "Field delimiter (C622)": "coma (,)",
+   "Separador decimal (C323, lo da Joan)": "punto (.)",
+   "Commits hasta la versión (C000)": "21",
+   "Contributors hasta la versión (C000)": "1",
+   "Fecha de la versión (commit, C000)": "2026-06-27",
+   "Fecha de creación del repositorio (C000)": "2026-05-13",
+   "Tamaño real de los datos (no cuenta: derivado, P2)": "163.5 MB",
+   "Tamaño declarado (no cuenta: derivado, P2)": "n<1K",
+   "Downloads / Likes (C000; valor actual, no de la versión)": "2499 / 6 (consultado 2026-11-19)"
+  },
+  "B": {
+   "License (C000)": "cc-by-nc-sa-4.0",
+   "Language (C100)": "ase (American Sign Language), eng (English)",
+   "Modality (C100)": "tabular o texto",
+   "Format type (C621)": ".csv (1), .json (1199), .npy (1199)",
+   "Field delimiter (C622)": "coma (,)",
+   "Separador decimal (C323, lo da Joan)": "punto (.)",
+   "Commits hasta la versión (C000)": "1",
+   "Contributors hasta la versión (C000)": "1",
+   "Fecha de la versión (commit, C000)": "2026-10-23",
+   "Fecha de creación del repositorio (C000)": "2026-05-13",
+   "Tamaño real de los datos (no cuenta: derivado, P2)": "196.5 MB",
+   "Tamaño declarado (no cuenta: derivado, P2)": "1K<n<10K",
+   "Downloads / Likes (C000; valor actual, no de la versión)": "2499 / 6 (consultado 2026-11-19)"
+  }
+ }
+}

@@ -1,0 +1,263 @@
+{
+ "par": "P17",
+ "repo": "agents-last-exam/agents-last-exam",
+ "version_A": "fb4063de19ab2a2cc19be1f466c5aba0bd69a8e1",
+ "version_B": "d35928193ff62fee808d0af5fc45af03e43b9216",
+ "sha_A": "fb4063de19ab2a2cc19be1f466c5aba0bd69a8e1",
+ "sha_B": "d35928193ff62fee808d0af5fc45af03e43b9216",
+ "backend": "ollama",
+ "modelo": "qwen2.5:7b",
+ "respuestas_A": {
+  "fuente": {
+   "valor": "https://github.com/rdi-berkeley/agents-last-exam",
+   "evidencia": "- **Source repository:** https://github.com/rdi-berkeley/agents-last-exam\n",
+   "archivo": "README.md"
+  },
+  "licencia": {
+   "valor": "cc-by-4.0",
+   "evidencia": "\"license\": \"cc-by-4.0\"",
+   "archivo": "README.md"
+  },
+  "formato": {
+   "valor": ".parquet",
+   "evidencia": "- task_cards.parquet (221516 bytes)",
+   "archivo": "Archivos de datos (1)"
+  },
+  "separador": null,
+  "split": {
+   "valor": "v1_1",
+   "evidencia": "\"data_files\": [{\"split\": \"v1_1\", \"path\": \"task_cards.parquet\"}]",
+   "archivo": "Datos medidos automáticamente"
+  },
+  "temporal": null
+ },
+ "respuestas_B": {
+  "fuente": {
+   "valor": null,
+   "evidencia": null,
+   "archivo": null
+  },
+  "licencia": {
+   "valor": "cc-by-4.0",
+   "evidencia": "license: cc-by-4.0",
+   "archivo": "README.md"
+  },
+  "formato": {
+   "valor": ".parquet",
+   "evidencia": "- task_cards.parquet (214615 bytes)",
+   "archivo": "Archivos de datos (1)"
+  },
+  "separador": {
+   "valor": null,
+   "evidencia": null,
+   "archivo": null
+  },
+  "split": {
+   "valor": "v1_1",
+   "evidencia": "split: v1_1",
+   "archivo": "eval.yaml, release-v1.1.json"
+  },
+  "temporal": {
+   "valor": null,
+   "evidencia": null,
+   "archivo": null
+  }
+ },
+ "cambios_c100": [
+  {
+   "elemento": "fecha_version",
+   "descripcion": "Fecha de creación de la versión: 2026-10-08 → 2026-10-14",
+   "valor_A": "2026-10-08",
+   "valor_B": "2026-10-14",
+   "evidencia": "fecha del commit de cada versión",
+   "archivo": "(historial)",
+   "origen": "regla",
+   "codigo": "C000",
+   "nodo": "Related Information › External (C000) › fecha_version",
+   "interes": "sí"
+  },
+  {
+   "elemento": "commits",
+   "descripcion": "Commits hasta cada versión: 21 → 22 (+1 entre A y B); 6 días entre las dos versiones",
+   "valor_A": "21 (versión del 2026-10-08)",
+   "valor_B": "22 (versión del 2026-10-14)",
+   "evidencia": "historial de commits de Hugging Face",
+   "archivo": "(historial)",
+   "origen": "regla",
+   "codigo": "C000",
+   "nodo": "Related Information › External (C000) › commits",
+   "interes": "sí"
+  },
+  {
+   "elemento": "tamano_real",
+   "descripcion": "Tamaño real de los archivos de datos: 0.2 MB → 0.2 MB (-3%)",
+   "valor_A": "0.2 MB",
+   "valor_B": "0.2 MB",
+   "evidencia": "tamaño de los archivos de datos en la lista del repositorio",
+   "archivo": "(inventario)",
+   "origen": "regla",
+   "codigo": "—",
+   "nodo": "no cuenta › tamano_real",
+   "interes": "no (derivada, P2: refleja otro cambio)"
+  },
+  {
+   "elemento": "otros_metadatos",
+   "descripcion": "README.md: modificado (+5 / −46 líneas)",
+   "valor_A": null,
+   "valor_B": null,
+   "evidencia": "+# Agents Last Exam v1.1 — Task Card Metadata",
+   "archivo": "README.md",
+   "origen": "regla",
+   "clasificacion": "C000",
+   "clasificacion_motivo": "Información sobre el origen del dataset.",
+   "codigo": "C000",
+   "nodo": "Related Information › External (C000) › otros_metadatos (texto libre, modelo)",
+   "interes": "sí"
+  },
+  {
+   "elemento": "otros_metadatos",
+   "descripcion": "release-v1.1.json: modificado (+3 / −59 líneas)",
+   "valor_A": null,
+   "valor_B": null,
+   "evidencia": "+  \"data_manifest_sha256\": \"05c8975a5c68309d724a3bdbefa7ef1675bada4f4bde809fbacf113d25bb24bf\",",
+   "archivo": "release-v1.1.json",
+   "origen": "regla",
+   "clasificacion": "C000",
+   "clasificacion_motivo": "Cambios en la licencia y contenido del dataset.",
+   "codigo": "C000",
+   "nodo": "Related Information › External (C000) › otros_metadatos (texto libre, modelo)",
+   "interes": "sí"
+  },
+  {
+   "elemento": "otros_metadatos",
+   "descripcion": "task_release_statuses.json: modificado (+154 / −47 líneas)",
+   "valor_A": null,
+   "valor_B": null,
+   "evidencia": "+  \"selected_tasks\": 150,",
+   "archivo": "task_release_statuses.json",
+   "origen": "regla",
+   "clasificacion": "C000",
+   "clasificacion_motivo": "",
+   "codigo": "C000",
+   "nodo": "Related Information › External (C000) › otros_metadatos (texto libre, modelo)",
+   "interes": "sí"
+  }
+ ],
+ "otros_cambios_no_c100": [],
+ "descartados": [
+  {
+   "elemento": "fuente",
+   "descripcion": null,
+   "valor_A": null,
+   "valor_B": "[Source code](https://github.com/rdi-berkeley/agents-last-exam) · [Benchmark website](https://agents-last-exam.org)",
+   "evidencia": "La URL de origen se actualizó en el README.md.",
+   "archivo": "README.md",
+   "origen": "modelo",
+   "motivo": "la evidencia no aparece en lo que cambió entre A y B"
+  },
+  {
+   "elemento": "licencia",
+   "descripcion": null,
+   "valor_A": null,
+   "valor_B": null,
+   "evidencia": "No hay cambios en la licencia mencionados en los archivos modificados.",
+   "archivo": "release-v1.1.json, task_release_statuses.json, README.md",
+   "origen": "modelo",
+   "motivo": "la evidencia no aparece en lo que cambió entre A y B"
+  },
+  {
+   "elemento": "formato",
+   "descripcion": null,
+   "valor_A": null,
+   "valor_B": null,
+   "evidencia": "No hay cambios en el formato de archivo mencionados en los archivos modificados.",
+   "archivo": "release-v1.1.json, task_release_statuses.json, README.md",
+   "origen": "modelo",
+   "motivo": "la evidencia no aparece en lo que cambió entre A y B"
+  },
+  {
+   "elemento": "separador",
+   "descripcion": null,
+   "valor_A": null,
+   "valor_B": null,
+   "evidencia": "No hay cambios en el separador mencionados en los archivos modificados.",
+   "archivo": "release-v1.1.json, task_release_statuses.json, README.md",
+   "origen": "modelo",
+   "motivo": "la evidencia no aparece en lo que cambió entre A y B"
+  },
+  {
+   "elemento": "split",
+   "descripcion": null,
+   "valor_A": null,
+   "valor_B": null,
+   "evidencia": "No hay cambios en las particiones mencionadas en los archivos modificados.",
+   "archivo": "release-v1.1.json, task_release_statuses.json, README.md",
+   "origen": "modelo",
+   "motivo": "la evidencia no aparece en lo que cambió entre A y B"
+  },
+  {
+   "elemento": "temporal",
+   "descripcion": null,
+   "valor_A": null,
+   "valor_B": null,
+   "evidencia": "No hay cambios en la temporalidad mencionados en los archivos modificados.",
+   "archivo": "release-v1.1.json, task_release_statuses.json, README.md",
+   "origen": "modelo",
+   "motivo": "la evidencia no aparece en lo que cambió entre A y B"
+  },
+  {
+   "elemento": "otros_metadatos",
+   "descripcion": "Se actualizó el número de tareas seleccionadas a 150 y se eliminaron detalles sobre exclusiones e inclusiones específicas.",
+   "valor_A": null,
+   "valor_B": null,
+   "evidencia": null,
+   "archivo": null,
+   "origen": "modelo",
+   "motivo": "la evidencia no aparece en lo que cambió entre A y B"
+  }
+ ],
+ "esquema": "taxonomía v0.1 (diciembre 2026)",
+ "cambios_fisicos": [],
+ "fragmentacion": {
+  "A": [
+   "1 archivo (.parquet) — columnas: agent_must_do, category, input_files, software, source_repo_path, subdomain … (+6) — p. ej. task_cards.parquet"
+  ],
+  "B": [
+   "1 archivo (.parquet) — columnas: agent_must_do, category, input_files, software, source_repo_path, subdomain … (+6) — p. ej. task_cards.parquet"
+  ],
+  "vertical": [],
+  "nuevas": []
+ },
+ "datos_version": {
+  "A": {
+   "License (C000)": "cc-by-4.0",
+   "Language (C100)": "eng (English)",
+   "Modality (C100)": "tabular o texto",
+   "Format type (C621)": ".parquet (1)",
+   "Field delimiter (C622)": "—",
+   "Separador decimal (C323, lo da Joan)": "—",
+   "Commits hasta la versión (C000)": "21",
+   "Contributors hasta la versión (C000)": "4",
+   "Fecha de la versión (commit, C000)": "2026-10-08",
+   "Fecha de creación del repositorio (C000)": "2026-05-07",
+   "Tamaño real de los datos (no cuenta: derivado, P2)": "0.2 MB",
+   "Tamaño declarado (no cuenta: derivado, P2)": "—",
+   "Downloads / Likes (C000; valor actual, no de la versión)": "17238 / 237 (consultado 2026-11-19)"
+  },
+  "B": {
+   "License (C000)": "cc-by-4.0",
+   "Language (C100)": "eng (English)",
+   "Modality (C100)": "tabular o texto",
+   "Format type (C621)": ".parquet (1)",
+   "Field delimiter (C622)": "—",
+   "Separador decimal (C323, lo da Joan)": "—",
+   "Commits hasta la versión (C000)": "22",
+   "Contributors hasta la versión (C000)": "4",
+   "Fecha de la versión (commit, C000)": "2026-10-14",
+   "Fecha de creación del repositorio (C000)": "2026-05-07",
+   "Tamaño real de los datos (no cuenta: derivado, P2)": "0.2 MB",
+   "Tamaño declarado (no cuenta: derivado, P2)": "—",
+   "Downloads / Likes (C000; valor actual, no de la versión)": "17238 / 237 (consultado 2026-11-19)"
+  }
+ }
+}

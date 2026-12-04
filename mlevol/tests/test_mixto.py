@@ -250,10 +250,14 @@ class TestMixtoEnMlevol(unittest.TestCase):
                 r3 = json.loads((s3 / "agente" / "resultados" / f"{par}.json").read_text(encoding="utf-8"))
                 r0 = json.loads((s0 / "agente" / "resultados" / f"{par}.json").read_text(encoding="utf-8"))
                 self.assertEqual(sin_backend(r3), sin_backend(r0), par)
-                self.assertEqual(f["codigos_agente"], I.ESPERADO_PRUEBA_SEP[par]["codigos_agente"])
+                # (4-dic) igual que con ninguno (en J0002 B tiene los metadatos de A: no hay texto libre que clasificar)
+                self.assertEqual(f["codigos_agente"], filas0[par]["codigos_agente"])
         self.assertEqual(filas["J0002"]["texto_metadatos_cambia"], "no")
+        self.assertEqual(filas["J0002"]["codigos_agente"], "C000")
         self.assertTrue(con_modelo)                                                    # las dos ramas
-        self.assertEqual(len(ll3), 3 * len(con_modelo))
+        # 3 preguntas por par con modelo + la 4ª (clasificar el texto libre, v0.1) en los que tienen otros_metadatos
+        cuartas = [p for p in con_modelo if (s3 / "agente" / "resultados" / f"{p}_llm" / "4_clasificacion.json").exists()]
+        self.assertEqual(len(ll3), 3 * len(con_modelo) + len(cuartas))
         self.assertEqual(set(ll3), {"ollama"} if con_modelo else set())
         tiempos = {t["par"]: t for t in I.leer_csv(s3 / "agente" / "tiempos_agente_sin_conexion.csv")}
         self.assertEqual(sorted(tiempos), sorted(filas))

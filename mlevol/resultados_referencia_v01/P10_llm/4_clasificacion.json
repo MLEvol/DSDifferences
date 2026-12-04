@@ -1,0 +1,28 @@
+{
+ "backend": "ollama",
+ "modelo": "qwen2.5:7b",
+ "ollama_version": "0.40.19",
+ "modelo_digest": "845dbda0ea48ed749caafd9e6037047aa19acfcfd82e704d7ca97d631a0b697e",
+ "seed": 42,
+ "segundos": 6.3,
+ "uso": {
+  "prompt_tokens": 848,
+  "completion_tokens": 86
+ },
+ "prompt": "Clasifico cambios entre dos versiones (A -> B) de un dataset de Hugging Face con la taxonomía \"Dataset Version Differences Taxonomy\" (v0.1). Todos son diferencias de información relacionada (Related Information): información que describe el dataset pero que no está en los datos. Para cada cambio elige UNO de estos dos códigos. Definiciones del documento:\n- C000 (External): \"Differences in generic information of the dataset, which cannot be properly used to process or interpret its content. It typically refers to its origin or usage by other parties.\" Examples: \"Authorship, data collection methodology, provenance, citation, downloads, licensing.\"\n- C100 (Internal): \"Differences in information that, despite being found outside the dataset itself (i.e., not under C200 and C300), explains the content of the dataset and/or is relevant to process and interpret its data.\" Examples: \"Temporal characteristics such as data collection periods or sampling frequency, the order or meaning of categorical values.\"\n\nPrueba para decidir: ¿la información que cambia sirve para procesar o interpretar los datos? Si sí, es C100. Si es de origen o de uso por terceros, es C000.\n\nReglas:\n- Decide por lo que dice el cambio (descripción, valores, evidencia y líneas cambiadas), no por el nombre del archivo.\n- Si un cambio mezcla las dos cosas, elige el código de la información principal y dilo en \"motivo\".\n- \"codigo\" es exactamente \"C000\" o \"C100\". \"motivo\" es una frase corta.\n- Devuelve un registro por cada id, con el mismo id.\n\nDevuelve exactamente un JSON con esta forma:\n{\n \"clasificacion\": [\n  {\n   \"id\": 1,\n   \"codigo\": \"C000\",\n   \"motivo\": \"...\"\n  }\n ]\n}\n\n=== CAMBIOS ===\n[\n {\n  \"id\": 1,\n  \"archivo\": \"dataset_infos.json\",\n  \"descripcion\": \"Se añadió la información de 'downloads_last_month', 'library' y se actualizó la versión a '1.0.2'.\",\n  \"valor_A\": null,\n  \"valor_B\": \"downloads_last_month: int32, library: string\",\n  \"evidencia\": \"downloads_last_month: {dtype: \\\"int32\\\", id: null, _type: \\\"Value\\\"}, library: {dtype: \\\"string\\\", id: null, _type: \\\"Value\\\"}\"\n },\n {\n  \"id\": 2,\n  \"archivo\": \"README.md\",\n  \"descripcion\": \"README.md: nuevo en B\",\n  \"valor_A\": null,\n  \"valor_B\": null,\n  \"evidencia\": \"## Summary\",\n  \"lineas_cambiadas\": [\n   \"+## Summary\",\n   \"+Metadata information of all the models uploaded on [HuggingFace modelhub](https://huggingface.co/models)\",\n   \"+Dataset was last updated on 15th June 2021. Contains information on 10,354 models (v1).\",\n   \"+Only `train` dataset is provided\",\n   \"+## Loading data\",\n   \"+```python\",\n   \"+from datasets import load_dataset\",\n   \"+modelhub_dataset = load_dataset(\\\"dk-crazydiv/huggingface-modelhub\\\")\",\n   \"+```\",\n   \"+### Useful commands:\",\n   \"+```python\",\n   \"+modelhub_dataset[\\\"train\\\"] # Access train subset  (the only subset available)\"\n  ]\n }\n]\n",
+ "respuesta_texto": "{\n \"clasificacion\": [\n  {\n   \"id\": 1,\n   \"codigo\": \"C000\",\n   \"motivo\": \"Información de descargas y biblioteca son datos externos.\"\n  },\n  {\n   \"id\": 2,\n   \"codigo\": \"C000\",\n   \"motivo\": \"README.md es información del uso por terceros.\"\n  }\n ]\n}",
+ "respuesta": {
+  "clasificacion": [
+   {
+    "id": 1,
+    "codigo": "C000",
+    "motivo": "Información de descargas y biblioteca son datos externos."
+   },
+   {
+    "id": 2,
+    "codigo": "C000",
+    "motivo": "README.md es información del uso por terceros."
+   }
+  ]
+ }
+}

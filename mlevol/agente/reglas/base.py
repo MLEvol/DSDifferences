@@ -8,7 +8,7 @@ del refactor, para que los descartados y los cambios salgan en el mismo orden.
 """
 
 from dataclasses import dataclass, field
-from typing import Any, Dict, List, Optional
+from typing import Any, Callable, Dict, List, Optional
 
 
 @dataclass
@@ -37,6 +37,9 @@ class Contexto:
     texto_cambiado: str = ""                 # líneas +/- del diff y archivos nuevos o eliminados
     sep_extra: List[dict] = field(default_factory=list)     # separador declarado y decimal
     frag_resumen: Dict[str, Any] = field(default_factory=dict)
+    # (4-dic, v0.1) 4ª pregunta al modelo: clasificar el texto libre en C000 o C100. None si no hay modelo.
+    preguntar_clasificacion: Optional[Callable[[str], Any]] = None
+    fisicos: List[str] = field(default_factory=list)        # cambios reales de archivos del par (regla de derivadas)
 
 
 class Regla:

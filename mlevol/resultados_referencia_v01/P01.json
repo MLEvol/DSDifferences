@@ -1,0 +1,310 @@
+{
+ "par": "P01",
+ "repo": "bearda/croissantminer",
+ "version_A": "e2e658f4e0c9e8858d6d64dcbe0fefbdf3dee113",
+ "version_B": "9589f787b4a19634fd09ac697eb1a9ff9d88c45f",
+ "sha_A": "e2e658f4e0c9e8858d6d64dcbe0fefbdf3dee113",
+ "sha_B": "9589f787b4a19634fd09ac697eb1a9ff9d88c45f",
+ "backend": "ollama",
+ "modelo": "qwen2.5:7b",
+ "respuestas_A": {
+  "fuente": {
+   "valor": "CroissantMiner, CC-BY-4.0",
+   "evidencia": "- **Benchmark data and metadata**: CC-BY-4.0\n- **Tool / extraction code**: Apache-2.0 (released separately at the GitHub repository)",
+   "archivo": "README.md"
+  },
+  "licencia": {
+   "valor": "CC-BY-4.0",
+   "evidencia": "- **Benchmark data and metadata**: CC-BY-4.0",
+   "archivo": "README.md"
+  },
+  "formato": {
+   "valor": ".parquet",
+   "evidencia": "- annotators.parquet (6868 bytes)\n- calibration.parquet (42548 bytes)\n- gold.parquet (357473 bytes)\n- iaa.parquet (14160 bytes)\n- ratings.parquet (560188 bytes)\n- silver.parquet (37366 bytes)",
+   "archivo": "Archivos de datos"
+  },
+  "separador": {
+   "valor": null,
+   "evidencia": null,
+   "archivo": null
+  },
+  "split": {
+   "valor": "train: 102 papers, validation: 500 papers; total: 602 papers",
+   "evidencia": "| Split | Papers | Coverage | Annotation |\n|---|---:|---|---|\n| Gold | 102 | full 30-field schema (3,060 cells) | 22-annotator human-validated, majority vote with senior adjudication, end-to-end author audit \n| Silver | 500 | paper-level metadata only — 9 fields (downloads, domain, license, tasks, language, datePublished, dataCollectionType, arxiv_id, paper_id) | LLM-derived from arXiv metadata + Claude Sonnet 4.5 pre-fill",
+   "archivo": "README.md"
+  },
+  "temporal": {
+   "valor": "2026-05-07",
+   "evidencia": "\"datePublished\": \"2026-05-07\"",
+   "archivo": "croissant.json"
+  }
+ },
+ "respuestas_B": {
+  "fuente": {
+   "valor": "Arda, Berke and Akhtar, Mubashara and Yavuz, Ahmetcan and Gerry, Paul and Lobentanzer, Sebastian and Sarwar, Nobin and Giner-Miguelez, Joan and Chen, Kongtao and Zhang, Luyao and Sachan, Mrinmaya (ETH Zurich et al.)",
+   "evidencia": "The dataset is created by the authors of the paper *CroissantMiner: Automated Extraction and Validation of Croissant Metadata for ML Datasets* who are affiliated with ETH Zurich, CSAIL MIT, Helmholtz Zentrum München, University of Maryland, Baltimore County, Barcelona Supercomputing Center, Google, Duke Kunshan University.",
+   "archivo": "README.md"
+  },
+  "licencia": {
+   "valor": "CC BY 4.0",
+   "evidencia": "license: cc-by-4.0\n---\n## License\nThe annotations are released under CC BY 4.0. System outputs and judge verdicts quote passages from the benchmark papers, which remain under their authors' licenses, and model outputs are subject to the providers' terms.\n---",
+   "archivo": "README.md"
+  },
+  "formato": {
+   "valor": ".parquet",
+   "evidencia": "- annotators.parquet (6968 bytes)\n- calibration.parquet (42548 bytes)\n- gold.parquet (362864 bytes)\n- iaa.parquet (14160 bytes)\n- judge_audit_200.parquet (117328 bytes)\n- judge_selection.parquet (52458 bytes)\n- judge_verdicts.parquet (5170540 bytes)\n- pilot_gold.parquet (35534 bytes)\n- pilot_ratings.parquet (70770 bytes)\n- ratings.parquet (560188 bytes)\n- silver.parquet (37366 bytes)\n- silver_annotations.parquet (1377681 bytes)\n- system_outputs.parquet (5224713 bytes)",
+   "archivo": "README.md"
+  },
+  "separador": {
+   "valor": null,
+   "evidencia": "No hay archivos CSV/TSV.",
+   "archivo": "README.md"
+  },
+  "split": {
+   "valor": "train, validation, test",
+   "evidencia": "- config_name: gold\n  data_files:\n  - split: train\n    path: gold.parquet\n- config_name: ratings\n  data_files:\n  - split: train\n    path: ratings.parquet\n- config_name: calibration\n  data_files:\n  - split: train\n    path: calibration.parquet\n- config_name: iaa\n  data_files:\n  - split: train\n    path: iaa.parquet\n- config_name: annotators\n  data_files:\n  - split: train\n    path: annotators.parquet\n- config_name: silver\n  data_files:\n  - split: train\n    path: silver.parquet\n- config_name: silver_annotations\n  data_files:\n  - split: train\n    path: silver_annotations.parquet\n- config_name: system_outputs\n  data_files:\n  - split: train\n    path: system_outputs.parquet\n- config_name: judge_verdicts\n  data_files:\n  - split: train\n    path: judge_verdicts.parquet\n- config_name: judge_selection\n  data_files:\n  - split: train\n    path: judge_selection.parquet\n- config_name: judge_audit_200\n  data_files:\n  - split: train\n    path: judge_audit_200.parquet\n- config_name: pilot_gold\n  data_files:\n  - split: train\n    path: pilot_gold.parquet\n- config_name: pilot_ratings\n  data_files:\n  - split: train\n    path: pilot_ratings.parquet",
+   "archivo": "README.md"
+  },
+  "temporal": {
+   "valor": null,
+   "evidencia": null,
+   "archivo": null
+  }
+ },
+ "cambios_c100": [
+  {
+   "elemento": "fuente",
+   "descripcion": "URL de alojamiento del dataset cambió",
+   "valor_A": "https://anonymous.4open.science/r/croissantminer-F87C/tree/main/data/annotations",
+   "valor_B": "https://huggingface.co/datasets/bearda/croissantminer",
+   "evidencia": "\"@id\": \"https://huggingface.co/datasets/bearda/croissantminer\"",
+   "archivo": "croissant.json",
+   "origen": "ambos",
+   "regla": "Cambia el dominio donde se aloja el dataset: anonymous.4open.science → huggingface.co (croissant.json: @id, url)",
+   "codigo": "C000",
+   "nodo": "Related Information › External (C000) › fuente",
+   "interes": "sí"
+  },
+  {
+   "elemento": "tamano_declarado",
+   "descripcion": "Cambia el tamaño declarado: size_categories n<1K → 10K<n<100K",
+   "valor_A": null,
+   "valor_B": null,
+   "evidencia": "cabecera YAML del README: size_categories",
+   "archivo": "README.md",
+   "origen": "regla",
+   "codigo": "—",
+   "nodo": "no cuenta › tamano_declarado",
+   "interes": "no (derivada, P2: refleja otro cambio)"
+  },
+  {
+   "elemento": "configuraciones",
+   "descripcion": "Cambian las configuraciones (subconjuntos) declaradas: configuraciones nuevas: judge_audit_200, judge_selection, judge_verdicts, pilot_gold, pilot_ratings, silver_annotations, system_outputs",
+   "valor_A": "annotators, calibration, gold, iaa, ratings, silver",
+   "valor_B": "annotators, calibration, gold, iaa, judge_audit_200, judge_selection, judge_verdicts, pilot_gold … (+5)",
+   "evidencia": "cabecera YAML del README: configs",
+   "archivo": "README.md",
+   "origen": "regla",
+   "codigo": "—",
+   "nodo": "no cuenta › configuraciones declarado",
+   "interes": "no (derivada, P2: lo declarado refleja un cambio real de archivos que ya sale: tablas nuevas o eliminadas)",
+   "declarado": "sí"
+  },
+  {
+   "elemento": "etiquetas_libres",
+   "descripcion": "Cambian las etiquetas libres (tags); aparece llm-as-a-judge, llm-evaluation; desaparece ml-datasets",
+   "valor_A": "tags: benchmark, croissant, metadata, ml-datasets, responsible-ai",
+   "valor_B": "tags: benchmark, croissant, llm-as-a-judge, llm-evaluation, metadata, responsible-ai",
+   "evidencia": "cabecera YAML del README: tags",
+   "archivo": "README.md",
+   "origen": "regla",
+   "codigo": "C000",
+   "nodo": "Related Information › External (C000) › etiquetas_libres",
+   "interes": "sí"
+  },
+  {
+   "elemento": "cita",
+   "descripcion": "Cambia la cita (sección Citation, BibTeX o CITATION) en README.md",
+   "valor_A": null,
+   "valor_B": null,
+   "evidencia": "If you use CroissantMiner, please cite the paper:",
+   "archivo": "README.md",
+   "origen": "regla",
+   "codigo": "C000",
+   "nodo": "Related Information › External (C000) › cita",
+   "interes": "sí"
+  },
+  {
+   "elemento": "version_declarada",
+   "descripcion": "Cambian la versión o las fechas declaradas en croissant.json: version 1.0.0 → 1.1.0, dateModified — → 2026-09-28",
+   "valor_A": "version: 1.0.0; dateModified: None",
+   "valor_B": "version: 1.1.0; dateModified: 2026-09-28",
+   "evidencia": "croissant.json: version, dateModified",
+   "archivo": "croissant.json",
+   "origen": "regla",
+   "codigo": "C000",
+   "nodo": "Related Information › External (C000) › version_declarada",
+   "interes": "sí"
+  },
+  {
+   "elemento": "rai_croissant",
+   "descripcion": "Cambian los campos RAI de croissant.json (recolección, anotación y uso del dataset): rai:annotationsPerItem, rai:annotatorDemographics, rai:dataAnnotationProtocol, rai:dataCollection, rai:dataReleaseMaintenancePlan",
+   "valor_A": "rai:annotationsPerItem: \"3\"; rai:annotatorDemographics: \"22 distinct annotators after deduplicating two who register; rai:dataAnnotationProtocol: \"Each (paper, field) cell received three independent ratings; rai:dataCollection: \"Human ratings of LLM-extracted Croissant metadata across 10",
+   "valor_B": "rai:annotationsPerItem: \"3 ratings per cell; 4 for 415 of the 3,060 gold cells\"; rai:annotatorDemographics: \"22 distinct annotators after deduplicating two who register; rai:dataAnnotationProtocol: \"Each (paper, field) cell received at least three independen; rai:dataCollection: \"Human ratings of LLM-extracted Croissant metadata across 10",
+   "evidencia": "croissant.json: rai:annotationsPerItem, rai:annotatorDemographics, rai:dataAnnotationProtocol, rai:dataCollection, rai:dataReleaseMaintenancePlan",
+   "archivo": "croissant.json",
+   "origen": "regla",
+   "codigo": "C000",
+   "nodo": "Related Information › External (C000) › rai_croissant",
+   "interes": "sí"
+  },
+  {
+   "elemento": "commits",
+   "descripcion": "Commits hasta cada versión: 2 → 3 (+1 entre A y B); 0 días entre las dos versiones",
+   "valor_A": "2 (versión del 2026-09-28)",
+   "valor_B": "3 (versión del 2026-09-28)",
+   "evidencia": "historial de commits de Hugging Face",
+   "archivo": "(historial)",
+   "origen": "regla",
+   "codigo": "C000",
+   "nodo": "Related Information › External (C000) › commits",
+   "interes": "sí"
+  },
+  {
+   "elemento": "tamano_real",
+   "descripcion": "Tamaño real de los archivos de datos: 1.0 MB → 13.1 MB (+1183%)",
+   "valor_A": "1.0 MB",
+   "valor_B": "13.1 MB",
+   "evidencia": "tamaño de los archivos de datos en la lista del repositorio",
+   "archivo": "(inventario)",
+   "origen": "regla",
+   "codigo": "—",
+   "nodo": "no cuenta › tamano_real",
+   "interes": "no (derivada, P2: refleja otro cambio)"
+  },
+  {
+   "elemento": "otros_metadatos",
+   "descripcion": "README.md: modificado (+66 / −56 líneas)",
+   "valor_A": null,
+   "valor_B": null,
+   "evidencia": "+# CroissantMiner",
+   "archivo": "README.md",
+   "origen": "regla",
+   "clasificacion": "C100",
+   "clasificacion_motivo": "Explica el contenido del dataset y su estructura",
+   "codigo": "C100",
+   "nodo": "Related Information › Internal (C100) › otros_metadatos (texto libre, modelo)",
+   "interes": "sí"
+  }
+ ],
+ "otros_cambios_no_c100": [
+  {
+   "tipo": "tablas_nuevas_o_eliminadas",
+   "descripcion": "Se añadieron 7 nuevos archivos parquet",
+   "origen": "modelo"
+  }
+ ],
+ "descartados": [
+  {
+   "elemento": "licencia",
+   "descripcion": "Licencia cambió",
+   "valor_A": "CC-BY-4.0",
+   "valor_B": "CC BY 4.0",
+   "evidencia": "\"license\": \"CC-BY-4.0\"",
+   "archivo": "croissant.json",
+   "origen": "modelo",
+   "motivo": "la evidencia no aparece en lo que cambió entre A y B"
+  },
+  {
+   "elemento": "split",
+   "descripcion": "Se añadieron nuevos splits",
+   "valor_A": null,
+   "valor_B": "train",
+   "evidencia": "\"split\": \"train\"",
+   "archivo": "README.md",
+   "origen": "modelo",
+   "motivo": "la evidencia no aparece en lo que cambió entre A y B"
+  },
+  {
+   "elemento": "formato",
+   "descripcion": "Archivos de datos pasaron a ser parquet",
+   "valor_A": null,
+   "valor_B": "application/x-parquet",
+   "evidencia": "\"encodingFormat\": \"application/x-parquet\"",
+   "archivo": "croissant.json",
+   "origen": "modelo",
+   "motivo": "posible diferencia derivada (a revisar): lo declarado (encodingFormat\": \"application/x-parquet) ya estaba en A y en B; las líneas nuevas acompañan a archivos nuevos, no a un cambio de formato declarado"
+  }
+ ],
+ "esquema": "taxonomía v0.1 (diciembre 2026)",
+ "cambios_fisicos": [
+  "tablas nuevas o eliminadas"
+ ],
+ "fragmentacion": {
+  "A": [
+   "1 archivo (.parquet) — columnas: affiliation, annotator_id, hours_dedicated, ml_familiarity, n_ratings, paper_experience … (+3) — p. ej. annotators.parquet",
+   "2 archivos (.parquet) — columnas: annotator, confidence, corrected_value, extracted_value, failure_mode, field_id … (+5) — p. ej. calibration.parquet",
+   "1 archivo (.parquet) — columnas: adjudication_notes, adjudicator_id, consensus_pct, field_id, gold_method, gold_rating … (+4) — p. ej. gold.parquet",
+   "1 archivo (.parquet) — columnas: alpha, alpha_ci_high, alpha_ci_low, field_id, gwet_ac1, gwet_ac1_ci_high … (+10) — p. ej. iaa.parquet",
+   "1 archivo (.parquet) — columnas: arxiv_id, dataCollectionType, datePublished, domain, downloads, inLanguage … (+3) — p. ej. silver.parquet"
+  ],
+  "B": [
+   "1 archivo (.parquet) — columnas: annotator_id, hours_dedicated, ml_familiarity, n_ratings, paper_experience, phases_active … (+2) — p. ej. annotators.parquet",
+   "2 archivos (.parquet) — columnas: annotator, confidence, corrected_value, extracted_value, failure_mode, field_id … (+5) — p. ej. calibration.parquet",
+   "1 archivo (.parquet) — columnas: adjudication_notes, adjudicator_id, consensus_pct, field_id, gold_method, gold_rating … (+4) — p. ej. gold.parquet",
+   "1 archivo (.parquet) — columnas: alpha, alpha_ci_high, alpha_ci_low, field_id, gwet_ac1, gwet_ac1_ci_high … (+10) — p. ej. iaa.parquet",
+   "1 archivo (.parquet) — columnas: candidate_value, field_id, gold_value, gold_value_audited, human_consensus, judge_score … (+6) — p. ej. judge_audit_200.parquet",
+   "1 archivo (.parquet) — columnas: candidate_value, field_id, gold_value, gold_value_audited, human_rating, paper_id … (+10) — p. ej. judge_selection.parquet",
+   "1 archivo (.parquet) — columnas: candidate, field_id, gold_value, paper_id, reason, score … (+2) — p. ej. judge_verdicts.parquet",
+   "1 archivo (.parquet) — columnas: field_id, gold_value, in_paper_analysis, method, n_ratings, paper_id — p. ej. pilot_gold.parquet",
+   "1 archivo (.parquet) — columnas: confidence, corrected_value, failure_mode, field, in_paper_analysis, notes … (+4) — p. ej. pilot_ratings.parquet",
+   "1 archivo (.parquet) — columnas: arxiv_id, dataCollectionType, datePublished, domain, downloads, inLanguage … (+3) — p. ej. silver.parquet",
+   "1 archivo (.parquet) — columnas: field, model, paper_id, value — p. ej. silver_annotations.parquet",
+   "1 archivo (.parquet) — columnas: field_id, paper_id, split, system, system_id, value — p. ej. system_outputs.parquet"
+  ],
+  "vertical": [
+   "versión A: 5 tablas con columnas distintas (fragmentación vertical o tablas distintas: no se unen y no sale)",
+   "versión B: 12 tablas con columnas distintas (fragmentación vertical o tablas distintas: no se unen y no sale)",
+   "tabla solo en B (1 archivo, p. ej. judge_audit_200.parquet): otras columnas, no sale",
+   "tabla solo en B (1 archivo, p. ej. judge_selection.parquet): otras columnas, no sale",
+   "tabla solo en B (1 archivo, p. ej. judge_verdicts.parquet): otras columnas, no sale",
+   "tabla solo en B (1 archivo, p. ej. pilot_gold.parquet): otras columnas, no sale",
+   "tabla solo en B (1 archivo, p. ej. pilot_ratings.parquet): otras columnas, no sale",
+   "tabla solo en B (1 archivo, p. ej. silver_annotations.parquet): otras columnas, no sale",
+   "tabla solo en B (1 archivo, p. ej. system_outputs.parquet): otras columnas, no sale"
+  ],
+  "nuevas": []
+ },
+ "datos_version": {
+  "A": {
+   "License (C000)": "cc-by-4.0",
+   "Language (C100)": "eng (English)",
+   "Modality (C100)": "tabular o texto",
+   "Format type (C621)": ".parquet (6)",
+   "Field delimiter (C622)": "—",
+   "Separador decimal (C323, lo da Joan)": "—",
+   "Commits hasta la versión (C000)": "2",
+   "Contributors hasta la versión (C000)": "1",
+   "Fecha de la versión (commit, C000)": "2026-09-28",
+   "Fecha de creación del repositorio (C000)": "2026-09-28",
+   "Tamaño real de los datos (no cuenta: derivado, P2)": "1.0 MB",
+   "Tamaño declarado (no cuenta: derivado, P2)": "n<1K",
+   "Downloads / Likes (C000; valor actual, no de la versión)": "602 / 1 (consultado 2026-11-19)"
+  },
+  "B": {
+   "License (C000)": "cc-by-4.0",
+   "Language (C100)": "eng (English)",
+   "Modality (C100)": "tabular o texto",
+   "Format type (C621)": ".parquet (13)",
+   "Field delimiter (C622)": "—",
+   "Separador decimal (C323, lo da Joan)": "—",
+   "Commits hasta la versión (C000)": "3",
+   "Contributors hasta la versión (C000)": "1",
+   "Fecha de la versión (commit, C000)": "2026-09-28",
+   "Fecha de creación del repositorio (C000)": "2026-09-28",
+   "Tamaño real de los datos (no cuenta: derivado, P2)": "13.1 MB",
+   "Tamaño declarado (no cuenta: derivado, P2)": "10K<n<100K",
+   "Downloads / Likes (C000; valor actual, no de la versión)": "602 / 1 (consultado 2026-11-19)"
+  }
+ }
+}

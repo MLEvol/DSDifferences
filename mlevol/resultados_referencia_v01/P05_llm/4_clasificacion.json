@@ -1,0 +1,28 @@
+{
+ "backend": "ollama",
+ "modelo": "qwen2.5:7b",
+ "ollama_version": "0.40.19",
+ "modelo_digest": "845dbda0ea48ed749caafd9e6037047aa19acfcfd82e704d7ca97d631a0b697e",
+ "seed": 42,
+ "segundos": 6.6,
+ "uso": {
+  "prompt_tokens": 1093,
+  "completion_tokens": 91
+ },
+ "prompt": "Clasifico cambios entre dos versiones (A -> B) de un dataset de Hugging Face con la taxonomía \"Dataset Version Differences Taxonomy\" (v0.1). Todos son diferencias de información relacionada (Related Information): información que describe el dataset pero que no está en los datos. Para cada cambio elige UNO de estos dos códigos. Definiciones del documento:\n- C000 (External): \"Differences in generic information of the dataset, which cannot be properly used to process or interpret its content. It typically refers to its origin or usage by other parties.\" Examples: \"Authorship, data collection methodology, provenance, citation, downloads, licensing.\"\n- C100 (Internal): \"Differences in information that, despite being found outside the dataset itself (i.e., not under C200 and C300), explains the content of the dataset and/or is relevant to process and interpret its data.\" Examples: \"Temporal characteristics such as data collection periods or sampling frequency, the order or meaning of categorical values.\"\n\nPrueba para decidir: ¿la información que cambia sirve para procesar o interpretar los datos? Si sí, es C100. Si es de origen o de uso por terceros, es C000.\n\nReglas:\n- Decide por lo que dice el cambio (descripción, valores, evidencia y líneas cambiadas), no por el nombre del archivo.\n- Si un cambio mezcla las dos cosas, elige el código de la información principal y dilo en \"motivo\".\n- \"codigo\" es exactamente \"C000\" o \"C100\". \"motivo\" es una frase corta.\n- Devuelve un registro por cada id, con el mismo id.\n\nDevuelve exactamente un JSON con esta forma:\n{\n \"clasificacion\": [\n  {\n   \"id\": 1,\n   \"codigo\": \"C000\",\n   \"motivo\": \"...\"\n  }\n ]\n}\n\n=== CAMBIOS ===\n[\n {\n  \"id\": 1,\n  \"archivo\": \"README.md\",\n  \"descripcion\": \"README.md: modificado (+4 / −5 líneas)\",\n  \"valor_A\": null,\n  \"valor_B\": null,\n  \"evidencia\": \"+| `pure_mathematics` | Pure Mathematics | Proof, construction, and exact quantitative reasoning | 16 |\",\n  \"lineas_cambiadas\": [\n   \"-| `pure_mathematics` | Pure Mathematics | Proof, construction, and exact quantitative reasoning | 17 |\",\n   \"-| `overall` | — | All tasks (default config) | **99** |\",\n   \"-| `SOURCE` | Provenance / origin of the task. |\",\n   \"-Counts by `grading_type`: `hybrid` 50 · `objective` 21 · `tests` 20 · `rubric` 8.\",\n   \"-ds     = load_dataset(\\\"Poindexter-Labs/PDL-Bench\\\")                      # all 99 tasks\",\n   \"+| `pure_mathematics` | Pure Mathematics | Proof, construction, and exact quantitative reasoning | 16 |\",\n   \"+| `overall` | — | All tasks (default config) | **98** |\",\n   \"+Counts by `grading_type`: `hybrid` 51 · `objective` 19 · `tests` 20 · `rubric` 8.\",\n   \"+ds     = load_dataset(\\\"Poindexter-Labs/PDL-Bench\\\")                      # all 98 tasks\"\n  ]\n },\n {\n  \"id\": 2,\n  \"archivo\": \"eval.yaml\",\n  \"descripcion\": \"eval.yaml: nuevo en B\",\n  \"valor_A\": null,\n  \"valor_B\": null,\n  \"evidencia\": \"# Benchmark registration for the Hugging Face Hub.\",\n  \"lineas_cambiadas\": [\n   \"+# Benchmark registration for the Hugging Face Hub.\",\n   \"+# Spec: https://huggingface.co/docs/hub/eval-results\",\n   \"+#\",\n   \"+# One task is registered for now. The remaining three mini-benchmarks\",\n   \"+# (pure_mathematics, business_operations, life_administration) are added once\",\n   \"+# their rubric-scored tasks can be graded declaratively -- see the dataset card.\",\n   \"+name: PDL-Bench\",\n   \"+description: >\",\n   \"+PDL-Bench is Poindexter Labs' multi-domain benchmark of specialist, auditable tasks\",\n   \"+written by domain experts to beat frontier models. Each task ships with what its\",\n   \"+grading needs -- a final answer, a rubric, a worked solution, or an executable test\",\n   \"+suite -- so results reproduce locally. CC BY 4.0.\"\n  ]\n }\n]\n",
+ "respuesta_texto": "{\n \"clasificacion\": [\n  {\n   \"id\": 1,\n   \"codigo\": \"C100\",\n   \"motivo\": \"Cambios en conteos y descripciones relevantes para interpretar los datos\"\n  },\n  {\n   \"id\": 2,\n   \"codigo\": \"C000\",\n   \"motivo\": \"Información sobre registro del benchmarks y uso por terceros\"\n  }\n ]\n}",
+ "respuesta": {
+  "clasificacion": [
+   {
+    "id": 1,
+    "codigo": "C100",
+    "motivo": "Cambios en conteos y descripciones relevantes para interpretar los datos"
+   },
+   {
+    "id": 2,
+    "codigo": "C000",
+    "motivo": "Información sobre registro del benchmarks y uso por terceros"
+   }
+  ]
+ }
+}

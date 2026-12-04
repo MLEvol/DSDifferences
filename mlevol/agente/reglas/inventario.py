@@ -68,3 +68,31 @@ def cambios_inventario(hA, hB):
             "archivo": "(inventario)",
         })
     return cambios, fuera
+
+
+COMPRESIONES = (".gz", ".bz2", ".zst", ".xz", ".zip")
+
+
+def _base_y_compresion(ext):
+    """'.csv.gz' -> ('.csv', '.gz'); '.parquet' -> ('.parquet', '')."""
+    for c in COMPRESIONES:
+        if ext.endswith(c) and ext != c:
+            return ext[: -len(c)], c
+    return ext, ""
+
+
+def subtipo_formato(hA, hB):
+    """(4-dic, v0.1) Qué cambia en el formato MEDIDO de los archivos de datos:
+      - "tipo": cambia el tipo de formato de los archivos tabulares (JSON -> Parquet, CSV -> Parquet): C621;
+      - "compresion": mismo tipo tabular, otra compresión (.csv -> .csv.gz): C622 (criterio propio, anotado);
+      - "no_tabular": solo cambian formatos no tabulares (vídeos, imágenes, PDF): no cuenta (P1).
+    No cambia la descripción del cambio (va en el prompt del modelo): solo se añade el subtipo."""
+    from agente.taxonomia import es_tabular
+    fa, fb = set(hA["formatos"]), set(hB["formatos"])
+    if not any(es_tabular("x" + e) for e in fa ^ fb):
+        return "no_tabular"
+    ta = {_base_y_compresion(e) for e in fa if es_tabular("x" + e)}
+    tb = {_base_y_compresion(e) for e in fb if es_tabular("x" + e)}
+    if {b for b, _ in ta} != {b for b, _ in tb}:
+        return "tipo"
+    return "compresion"

@@ -1,0 +1,132 @@
+--- a/warehouse/seeds/taxonomy.csv
++++ b/warehouse/seeds/taxonomy.csv
+@@ -1,16 +1,23 @@
+-code,name,perspective,level_1,level_2,level_3
+-C210,Ordre de columnes,Columns Set,Conjunt de columnes,Ordre de columnes,Ordre de columnes
+-C221,Afegir columna,Columns Set,Conjunt de columnes,"Afegir, eliminar o renombrar columnes",Afegir columna
+-C222,Eliminar columna,Columns Set,Conjunt de columnes,"Afegir, eliminar o renombrar columnes",Eliminar columna
+-C223,Renombrar columna,Columns Set,Conjunt de columnes,"Afegir, eliminar o renombrar columnes",Renombrar columna
+-C311,Tipus d'una columna categòrica,Column Kind,Característiques d'una columna,Columna categòrica,Tipus
+-C312,Valors d'una columna categòrica,Column Kind,Característiques d'una columna,Columna categòrica,Valors
+-C321,Tipus d'una columna numèrica,Column Kind,Característiques d'una columna,Columna numèrica,Tipus
+-C322,Valors d'una columna numèrica,Column Kind,Característiques d'una columna,Columna numèrica,Valors
+-C323,Format d'una columna numèrica,Column Kind,Característiques d'una columna,Columna numèrica,Format
+-C410,Ordre de files,Rows Set,Conjunt de files,Ordre de files,Ordre de files
+-C421,Afegir fila,Rows Set,Conjunt de files,Afegir o eliminar files,Afegir fila
+-C422,Eliminar fila,Rows Set,Conjunt de files,Afegir o eliminar files,Eliminar fila
+-C510,Afegir valors absents,Data Value,Valors de les dades,Afegir valors absents,Afegir valors absents
+-C520,Eliminar valors absents,Data Value,Valors de les dades,Eliminar valors absents,Eliminar valors absents
+-C530,Actualitzar valors sense absents,Data Value,Valors de les dades,Actualitzar valors,Actualitzar valors sense absents
++code,name,perspective,level_1,level_2,level_3
++C210,Ordre de columnes,Columns Set,Conjunt de columnes,Ordre de columnes,Ordre de columnes
++C221,Afegir columna,Columns Set,Conjunt de columnes,"Afegir, eliminar o renombrar columnes",Afegir columna
++C222,Eliminar columna,Columns Set,Conjunt de columnes,"Afegir, eliminar o renombrar columnes",Eliminar columna
++C223,Renombrar columna,Columns Set,Conjunt de columnes,"Afegir, eliminar o renombrar columnes",Renombrar columna
++C311,Tipus d'una columna categòrica,Column Kind,Característiques d'una columna,Columna categòrica,Tipus
++C312,Valors d'una columna categòrica,Column Kind,Característiques d'una columna,Columna categòrica,Valors
++C321,Tipus d'una columna numèrica,Column Kind,Característiques d'una columna,Columna numèrica,Tipus
++C322,Valors d'una columna numèrica,Column Kind,Característiques d'una columna,Columna numèrica,Valors
++C323,Format d'una columna numèrica,Column Kind,Característiques d'una columna,Columna numèrica,Format
++C410,Ordre de files,Rows Set,Conjunt de files,Ordre de files,Ordre de files
++C421,Afegir fila,Rows Set,Conjunt de files,Afegir o eliminar files,Afegir fila
++C422,Eliminar fila,Rows Set,Conjunt de files,Afegir o eliminar files,Eliminar fila
++C510,Afegir valors absents,Data Value,Valors de les dades,Afegir valors absents,Afegir valors absents
++C520,Eliminar valors absents,Data Value,Valors de les dades,Eliminar valors absents,Eliminar valors absents
++C530,Actualitzar valors sense absents,Data Value,Valors de les dades,Actualitzar valors,Actualitzar valors sense absents
++C000,Context (External),Related Information,Related Information,External,External
++C100,Semantics (Internal),Related Information,Related Information,Internal,Internal
++C610,Storage location,Storage,Storage,Storage location,Storage location
++C621,Format type,Storage,Storage,Storage format,Format type
++C622,Format configuration,Storage,Storage,Storage format,Format configuration
++C710,Horizontal,Storage,Storage,Horizontal,Horizontal
++C720,Vertical,Storage,Storage,Vertical,Vertical
+--- a/warehouse/seeds/_seeds.yml
++++ b/warehouse/seeds/_seeds.yml
+@@ -30,7 +30,7 @@
+         data_tests:
+           - accepted_values:
+               arguments:
+-                values: ["Columns Set", "Column Kind", "Rows Set", "Data Value"]
++                values: ["Columns Set", "Column Kind", "Rows Set", "Data Value", "Related Information", "Storage"]
+       - name: level_1
+         description: Perspectiva, en català (primera xifra del codi).
+       - name: level_2
+--- a/warehouse/models/staging/_staging.yml
++++ b/warehouse/models/staging/_staging.yml
+@@ -104,9 +104,10 @@
+         description: Codi de la taxonomia.
+         data_tests:
+           - not_null
+-          - accepted_values:
++          - relationships:
+               arguments:
+-                values: ["C210", "C221", "C222", "C223", "C311", "C312", "C321", "C322", "C323", "C410", "C421", "C422", "C510", "C520", "C530"]
++                to: ref('taxonomy')
++                field: code
+ 
+   - name: stg_comparison_status
+     description: Fase 2, l'estat de la comparació de cada parell de versions d'un dataset (comparison_status.csv).
+--- a/warehouse/models/marts/core/dim_differences.sql
++++ b/warehouse/models/marts/core/dim_differences.sql
+@@ -5,7 +5,8 @@
+ -- `has_c2`), grup de dues xifres (nivell 2, `has_c22`) i codi (nivell 3,
+ -- `has_c221`).
+ {%- set codes = ['C210', 'C221', 'C222', 'C223', 'C311', 'C312', 'C321', 'C322', 'C323',
+-                 'C410', 'C421', 'C422', 'C510', 'C520', 'C530'] %}
++                 'C410', 'C421', 'C422', 'C510', 'C520', 'C530',
++                 'C000', 'C100', 'C610', 'C621', 'C622', 'C710', 'C720'] %}
+ {%- set groups = [] %}{%- set perspectives = [] %}
+ {%- for c in codes %}
+   {%- if c[:3] not in groups %}{%- do groups.append(c[:3]) %}{%- endif %}
+--- a/ui/palette.py
++++ b/ui/palette.py
+@@ -16,7 +16,7 @@
+     "grid": "#e1e0d9",
+     "axis": "#c3c2b7",
+     "deemphasis": "#c3c2b7",
+-    "series": ["#2a78d6", "#eb6834", "#1baf7a", "#eda100"],
++    "series": ["#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#8b5cf6", "#6b7280"],
+     "ordinal": ["#86b6ef", "#5598e7", "#2a78d6", "#1c5cab", "#104281"],
+ }
+ 
+@@ -27,14 +27,15 @@
+     "grid": "#2c2c2a",
+     "axis": "#383835",
+     "deemphasis": "#52514e",
+-    "series": ["#3987e5", "#d95926", "#199e70", "#c98500"],
++    "series": ["#3987e5", "#d95926", "#199e70", "#c98500", "#a78bfa", "#9ca3af"],
+     "ordinal": ["#9ec5f4", "#6da7ec", "#3987e5", "#256abf", "#184f95"],
+ }
+ 
+ # Ordre fix de les perspectives de la taxonomia (categories del paper; C5xx, Data Value, T-43) i el seu nom en català.
+-PERSPECTIVES = ["Columns Set", "Column Kind", "Rows Set", "Data Value"]
++PERSPECTIVES = ["Columns Set", "Column Kind", "Rows Set", "Data Value", "Related Information", "Storage"]
+ PERSPECTIVE_LABELS = {"Columns Set": "Conjunt de columnes", "Column Kind": "Característiques d'una columna",
+-                      "Rows Set": "Conjunt de files", "Data Value": "Valors de les dades"}
++                      "Rows Set": "Conjunt de files", "Data Value": "Valors de les dades",
++                      "Related Information": "Related Information", "Storage": "Storage"}
+ 
+ 
+ def current() -> dict:
+--- a/ui/app_pages/home.py
++++ b/ui/app_pages/home.py
+@@ -15,7 +15,7 @@
+     if target:
+         st.switch_page(shell.page(target)["path"])
+ 
+-with st.expander("Els 15 codis de la taxonomia", icon=":material/menu_book:"):
++with st.expander("Els codis de la taxonomia", icon=":material/menu_book:"):
+     st.markdown("C100 (metadades) és fora d'abast.")
+     st.dataframe(
+         data.taxonomy().rename(columns={"code": "Codi", "name": "Canvi", "perspective": "Categoria (paper)",
+--- a/ui/data.py
++++ b/ui/data.py
+@@ -159,7 +159,7 @@
+ 
+ def taxonomy() -> pd.DataFrame:
+     """
+-    :return: els 15 codis de la taxonomia, amb la perspectiva.
++    :return: els codis de la taxonomia, amb la perspectiva.
+     """
+     return _query("""
+         select code, name, perspective, level_1

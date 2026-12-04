@@ -28,11 +28,12 @@ for p in (str(MLEVOL), str(TESTS)):
         sys.path.insert(0, p)
 
 # Lo que dio la medición prueba_sep (Joan en be3645e y el agente sin modelo); el informe sin conexión tiene que dar esto.
-ESPERADO_PRUEBA_SEP = {
-    "J0001": {"estado_joan": "ok", "codigos_joan": "C221;C322;C421;C422;C530", "codigos_agente": "C000"},
-    "J0002": {"estado_joan": "ok", "codigos_joan": "", "codigos_agente": "C000"},
-    "J0003": {"estado_joan": "ok", "codigos_joan": "", "codigos_agente": "C000;C110"},
-    "J0004": {"estado_joan": "absent_new", "codigos_joan": "", "codigos_agente": "C000"},
+ESPERADO_PRUEBA_SEP = {      # (4-dic) taxonomía v0.1; sin modelo, el texto libre es "C000/C100" (cuenta, sin decidir)
+    "J0001": {"estado_joan": "ok", "codigos_joan": "C221;C322;C421;C422;C530", "codigos_agente": "C000;C000/C100"},
+    "J0002": {"estado_joan": "ok", "codigos_joan": "", "codigos_agente": "C000;C000/C100;C100"},
+    "J0003": {"estado_joan": "ok", "codigos_joan": "", "codigos_agente": "C000;C000/C100;C100;C610;C710"},
+    # J0004: su único texto libre es dataset_infos.json, que no cuenta (P2, decisión del 4-dic sobre P13)
+    "J0004": {"estado_joan": "absent_new", "codigos_joan": "", "codigos_agente": "C000;C621"},
 }
 
 

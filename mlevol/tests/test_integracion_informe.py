@@ -11,9 +11,9 @@ CLASIF = [{"dataset_id": "o/d", "version_from": "a" * 40, "version_to": "b" * 40
           ("C421", "C221", "C421")]
 RESULTADO = {"cambios_c100": [
     {"codigo": "C000", "nodo": "License", "interes": "sí"},
-    {"codigo": "C110", "nodo": "Storage › Fragmentation › Horizontal (C110)", "interes": "sí"},
-    {"codigo": "C000", "nodo": "Other › Irrelevant › Citation", "interes": "no (irrelevante)"},
-    {"codigo": "—", "nodo": "Fuera de la taxonomía (no sale)", "interes": "no (fuera de la taxonomía)"}]}
+    {"codigo": "C710", "nodo": "Storage › Fragmentation (C700) › Horizontal (C710)", "interes": "sí"},
+    {"codigo": "C100", "nodo": "Related Information › Internal (C100) › split declarado", "interes": "no (derivada, P2)"},
+    {"codigo": "—", "nodo": "no cuenta › tamano_real", "interes": "no (derivada, P2: refleja otro cambio)"}]}
 
 
 def status(nuevas):
@@ -56,8 +56,8 @@ class TestInforme(unittest.TestCase):
                          ("400", "100", "3"))
         self.assertEqual((f1["created_at"], f1["license"], f1["downloads"]), ("2024-01-01T00:00:00", "mit", "7"))
         self.assertEqual((f1["criterio_codigo"], f1["criterio_umbral"]), ("B", ""))
-        self.assertEqual(f1["codigos_agente"], "C000;C110")             # solo lo que sale (interés "sí")
-        self.assertEqual(f1["codigos_agente_todos"], "C000;C110")       # sin la marca "fuera de la taxonomía"
+        self.assertEqual(f1["codigos_agente"], "C000;C710")             # solo lo que cuenta (interés "sí")
+        self.assertEqual(f1["codigos_agente_todos"], "C000;C100;C710")  # también lo que no cuenta, sin la marca "—"
         self.assertEqual(f1["n_cambios_agente"], 2)
         self.assertEqual(f1["estado_descarga"], "completa")
         self.assertIn("lista de registros", f1["aviso_json"])          # Joan descartó 1 archivo y hay .json
@@ -82,7 +82,8 @@ class TestInforme(unittest.TestCase):
             informe.escribir(carpeta, filas, {"C221": "Afegir columna", "C421": "Afegir fila"})
             md = (carpeta / "informe_comun.md").read_text(encoding="utf-8")
             self.assertIn("**C221** (Joan): Afegir columna", md)
-            self.assertIn("**C110** (agente): Storage › Fragmentation › Horizontal", md)
+            self.assertIn("**C710** (agente): Horizontal", md)
+            self.assertIn("**C421** (Joan): Afegir fila — v0.1: Extra row", md)
             self.assertEqual(len(I.leer_csv(carpeta / "informe_comun.csv")), 2)
         finally:
             I.borrar(carpeta)

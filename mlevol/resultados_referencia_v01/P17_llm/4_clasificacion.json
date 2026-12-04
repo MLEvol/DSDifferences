@@ -1,0 +1,33 @@
+{
+ "backend": "ollama",
+ "modelo": "qwen2.5:7b",
+ "ollama_version": "0.40.19",
+ "modelo_digest": "845dbda0ea48ed749caafd9e6037047aa19acfcfd82e704d7ca97d631a0b697e",
+ "seed": 42,
+ "segundos": 11.9,
+ "uso": {
+  "prompt_tokens": 1567,
+  "completion_tokens": 130
+ },
+ "prompt": "Clasifico cambios entre dos versiones (A -> B) de un dataset de Hugging Face con la taxonomía \"Dataset Version Differences Taxonomy\" (v0.1). Todos son diferencias de información relacionada (Related Information): información que describe el dataset pero que no está en los datos. Para cada cambio elige UNO de estos dos códigos. Definiciones del documento:\n- C000 (External): \"Differences in generic information of the dataset, which cannot be properly used to process or interpret its content. It typically refers to its origin or usage by other parties.\" Examples: \"Authorship, data collection methodology, provenance, citation, downloads, licensing.\"\n- C100 (Internal): \"Differences in information that, despite being found outside the dataset itself (i.e., not under C200 and C300), explains the content of the dataset and/or is relevant to process and interpret its data.\" Examples: \"Temporal characteristics such as data collection periods or sampling frequency, the order or meaning of categorical values.\"\n\nPrueba para decidir: ¿la información que cambia sirve para procesar o interpretar los datos? Si sí, es C100. Si es de origen o de uso por terceros, es C000.\n\nReglas:\n- Decide por lo que dice el cambio (descripción, valores, evidencia y líneas cambiadas), no por el nombre del archivo.\n- Si un cambio mezcla las dos cosas, elige el código de la información principal y dilo en \"motivo\".\n- \"codigo\" es exactamente \"C000\" o \"C100\". \"motivo\" es una frase corta.\n- Devuelve un registro por cada id, con el mismo id.\n\nDevuelve exactamente un JSON con esta forma:\n{\n \"clasificacion\": [\n  {\n   \"id\": 1,\n   \"codigo\": \"C000\",\n   \"motivo\": \"...\"\n  }\n ]\n}\n\n=== CAMBIOS ===\n[\n {\n  \"id\": 1,\n  \"archivo\": \"README.md\",\n  \"descripcion\": \"README.md: modificado (+5 / −46 líneas)\",\n  \"valor_A\": null,\n  \"valor_B\": null,\n  \"evidencia\": \"+# Agents Last Exam v1.1 — Task Card Metadata\",\n  \"lineas_cambiadas\": [\n   \"-# Agents Last Exam — Task Card Metadata (v1.1)\",\n   \"-A metadata-only release (v1.1) of 151 tasks from the Agents Last Exam (ALE)\",\n   \"-benchmark for evaluating computer-use agents on long-horizon professional work.\",\n   \"-## The Agents Last Exam dataset family\",\n   \"-ALE is published as three companion HuggingFace datasets:\",\n   \"-| Dataset | Contents | Access |\",\n   \"-|---|---|---|\",\n   \"-| [Task Card Metadata](https://huggingface.co/datasets/agents-last-exam/agents-last-exam) | One row per task: titles, prompts, taxonomy, input-file descriptors\",\n   \"-| [Task Input Data](https://huggingface.co/datasets/agents-last-exam/agents-last-exam-data) | The `input/` files each task hands the agent at run start | Open \",\n   \"-| [Reference (Ground-Truth) Data](https://huggingface.co/datasets/agents-last-exam/agents-last-exam-reference) | The `reference/` outputs used to score runs | \",\n   \"-**You are viewing: Task Card Metadata.**\",\n   \"-- **Source repository:** https://github.com/rdi-berkeley/agents-last-exam\"\n  ]\n },\n {\n  \"id\": 2,\n  \"archivo\": \"release-v1.1.json\",\n  \"descripcion\": \"release-v1.1.json: modificado (+3 / −59 líneas)\",\n  \"valor_A\": null,\n  \"valor_B\": null,\n  \"evidencia\": \"+  \\\"data_manifest_sha256\\\": \\\"05c8975a5c68309d724a3bdbefa7ef1675bada4f4bde809fbacf113d25bb24bf\\\",\",\n  \"lineas_cambiadas\": [\n   \"-\\\"data_manifest_sha256\\\": \\\"f4225fe874d32929181e828695f66a31b128b425984d2d0becdfc21ac82ae86e\\\",\",\n   \"-\\\"logical_members\\\": 85316,\",\n   \"-\\\"release\\\": \\\"v1.1-oss-20261008\\\",\",\n   \"-\\\"retired_task\\\": \\\"engineering/mold-flow\\\",\",\n   \"-\\\"selected_repaired_variants\\\": {\",\n   \"-\\\"engineering/2d_drawings_to_3d_building_model\\\": \\\"base\\\",\",\n   \"-\\\"engineering/cailian_road_highway_alignment_2\\\": \\\"base\\\",\",\n   \"-\\\"engineering/gcode\\\": \\\"125162_319\\\",\",\n   \"-\\\"engineering/inner_support_elevation_optimization\\\": \\\"base\\\",\",\n   \"-\\\"visual_media/music_transcription\\\": \\\"dorico_prelude\\\",\",\n   \"-\\\"visual_media/project_migration\\\": \\\"celeste_symphonic_suite\\\"\",\n   \"-},\"\n  ]\n },\n {\n  \"id\": 3,\n  \"archivo\": \"task_release_statuses.json\",\n  \"descripcion\": \"task_release_statuses.json: modificado (+154 / −47 líneas)\",\n  \"valor_A\": null,\n  \"valor_B\": null,\n  \"evidencia\": \"+  \\\"selected_tasks\\\": 150,\",\n  \"lineas_cambiadas\": [\n   \"-\\\"audit_summary_sha256\\\": \\\"7c373ed1e82b744e4c02519d6a95df32e8995344ac8f59a5040b5e6c8e95f244\\\",\",\n   \"-\\\"audit_updated_at\\\": \\\"2026-10-07T23:40:16.360012+00:00\\\",\",\n   \"-\\\"scope\\\": \\\"Only the six selected default variants; no claim that other variants completed OSS validation.\\\",\",\n   \"-\\\"validated_tasks\\\": {\",\n   \"-\\\"engineering/2d_drawings_to_3d_building_model\\\": {\",\n   \"-\\\"audit_status\\\": \\\"completed\\\",\",\n   \"-\\\"final_score\\\": 0.625,\",\n   \"-\\\"releaseStatus\\\": \\\"validated\\\",\",\n   \"-\\\"variant\\\": \\\"base\\\",\",\n   \"-\\\"variant_index\\\": 0\",\n   \"-},\",\n   \"-\\\"engineering/cailian_road_highway_alignment_2\\\": {\"\n  ]\n }\n]\n",
+ "respuesta_texto": "{\n \"clasificacion\": [\n  {\n   \"id\": 1,\n   \"codigo\": \"C000\",\n   \"motivo\": \"Información sobre el origen del dataset.\"\n  },\n  {\n   \"id\": 2,\n   \"codigo\": \"C000\",\n   \"motivo\": \"Cambios en la licencia y contenido del dataset.\"\n  },\n  {\n   \"id\": 3,\n   \"codigo\": \"C000\",\n   \"motiv\": \"Detalles de auditoría y validación que explican el contenido pero no los datos directamente.\"\n  }\n ] \n}",
+ "respuesta": {
+  "clasificacion": [
+   {
+    "id": 1,
+    "codigo": "C000",
+    "motivo": "Información sobre el origen del dataset."
+   },
+   {
+    "id": 2,
+    "codigo": "C000",
+    "motivo": "Cambios en la licencia y contenido del dataset."
+   },
+   {
+    "id": 3,
+    "codigo": "C000",
+    "motiv": "Detalles de auditoría y validación que explican el contenido pero no los datos directamente."
+   }
+  ]
+ }
+}

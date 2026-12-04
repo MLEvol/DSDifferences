@@ -244,16 +244,18 @@ def regla_cabecera_yaml(hA, hB):
         nuevo("valores_categoricos", "Cambian los valores de una columna categórica (class_label): " + " | ".join(cls[:4]),
               None, None, ["dataset_info"])
 
-    # el resto de la cabecera (nombre y cualquier otro campo): otros_metadatos
+    # nombre (pretty_name): C000 en la v0.1 ("nombre" en la tabla de criterios, uso por terceros)
+    if a.get("pretty_name") != b.get("pretty_name"):
+        nuevo("nombre", f"Cambia el nombre del dataset (pretty_name): {a.get('pretty_name') or '—'} → "
+                        f"{b.get('pretty_name') or '—'}", a.get("pretty_name"), b.get("pretty_name"), ["pretty_name"])
+    # el resto de la cabecera (cualquier otro campo): otros_metadatos (C000 o C100, lo decide el modelo)
     vistos = {k for ks in CLAVES_YAML.values() for k in ks} | CLAVES_PROPIAS
     resto = sorted(k for k in set(a) | set(b) if k not in vistos and not str(k).startswith(("extra_gated", "gated"))
                    and json.dumps(a.get(k), sort_keys=True, default=str) != json.dumps(b.get(k), sort_keys=True, default=str))
-    if a.get("pretty_name") != b.get("pretty_name"):
-        resto = ["pretty_name"] + resto
     if resto:
-        nombre = (f"; nombre: {a.get('pretty_name') or '—'} → {b.get('pretty_name') or '—'}"
-                  if "pretty_name" in resto else "")
-        nuevo(OTROS, f"Otros campos de la cabecera YAML del README: {', '.join(resto)}{nombre}", None, None, resto)
+        nuevo(OTROS, f"Otros campos de la cabecera YAML del README: {', '.join(resto)}",
+              "; ".join(f"{k}: {json.dumps(a.get(k), ensure_ascii=False, default=str)[:80]}" for k in resto),
+              "; ".join(f"{k}: {json.dumps(b.get(k), ensure_ascii=False, default=str)[:80]}" for k in resto), resto)
     return out
 
 

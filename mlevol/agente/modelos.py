@@ -9,7 +9,7 @@ from typing import Any, Dict, List, Optional, TypedDict
 
 
 class Cambio(TypedDict, total=False):
-    """Un cambio entre A y B (de C000, de C100 o descartado)."""
+    """Un cambio entre A y B (con su código de la taxonomía v0.1, anotado sin código o descartado)."""
     elemento: str               # fuente, licencia, formato, separador, split, temporal, otros_metadatos, reorganizacion…
     descripcion: str
     valor_A: Optional[str]
@@ -17,18 +17,21 @@ class Cambio(TypedDict, total=False):
     evidencia: Optional[str]    # cita literal o "cabecera YAML del README: <campo>"
     archivo: Optional[str]
     origen: str                 # inventario | regla | modelo | ambos
-    subtipo: str                # temporal: periodo | frecuencia | muestreo; separador: declarado | decimal; C110
+    subtipo: str                # temporal: periodo | frecuencia | muestreo; separador/formato: declarado | decimal |
+                                # tipo | compresion | no_tabular; reorganizacion: resharding | reagrupacion | renombrado |
+                                # no_tabular; fragmentos: filas; LeRobot: lerobot
     regla: str                  # descripción de la regla que coincide con lo que vio el modelo
     de_cabecera: bool
     ajuste: str                 # valor corregido por una regla (sección "Valores corregidos por las reglas")
     agrupados: int              # otros_metadatos del mismo archivo juntados en uno
     interes_c100: str           # reorganización y fragmentos: sí | no… | pendiente…
-    estado_c100: str            # configuraciones: C110 | filas | otras_columnas | sin_cambio
     motivo: str                 # solo en los descartados
     tipo: str                   # solo en otros_cambios_no_c100
-    codigo: str                 # C000, C110… (al final, nodo_c000)
-    nodo: str
-    interes: str
+    clasificacion: str          # otros_metadatos: C000 | C100 según la 4ª pregunta al modelo (4-dic)
+    clasificacion_motivo: str
+    codigo: str                 # código v0.1 (C000, C100, C000/C100, C610, C621, C622, C710…; "—" si no cuenta)
+    nodo: str                   # camino en el árbol v0.1 (taxonomia.codigo_v01)
+    interes: str                # "sí…" si cuenta; "no (…)" con el motivo (P1, P2, Joan) si no
 
 
 class HechosVersion(TypedDict):

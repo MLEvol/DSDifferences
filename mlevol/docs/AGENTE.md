@@ -1,39 +1,28 @@
 # Agente C000 y C100: cambios de metadatos y de fragmentación entre versiones de un dataset
 
-Proyecto aparte de la herramienta de Joan. Detecta, entre dos versiones de un dataset de Hugging Face, los cambios de **metadatos (C000)** y de **fragmentación (C100)**, y los compara con la revisión manual del Excel.
+Proyecto aparte de la herramienta de Joan. Detecta, entre dos versiones de un dataset de Hugging Face, los cambios de **información relacionada (C000, C100)** y de **almacenamiento (C610, C621, C622, C710)**, y los compara con la revisión manual del Excel.
 
-Taxonomía del 20-nov (PostPaper, de Alberto): **"Dataset metadata (C000)"** es lo que antes llamábamos C100, y **"Storage › Fragmentation (C100)"** tiene **Horizontal (C110)** y **Vertical (C120)**. Las dos ramas son de este agente. C120 se descarta y no sale. La carpeta y los archivos conservan el nombre `c100`.
+**Taxonomía v0.1 (4-dic)**: *Dataset Version Differences Taxonomy*, diciembre 2026. Criterios y decisiones en [decisiones/04dic-taxonomia-v01.md](decisiones/04dic-taxonomia-v01.md). Los códigos de los datos (C2xx–C5xx, incluido C323) los da la herramienta de Joan. La carpeta y los archivos conservan el nombre `c100`, y el `.json` la clave `cambios_c100`.
 
-## Taxonomía (20-nov) y de dónde sale cada nodo
+## Taxonomía v0.1 y de dónde sale cada código
 
-Cada cambio del informe lleva su **código**, su **nodo** de la taxonomía y si **interesa**. Cada informe empieza con un resumen nodo por nodo, una tabla con el valor de cada nodo en las dos versiones y la fragmentación de cada versión.
+Cada cambio del informe lleva su **código** v0.1, su **nodo** (camino en el árbol del documento) y si **cuenta**. Lo que no cuenta (P1: no tabular; P2: derivado) se anota con el código "—" y su motivo. Cada informe empieza con un resumen por código.
 
-| Nodo | Cómo lo obtiene el agente | Elemento interno |
+| Código | Qué detecta el agente | Elemento interno |
 |---|---|---|
-| License | Cabecera YAML (normalizada) y modelo | `licencia` |
-| Language | Cabecera YAML (`language`, `multilinguality`) | `idioma` |
-| Modality | Extensiones de los archivos de datos | `modalidad` |
-| Format | Inventario de archivos | `formato` |
-| Source | Modelo (texto del README) y cabecera YAML (`source_datasets`, creadores) | `fuente`, `procedencia` |
-| Temporal › Data collection periods | Regla de rangos de años y modelo | `temporal` (subtipo `periodo`) |
-| Temporal › Frecuencia de recolección o publicación | Regla de frecuencias: *updated monthly*, *scraped every day*, *se actualiza cada mes* | `temporal` (subtipo `frecuencia`) |
-| Temporal › Sampling frequency | Regla de `fps`, `Hz`, `kHz`, `sampling_rate`, *hourly readings*, *5-minute intervals* | `temporal` (subtipo `muestreo`) |
-| Field delimiter | Primeras líneas de los CSV/TSV (coma, punto y coma, tabulador, barra), separador declarado en el texto y separador decimal (3.14 o 3,14) | `separador` |
-| Train/Test split | Modelo y cabecera YAML (`configs`, `dataset_info`) | `split` |
-| Description of categorical values (Order and meaning) | Cabecera YAML (`class_label`): distingue "otras clases" de "las mismas clases en otro orden" | `valores_categoricos` |
-| Other › Relevant › Creation date › Repository | No cambia entre versiones: aparece en los datos por versión | — |
-| Other › Relevant › Creation date › Version | Fecha del commit de cada versión | `fecha_version` |
-| Other › Relevant › Downloads y Likes | Hugging Face solo da el valor **actual**: aparece en los datos por versión, con la fecha de consulta | — |
-| Other › Relevant › Commits y Contributors | Historial de commits hasta cada versión (sin modelo) | `commits`, `contribuidores` |
-| Other › Relevant › Real size | Suma del tamaño de los archivos de datos de cada versión | `tamano_real` |
-| Other › Irrelevant › Declared size | `size_categories` y filas o bytes de `dataset_info`. Se marca "no (irrelevante)" | `tamano_declarado` |
-| Other › Irrelevant › Citation | Sección Citation del README (solo si tiene una cita de verdad), bloques BibTeX y `CITATION.cff`. Se marca "no (irrelevante)" | `cita` |
-| Other › Irrelevant › Libraries, Hosting platforms, Regions | No se reportan | — |
-| Storage › Fragmentation › Horizontal (C110) | Los mismos datos, con las mismas columnas, repartidos de otra forma (re-sharding, renombrar, reagrupar). Regla de fragmentación y regla de reorganización (grupo D) | `reorganizacion` |
-| Archivos añadidos o quitados con las mismas columnas | **No es C110** (propuesta del 21-nov): el diagrama los une, así que son filas nuevas o eliminadas (C421/C422, herramienta de Joan). Se anotan, pero no salen | `fragmentos` |
-| Storage › Fragmentation › Vertical (C120) | Columnas distintas entre archivos: se anota en el informe, pero no sale | — |
-| Storage › Fragmentation (C100) › configuraciones | Configuraciones nuevas o eliminadas de la cabecera YAML: "sí" solo si el par tiene un C110 firme; si son tablas con otras columnas o con más filas, "no" | `configuraciones` |
-| Fuera de la taxonomía (no sale) | Propuesta del 21-nov: tarea, etiquetas libres, nombre, columnas declaradas, acceso y otros cambios de texto (grupo B). Se detectan, pero no salen | — |
+| C000 Context (External) | Licencia, fuente y procedencia, cita, fecha de la versión, commits y contribuidores, tareas, etiquetas, acceso, nombre (`pretty_name`) | `licencia`, `fuente`, `procedencia`, `cita`, `fecha_version`, `commits`, `contribuidores`, `tarea`, `etiquetas_libres`, `acceso`, `nombre` |
+| C100 Semantics (Internal) | Idioma, modalidad, temporal (periodo, frecuencia, muestreo), valores categóricos, datos descriptivos de LeRobot | `idioma`, `modalidad`, `temporal`, `valores_categoricos`, `lerobot_descriptivo` |
+| C100, solo si los archivos no cambian | Lo **declarado**: split, `configs`, formato o separador declarados, rutas de LeRobot. Si refleja un cambio real que ya sale, no cuenta (P2) | `split`, `configuraciones`, `formato`/`separador` (subtipo `declarado`), `lerobot_rutas` |
+| C000 o C100 (modelo) | Texto libre: 4ª pregunta al modelo con las definiciones del documento; sin modelo, `C000/C100` | `otros_metadatos` |
+| C610 Storage location | Archivos tabulares con el mismo contenido que cambian de nombre o de carpeta | `reorganizacion` (subtipo `renombrado`) |
+| C621 Format type | Formato medido en el inventario | `formato` |
+| C622 Format configuration | Separador de campos medido; compresión | `separador`, `formato` (subtipo `compresion`) |
+| C710 Horizontal | Las filas de la misma tabla repartidas de otra forma (re-sharding, reagrupación) | `reorganizacion` (subtipo `resharding`, `reagrupacion`) |
+| C720 Vertical | Columnas distintas entre archivos: se anota, no sale | — |
+| C421/C422 (Joan) | Archivos añadidos o quitados con las mismas columnas: filas nuevas o eliminadas | `fragmentos` |
+| no cuenta (P2) | Tamaño real y declarado, columnas declaradas, contadores y estadísticas de LeRobot | `tamano_real`, `tamano_declarado`, `esquema_declarado`, `lerobot_contadores` |
+| no cuenta (P1) | Reorganización o formato de archivos no tabulares (PDF, vídeos) | `reorganizacion`/`formato` (subtipo `no_tabular`) |
+| C323 (Joan) | Separador decimal: lo da la herramienta de Joan | `separador` (subtipo `decimal`) |
 
 ## Piezas reutilizadas de MLAssetSelection (22-nov)
 
@@ -81,7 +70,7 @@ Ajustes del 21-nov:
 | 3. Preguntar | Para cada versión pregunta al modelo por los 6 elementos de la definición: fuente, licencia, formato, separador, split y temporal. Cada respuesta trae una cita literal y el archivo del que sale. | Sí |
 | 4. Comparar | Le pasa al modelo solo las **diferencias reales** entre los archivos de metadatos (líneas añadidas o eliminadas, archivos nuevos o eliminados) y lo medido en el inventario. El modelo devuelve la lista de cambios, clasificada en: los 6 elementos, `otros_metadatos` (versión, autores, descripción, documentación…) y cambios que **no** son de metadatos (tablas nuevas o eliminadas, archivos ajenos al dataset). | Sí |
 | 5. Reglas | Filtran y completan lo del modelo (ver abajo). | No |
-| 6. Evaluar | Compara lo encontrado con `referencia_c100.csv`, que son las 44 filas del Excel que revisamos como C100 (ahora C000 o C110) clasificadas en los grupos A–E de `revision_C100.md`. | No |
+| 6. Evaluar | Compara lo encontrado con `referencia_c100.csv`, que son las 44 filas del Excel que revisamos como C100 (la evaluación da su código v0.1) clasificadas en los grupos A–E de `revision_C100.md`. | No |
 | Verificar | Comprueba que las versiones de `pares.csv` siguen existiendo y que ningún tag se ha movido. | No |
 
 ## Reglas (sin modelo)
@@ -127,7 +116,8 @@ Los cambios de la cabecera YAML y de modalidad se reportan con su propia categor
 | `agente/` | El agente (ver "Estructura" y `docs/ARQUITECTURA.md`). |
 | `agente/externos/normalizacion_mlasset.py` | Piezas reutilizadas de MLAssetSelection (idiomas, alias de licencias, reintentos), con su atribución en la cabecera. |
 | `tests/` | Test de regresión y tests de reglas (ver "Tests"). |
-| `resultados_referencia/` | Resultados de referencia del test de regresión (línea base del 22-nov). |
+| `resultados_referencia_v01/` | Resultados de referencia del test de regresión (taxonomía v0.1, 4-dic). |
+| `resultados_referencia/` | Referencia anterior (taxonomía del 20-nov, línea base del 22-nov): se conserva para el historial. |
 | `docs/` | `ARQUITECTURA.md` (flujo, módulos, cómo añadir una regla) y `decisiones/` (interpretaciones de la taxonomía). |
 | `pares.csv` | Los 20 pares: repositorio y commits de A y B (fijados el 12-nov; el tag original queda en `etiqueta_a` y `etiqueta_b`). |
 | `referencia_c100.csv` | La revisión manual de las 44 filas (43 + la 133 del 16-nov) (fila del Excel, par, grupo, elemento, subtipo B1–B8 y si es C100). |
@@ -156,7 +146,7 @@ agente_c100.py            envoltorio: los comandos de siempre (llama a agente.cl
 agente/
   cli.py                  comandos y argumentos
   config.py               rutas, umbrales y constantes (UMBRAL_REPETIDAS, MAX_*…)
-  taxonomia.py            NODO, ARBOL, C110, C120, CONFIGS, FUERA_ESQUEMA, nodo_c000
+  taxonomia.py            ARBOL_V01, NOMBRE, CORTO, codigo_v01, clasificar, cambios_fisicos (taxonomía v0.1)
   modelos.py              tipos de Cambio, HechosVersion y ResultadoPar
   pipeline.py             analizar(): el orden de las reglas (REGLAS), con el porqué de cada posición
   hf/                     cliente de Hugging Face (reintentos) y carpetas de cache/
@@ -224,7 +214,7 @@ venv/Scripts/python -m unittest discover -s tests                         # todo
 ```
 
 - **Tests de reglas** (`tests/test_reglas_*.py`): pares sintéticos con inventarios y textos mínimos de `tests/fixtures/`. Cubren licencia y archivo inexistente (P15), separador por cabecera (N08), cita con marcas reales (P20), fragmentación C110 frente a filas nuevas y temporal por subtipo. Usan una `cache/` temporal: no tocan la de verdad.
-- **Test de regresión** (`tests/test_regresion.py`): corre `analizar todos` con `pares.csv` y con `pares_nuevos.csv` (`--backend ollama --modelo qwen2.5:7b`) y `evaluar`, y compara `resultados/` con `resultados_referencia/`. Ignora las líneas con "consultado" y `ultima_ejecucion.txt`, y falla si cambia algo en `cache/`. Como las respuestas del modelo están guardadas, no llama al modelo; si un prompt cambia, sí lo llama y la diferencia aparece en `resultados/<par>_llm/`.
+- **Test de regresión** (`tests/test_regresion.py`): corre `analizar todos` con `pares.csv` y con `pares_nuevos.csv` (`--backend ollama --modelo qwen2.5:7b`) y `evaluar`, y compara `resultados/` con `resultados_referencia_v01/` (otra carpeta con `MLEVOL_REFERENCIA`). Ignora las líneas con "consultado" y `ultima_ejecucion.txt`, y falla si cambia algo en `cache/`. Como las respuestas del modelo están guardadas, no llama al modelo; si un prompt cambia, sí lo llama y la diferencia aparece en `resultados/<par>_llm/`.
 
 ## Qué esperar en la evaluación
 

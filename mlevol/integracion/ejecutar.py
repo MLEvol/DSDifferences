@@ -13,6 +13,8 @@ Pasos (con las funciones de Joan y del agente; nada de Joan se modifica, los cam
      <salida>/agente/tiempos_agente.csv (o tiempos_agente_sin_conexion.csv), con texto_metadatos_cambia,
      usa_modelo y seg_modelo.
   6. Informe común: <salida>/informe_comun.csv y .md (sin tiempos: dos ejecuciones iguales dan el mismo archivo).
+     Además, los códigos en el formato de Joan: <salida>/formato_joan/ (change_classification.csv con todo,
+     change_classification_mlevol.csv y change_evidence.csv).
 --sin-conexion: solo 4-6, sobre lo que ya hay en <salida>, con HF_HUB_OFFLINE=1 y la guardia de sockets.
 """
 import argparse
@@ -234,7 +236,7 @@ def main(argv=None):
     if aviso:
         print(aviso)
 
-    from integracion import descarga, informe, joan
+    from integracion import descarga, formato_joan, informe, joan
     registro = joan.Registro()
     J = joan.cargar(sin_conexion=args.sin_conexion)
     umbral_codigo = joan.aplicar_umbral(J.es, args.horas, registro)
@@ -329,12 +331,17 @@ def main(argv=None):
             resultados_disco[q["par"]] = json.loads(ruta.read_text(encoding="utf-8"))
     eleg = sorted((salida / "joan").glob("run_*/eligibility_report.csv"))
     umbrales = {"umbral_base_h": umbral_codigo, "umbral_aplicado_h": args.horas}
+    clasificacion_joan = comun.leer_csv(run_dir / "change_classification.csv")
     filas = informe.filas_informe(
-        pares, status, comun.leer_csv(run_dir / "change_classification.csv"), comun.leer_csv(versions_csv),
+        pares, status, clasificacion_joan, comun.leer_csv(versions_csv),
         comun.leer_csv(eleg[-1]) if eleg else [], resultados_disco, estados, registro.criterios, man,
         informe.json_de_datos(salida, pares, formatos), umbrales=umbrales)
     nombre = "informe_comun_sin_conexion" if args.sin_conexion else "informe_comun"
     ruta_inf = informe.escribir(salida, filas, J.output.CODE_DESCRIPTIONS, umbrales=umbrales)
+    # (4-dic) los mismos resultados en el formato de Joan (change_classification.csv…), en NUESTRA carpeta de salida
+    carpeta_joan = salida / (f"{formato_joan.CARPETA}_sin_conexion" if args.sin_conexion else formato_joan.CARPETA)
+    formato_joan.escribir(carpeta_joan, pares, resultados_disco, clasificacion_joan)
+    info["formato_joan"] = str(carpeta_joan)
     if args.sin_conexion:      # no se pisa el informe con conexión: se guarda con otro nombre
         for ext in (".csv", ".md"):
             (salida / f"informe_comun{ext}").replace(salida / f"{nombre}{ext}")

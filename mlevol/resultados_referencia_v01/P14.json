@@ -1,0 +1,158 @@
+{
+ "par": "P14",
+ "repo": "InstaDeepAI/nucleotide_transformer_downstream_tasks_revised",
+ "version_A": "0e1a4d6cc9ab37240cbf978a4e0ddac0ad711065",
+ "version_B": "b9b9e4197fd56460665cdab46494315dafb8aa8d",
+ "sha_A": "0e1a4d6cc9ab37240cbf978a4e0ddac0ad711065",
+ "sha_B": "b9b9e4197fd56460665cdab46494315dafb8aa8d",
+ "backend": "ollama",
+ "modelo": "qwen2.5:7b",
+ "respuestas_A": {
+  "fuente": {
+   "valor": "ENCODE: Histone ChIP-seq data for 10 histone marks in the K562 human cell line; Screen: Human enhancer elements from ENCODE's SCREEN database; Eukaryotic Promoter Database and GENCODE: For promoter sequences.",
+   "evidencia": "- [ENCODE](https://www.encodeproject.org/): Histone ChIP-seq data for 10 histone marks in the K562 human cell line were obtained from ENCODE. \n- [Screen](https://screen.wenglab.org/): Human enhancer elements were retrieved from ENCODE's SCREEN database.\n- [Eukaryotic Promoter Database](https://epd.expasy.org/epd/): We downloaded all human promoters from the Eukaryotic Promoter Database,\n- [GENCODE](https://www.gencodegenes.org/human/release_44.html): We obtained all human annotated splice sites from GENCODE V44 gene annotation.",
+   "archivo": "README.md"
+  },
+  "licencia": {
+   "valor": null,
+   "evidencia": null,
+   "archivo": null
+  },
+  "formato": {
+   "valor": ".fna, .parquet",
+   "evidencia": "Formatos: .fna: 34, .parquet: 36",
+   "archivo": "README.md"
+  },
+  "separador": {
+   "valor": null,
+   "evidencia": null,
+   "archivo": null
+  },
+  "split": {
+   "valor": "train/test split with varying sizes depending on task; train set size is always 30,000 sequences except for H2AFZ (1584), H3K9ac (1004) and H3K9me3 (850); test set size varies between 776 to 3,000 sequences per task.",
+   "evidencia": "- Number of train sequences | Number of test sequences\n| ------------------------- | ------------------------\n| 30,000                    | 1,584                    \n| 5,062                     | 212                      \n| 30,000                    | 1,372                    \n| 30,000                    | 3,000                    \n| 30,000                    | 3,000                    \n| 30,000                    | 3,000                    \n| 30,000                    | 3,000                    \n| 30,000                    | 3,000                    \n| 30,000                    | 3,000                    \n| 30,000                    | 1,616                    \n| 30,000                    | 3,000                    \n| 30,000                    | 3,000                    \n| 30,000                    | 3,000                    \n| 30,000                    | 2,138                    \n| 30,000                    | 776                      \n| 23,274                    | 1,004                    \n| 27,438                    | 850                      \n| 30,000                    | 2,270                    ",
+   "archivo": "README.md"
+  },
+  "temporal": {
+   "valor": null,
+   "evidencia": null,
+   "archivo": null
+  }
+ },
+ "respuestas_B": {
+  "fuente": {
+   "valor": "ENCODE: Histone ChIP-seq data for 10 histone marks in the K562 human cell line; Screen: Human enhancer elements from ENCODE's SCREEN database; Eukaryotic Promoter Database and GENCODE: For promoter sequences.",
+   "evidencia": "- [ENCODE](https://www.encodeproject.org/): Histone ChIP-seq data for 10 histone marks in the K562 human cell line were obtained from ENCODE. \n- [Screen](https://screen.wenglab.org/): Human enhancer elements were retrieved from ENCODE's SCREEN database.\n- [Eukaryotic Promoter Database](https://epd.expasy.org/epd/): We downloaded all human promoters from the Eukaryotic Promoter Database,\n- [GENCODE](https://www.gencodegenes.org/human/release_44.html): We obtained all human annotated splice sites from GENCODE V44 gene annotation.",
+   "archivo": "README.md"
+  },
+  "licencia": {
+   "valor": null,
+   "evidencia": null,
+   "archivo": null
+  },
+  "formato": {
+   "valor": ".fna, .parquet",
+   "evidencia": "- H2AFZ/test.parquet (1445054 bytes)\n- H3K27ac/train.fna (31316662 bytes)",
+   "archivo": "README.md"
+  },
+  "separador": {
+   "valor": null,
+   "evidencia": null,
+   "archivo": null
+  },
+  "split": {
+   "valor": "train: 30,000 sequences; test: 3,000 to 3,084 sequences depending on task. All tasks have similar sizes for train and test sets.",
+   "evidencia": "| Task                  | Number of train sequences | Number of test sequences |\n| --------------------- | ------------------------- | ------------------------ |\n| promoter_all          | 30,000                    | 1,584                    |\n| ...                   | ...                       | ...                      |\n| H4K20me1              | 30,000                    | 2,270                    |",
+   "archivo": "README.md"
+  },
+  "temporal": {
+   "valor": null,
+   "evidencia": null,
+   "archivo": null
+  }
+ },
+ "cambios_c100": [
+  {
+   "elemento": "fecha_version",
+   "descripcion": "Fecha de creación de la versión: 2025-06-29 → 2025-06-30",
+   "valor_A": "2025-06-29",
+   "valor_B": "2025-06-30",
+   "evidencia": "fecha del commit de cada versión",
+   "archivo": "(historial)",
+   "origen": "regla",
+   "codigo": "C000",
+   "nodo": "Related Information › External (C000) › fecha_version",
+   "interes": "sí"
+  },
+  {
+   "elemento": "commits",
+   "descripcion": "Commits hasta cada versión: 23 → 24 (+1 entre A y B); 0 días entre las dos versiones",
+   "valor_A": "23 (versión del 2025-06-29)",
+   "valor_B": "24 (versión del 2025-06-30)",
+   "evidencia": "historial de commits de Hugging Face",
+   "archivo": "(historial)",
+   "origen": "regla",
+   "codigo": "C000",
+   "nodo": "Related Information › External (C000) › commits",
+   "interes": "sí"
+  },
+  {
+   "elemento": "tamano_real",
+   "descripcion": "Tamaño real de los archivos de datos: 593.0 MB → 591.1 MB (-0%)",
+   "valor_A": "593.0 MB",
+   "valor_B": "591.1 MB",
+   "evidencia": "tamaño de los archivos de datos en la lista del repositorio",
+   "archivo": "(inventario)",
+   "origen": "regla",
+   "codigo": "—",
+   "nodo": "no cuenta › tamano_real",
+   "interes": "no (derivada, P2: refleja otro cambio)"
+  }
+ ],
+ "otros_cambios_no_c100": [],
+ "descartados": [],
+ "esquema": "taxonomía v0.1 (diciembre 2026)",
+ "cambios_fisicos": [],
+ "fragmentacion": {
+  "A": [
+   "36 archivos (.parquet) — columnas: label, name, sequence — p. ej. H2AFZ/test.parquet"
+  ],
+  "B": [
+   "36 archivos (.parquet) — columnas: label, name, sequence, task — p. ej. H2AFZ/test.parquet"
+  ],
+  "vertical": [],
+  "nuevas": []
+ },
+ "datos_version": {
+  "A": {
+   "License (C000)": "—",
+   "Language (C100)": "—",
+   "Modality (C100)": "tabular o texto",
+   "Format type (C621)": ".fna (34), .parquet (36)",
+   "Field delimiter (C622)": "—",
+   "Separador decimal (C323, lo da Joan)": "—",
+   "Commits hasta la versión (C000)": "23",
+   "Contributors hasta la versión (C000)": "3",
+   "Fecha de la versión (commit, C000)": "2025-06-29",
+   "Fecha de creación del repositorio (C000)": "2024-04-08",
+   "Tamaño real de los datos (no cuenta: derivado, P2)": "593.0 MB",
+   "Tamaño declarado (no cuenta: derivado, P2)": "—",
+   "Downloads / Likes (C000; valor actual, no de la versión)": "7535 / 16 (consultado 2026-11-19)"
+  },
+  "B": {
+   "License (C000)": "—",
+   "Language (C100)": "—",
+   "Modality (C100)": "tabular o texto",
+   "Format type (C621)": ".fna (34), .parquet (36)",
+   "Field delimiter (C622)": "—",
+   "Separador decimal (C323, lo da Joan)": "—",
+   "Commits hasta la versión (C000)": "24",
+   "Contributors hasta la versión (C000)": "3",
+   "Fecha de la versión (commit, C000)": "2025-06-30",
+   "Fecha de creación del repositorio (C000)": "2024-04-08",
+   "Tamaño real de los datos (no cuenta: derivado, P2)": "591.1 MB",
+   "Tamaño declarado (no cuenta: derivado, P2)": "—",
+   "Downloads / Likes (C000; valor actual, no de la versión)": "7535 / 16 (consultado 2026-11-19)"
+  }
+ }
+}

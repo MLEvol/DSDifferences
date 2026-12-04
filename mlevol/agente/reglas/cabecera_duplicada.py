@@ -45,7 +45,7 @@ class CabeceraDuplicada(Regla):
                                    "las reglas de la cabecera")
                     sin_sosten.append(c)
             # (21-nov, P07 y P09) un split del modelo cuya cita son las líneas de `configs` de la cabecera es el
-            # mismo cambio que las configuraciones nuevas o eliminadas, que se clasifican con la fragmentación (C100)
+            # mismo cambio que las configuraciones nuevas o eliminadas, que ya reporta la regla de la cabecera
             if any(c["elemento"] == "configuraciones" for c in cambios):
                 for c in cambios:
                     if c.get("origen") == "modelo" and c["elemento"] == "split" and c not in sin_sosten \
@@ -53,7 +53,7 @@ class CabeceraDuplicada(Regla):
                             and tiene_respaldo(c.get("evidencia"), texto_cab) \
                             and not tiene_respaldo(c.get("evidencia"), texto_resto):
                         c["motivo"] = ("la cita son las configuraciones (`configs`) de la cabecera YAML: es el mismo "
-                                       "cambio que las configuraciones, que se clasifican con la fragmentación (C100)")
+                                       "cambio que las configuraciones, que ya reporta la regla de la cabecera YAML")
                         sin_sosten.append(c)
             # (23-nov, P11) un split del modelo cuya cita son líneas de `dataset_info` (splits:, num_bytes,
             # num_examples, dataset_size, download_size) es el tamaño declarado, no un split nuevo, SOLO si la

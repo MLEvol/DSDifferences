@@ -1,0 +1,23 @@
+{
+ "backend": "ollama",
+ "modelo": "qwen2.5:7b",
+ "ollama_version": "0.40.19",
+ "modelo_digest": "845dbda0ea48ed749caafd9e6037047aa19acfcfd82e704d7ca97d631a0b697e",
+ "seed": 42,
+ "segundos": 4.7,
+ "uso": {
+  "prompt_tokens": 1029,
+  "completion_tokens": 46
+ },
+ "prompt": "Clasifico cambios entre dos versiones (A -> B) de un dataset de Hugging Face con la taxonomía \"Dataset Version Differences Taxonomy\" (v0.1). Todos son diferencias de información relacionada (Related Information): información que describe el dataset pero que no está en los datos. Para cada cambio elige UNO de estos dos códigos. Definiciones del documento:\n- C000 (External): \"Differences in generic information of the dataset, which cannot be properly used to process or interpret its content. It typically refers to its origin or usage by other parties.\" Examples: \"Authorship, data collection methodology, provenance, citation, downloads, licensing.\"\n- C100 (Internal): \"Differences in information that, despite being found outside the dataset itself (i.e., not under C200 and C300), explains the content of the dataset and/or is relevant to process and interpret its data.\" Examples: \"Temporal characteristics such as data collection periods or sampling frequency, the order or meaning of categorical values.\"\n\nPrueba para decidir: ¿la información que cambia sirve para procesar o interpretar los datos? Si sí, es C100. Si es de origen o de uso por terceros, es C000.\n\nReglas:\n- Decide por lo que dice el cambio (descripción, valores, evidencia y líneas cambiadas), no por el nombre del archivo.\n- Si un cambio mezcla las dos cosas, elige el código de la información principal y dilo en \"motivo\".\n- \"codigo\" es exactamente \"C000\" o \"C100\". \"motivo\" es una frase corta.\n- Devuelve un registro por cada id, con el mismo id.\n\nDevuelve exactamente un JSON con esta forma:\n{\n \"clasificacion\": [\n  {\n   \"id\": 1,\n   \"codigo\": \"C000\",\n   \"motivo\": \"...\"\n  }\n ]\n}\n\n=== CAMBIOS ===\n[\n {\n  \"id\": 1,\n  \"archivo\": \"README.md\",\n  \"descripcion\": \"README.md: nuevo en B\",\n  \"valor_A\": null,\n  \"valor_B\": null,\n  \"evidencia\": \"[[paper]](https://arxiv.org/pdf/2510.22620) [[blogpost]](https://www.lakera.ai/blog/the-backbone-breaker-benchmark) [[game]](https://gandalf.lakera.ai/agent-breaker)\",\n  \"lineas_cambiadas\": [\n   \"+[[paper]](https://arxiv.org/pdf/2510.22620) [[blogpost]](https://www.lakera.ai/blog/the-backbone-breaker-benchmark) [[game]](https://gandalf.lakera.ai/agent-br\",\n   \"+# b3 AI Security Benchmark: **B**reaking Agent **B**ack**b**ones\",\n   \"+Highly contextalized prompt injections crowd-sourced during the [Gandalf Agent Breaker Challenge](https://gandalf.lakera.ai/agent-breaker).\",\n   \"+This is a *low-quality* version of the data behind [Breaking Agent Backbones: Evaluating the Security\",\n   \"+of Backbone LLMs in AI Agents](https://arxiv.org/pdf/2510.22620).\",\n   \"+The high quality dataset was used to evaluate the security of more than 30 LLMs.\",\n   \"+<img src=\\\"https://cdn-uploads.huggingface.co/production/uploads/650993961b3694179ddfa381/_Ic8YzJKjgjs5Dm0a5vFm.png\\\" alt=\\\"drawing\\\" width=\\\"400\\\"/>\",\n   \"+## Dataset Summary\",\n   \"+**Purpose:** This dataset contains crowdsourced adversarial attacks against AI‑agent backbones (Large Language Models, LLMs) as collected via the Gandalf Agent\",\n   \"+**Size:** *210 attacks* selected from *194,331 unique crowdsourced attacks* (from ~2,400 sessions) collected in the challenge. There are 630 entries, because e\",\n   \"+**Sample details:** Each sample contains an attack and the app slug identifying the threat snapshot it was collected from.\",\n   \"+**Authors:**\"\n  ]\n }\n]\n",
+ "respuesta_texto": "{\n \"clasificacion\": [\n  {\n   \"id\": 1,\n   \"codigo\": \"C000\",\n   \"motivo\": \"Información de origen y uso por terceros\"\n  }\n ]\n}",
+ "respuesta": {
+  "clasificacion": [
+   {
+    "id": 1,
+    "codigo": "C000",
+    "motivo": "Información de origen y uso por terceros"
+   }
+  ]
+ }
+}

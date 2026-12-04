@@ -1,9 +1,14 @@
 # Decisiones de interpretación de la taxonomía
 
+**Desde el 4-dic rige la taxonomía v0.1: [04dic-taxonomia-v01.md](04dic-taxonomia-v01.md).** Las decisiones del 21-nov
+se conservan como historia; con la v0.1, "C110" es C710 (o C610 si solo cambian los nombres), "C120" es C720, la 06
+("fuera de la taxonomía") ya no rige (P4: todo es C000 o C100) y la 07 (P03 → split) cambia por la regla de derivadas.
+
 Interpretaciones ya implementadas en el agente. Las 10 del 21-nov salen de `resultados/propuestas_C000_C100_21nov.pdf` (sección 2) y están pendientes de confirmar por Alberto. Las 1 a 6 son interpretaciones del diagrama MultiFile; las 7 a 10, reclasificaciones de filas del Excel.
 
 | Archivo | Decisión |
 |---|---|
+| [04dic-taxonomia-v01.md](04dic-taxonomia-v01.md) | **Taxonomía v0.1**: códigos, P1/P2/P4 y regla única de derivadas para lo declarado |
 | [21nov-01-que-es-c110.md](21nov-01-que-es-c110.md) | C110 = los mismos datos repartidos de otra forma |
 | [21nov-02-archivos-anadidos-no-son-c110.md](21nov-02-archivos-anadidos-no-son-c110.md) | Archivos añadidos o quitados con las mismas columnas: filas nuevas o eliminadas (C421/C422) |
 | [21nov-03-grupo-c-no-sale.md](21nov-03-grupo-c-no-sale.md) | El grupo C no sale como C100 |

@@ -1,0 +1,43 @@
+{
+ "backend": "ollama",
+ "modelo": "qwen2.5:7b",
+ "segundos": 14.4,
+ "uso": {
+  "prompt_tokens": 793,
+  "completion_tokens": 196
+ },
+ "prompt": "Te paso los metadatos de UNA versión de un dataset de Hugging Face.\n\nResponde estas 6 preguntas sobre el dataset en su conjunto:\n- fuente: de dónde provienen los datos (quién los recolectó o generó, cómo, de qué dataset o sitio derivan) y dónde se aloja o publica el dataset (URL de origen).\n- licencia: licencia o términos de uso del dataset.\n- formato: formato(s) de archivo en que se distribuyen los datos (csv, parquet, jsonl, json, arrow...).\n- separador: delimitador de campos de los archivos de texto tabulares (csv/tsv). \"no aplica\" si no hay archivos de ese tipo.\n- split: particiones de los datos (train/validation/test u otras), sus tamaños y cómo se construyeron.\n- temporal: periodo en que se recolectaron los datos, años o fechas que cubren los datos, frecuencia de muestreo (p. ej. fps, Hz) y fechas de actualización del contenido. NO cuenta la fecha de publicación de la versión ni la fecha de un commit.\n\nReglas:\n- Usa solo lo que aparece en los archivos o en los datos medidos automáticamente.\n- \"valor\" es un resumen corto (máximo 300 caracteres) y concreto: nombres, números, fechas.\n- \"evidencia\" es una cita literal del archivo indicado en \"archivo\".\n- Si el dato no aparece, \"valor\": null.\n\nDevuelve exactamente este JSON:\n{\n \"fuente\": {\n  \"valor\": \"texto o null\",\n  \"evidencia\": \"cita literal o null\",\n  \"archivo\": \"ruta o null\"\n },\n \"licencia\": {\n  \"valor\": \"texto o null\",\n  \"evidencia\": \"cita literal o null\",\n  \"archivo\": \"ruta o null\"\n },\n \"formato\": {\n  \"valor\": \"texto o null\",\n  \"evidencia\": \"cita literal o null\",\n  \"archivo\": \"ruta o null\"\n },\n \"separador\": {\n  \"valor\": \"texto o null\",\n  \"evidencia\": \"cita literal o null\",\n  \"archivo\": \"ruta o null\"\n },\n \"split\": {\n  \"valor\": \"texto o null\",\n  \"evidencia\": \"cita literal o null\",\n  \"archivo\": \"ruta o null\"\n },\n \"temporal\": {\n  \"valor\": \"texto o null\",\n  \"evidencia\": \"cita literal o null\",\n  \"archivo\": \"ruta o null\"\n }\n}\n\n=== METADATOS ===\nRepositorio: fvillena/spanish_diagnostics  (revisión 546b180847bc1db343ef585bc3b706b6e725a7b8, commit 546b180)\n\n## Archivos de datos (2)\nFormatos: .csv: 1, .py: 1\n- spanish_diagnostics.csv (6847038 bytes)\n- spanish_diagnostics.py (1666 bytes)\n\n## Datos medidos automáticamente\n- Separador detectado en spanish_diagnostics.csv: coma (,)\n\n## Archivos de metadatos\n",
+ "respuesta_texto": "{\n \"fuente\": {\n  \"valor\": null,\n  \"evidencia\": null,\n  \"archivo\": null\n },\n \"licencia\": {\n  \"valor\": null,\n  \"evidencia\": null,\n  \"archivo\": null\n },\n \"formato\": {\n  \"valor\": \".csv\",\n  \"evidencia\": \"- spanish_diagnostics.csv (6847038 bytes)\",\n  \"archivo\": \"spanish_diagnostics.csv\"\n },\n \"separador\": {\n  \"valor\": \",\",\n  \"evidencia\": \"- Separador detectado en spanish_diagnostics.csv: coma (,)\",\n  \"archivo\": \"spanish_diagnostics.csv\"\n },\n \"split\": {\n  \"valor\": null,\n  \"evidencia\": null,\n  \"archivo\": null\n },\n \"temporal\": {\n  \"valor\": null,\n  \"evidencia\": null,\n  \"archivo\": null\n }\n}",
+ "respuesta": {
+  "fuente": {
+   "valor": null,
+   "evidencia": null,
+   "archivo": null
+  },
+  "licencia": {
+   "valor": null,
+   "evidencia": null,
+   "archivo": null
+  },
+  "formato": {
+   "valor": ".csv",
+   "evidencia": "- spanish_diagnostics.csv (6847038 bytes)",
+   "archivo": "spanish_diagnostics.csv"
+  },
+  "separador": {
+   "valor": ",",
+   "evidencia": "- Separador detectado en spanish_diagnostics.csv: coma (,)",
+   "archivo": "spanish_diagnostics.csv"
+  },
+  "split": {
+   "valor": null,
+   "evidencia": null,
+   "archivo": null
+  },
+  "temporal": {
+   "valor": null,
+   "evidencia": null,
+   "archivo": null
+  }
+ }
+}

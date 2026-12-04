@@ -6,7 +6,7 @@ repositorio (`src/`, `tests/`, `warehouse/`, `ui/`).
 
 Las dos herramientas funcionan juntas, sobre los **mismos pares de versiones** y la **misma caché de Hugging Face**
 (sin descargar dos veces), y dan un **informe común por par**: los códigos de Joan (cambios en los datos,
-C2xx–C5xx) al lado de los del agente (metadatos C000 y fragmentación C100/C110/C120). También siguen funcionando por
+C2xx–C5xx) al lado de los del agente (taxonomía v0.1: C000, C100, C610, C621, C622, C710). También siguen funcionando por
 separado.
 
 - **Herramienta de Joan:** igual que siempre. Ningún archivo suyo se modifica.
@@ -83,6 +83,12 @@ venv_descarga/bin/python -m mlevol descargar --versiones versions.csv --salida /
    (con `texto_metadatos_cambia`, `usa_modelo` y `seg_modelo`) van en `<salida>/agente/tiempos_agente.csv`
    (`tiempos_agente_sin_conexion.csv` sin conexión) y el total de segundos de modelo en `informe_comun*.json`.
 6. **Informe común:** `<salida>/informe_comun.csv` y `.md`. Sin conexión se llaman `informe_comun_sin_conexion.*`.
+   Además, **en el formato de Joan** (4-dic), en `<salida>/formato_joan/` (sin conexión, `formato_joan_sin_conexion/`):
+   `change_classification.csv` (las filas de Joan y las nuestras, con sus columnas `dataset_id, version_from,
+   version_to, code, description`), `change_classification_mlevol.csv` (solo las nuestras) y `change_evidence.csv`
+   (una fila por cambio del agente, con evidencia, archivo, origen e interés). Solo códigos que cuentan; el texto libre
+   sin decidir (`C000/C100`) y lo que no cuenta van solo en la evidencia. Para que su interfaz muestre nuestros
+   códigos hace falta un cambio de su lado: `docs/propuesta_joan_interfaz/`.
 
 El paso 4 deja en `<salida>/joan/run_N/` los archivos de siempre de Joan: `comparison_status.csv` y
 `change_classification.csv`.
@@ -130,7 +136,7 @@ espacios, tabuladores y finales de línea no cuentan), es distinto entre A y B; 
 eliminado o con otra ruta también cuenta. No cuentan la lista de archivos de datos ni los formatos o separadores
 medidos (el modelo también los ve, pero de eso se ocupan las reglas del inventario y de la fragmentación).
 
-Calidad en los pares de referencia (P01–P20, N01–N08, con las respuestas de `ollama` de `resultados_referencia/`):
+Calidad en los pares de referencia (P01–P20, N01–N08, con las respuestas de `ollama` de `resultados_referencia/`; desde el 4-dic, la referencia del test de regresión es `resultados_referencia_v01/`):
 el texto cambia en 23 de 28 pares; en esos, `mixto` da lo mismo que `ollama`. En los 5 restantes (P12, P14, P18,
 N07, N08) no se pierde ningún cambio C000/C110 ni cambia `evaluacion.md` (solo la columna «Modelo»). La única
 diferencia: en N08 `ollama` añadía, fuera de C000, un `tablas_nuevas_o_eliminadas` que solo veía el modelo en la
@@ -165,9 +171,11 @@ Antes de bajar cada par se calcula la ruta más larga que va a crear. Si pasa de
 
 ## Códigos de la taxonomía: `mlevol/taxonomia.json`
 
-Es el **único sitio** de los códigos del agente y de sus nodos: C000, C100, C110, C120, la etiqueta de filas
-`C421/C422 (Joan)` y los nombres de nodo. Lo leen el agente (`agente/config.py`, `agente/taxonomia.py`, reglas,
-informes y evaluación) y el informe común.
+Es el **único sitio** de los códigos del agente (taxonomía v0.1, 4-dic): el árbol del documento con sus nombres
+(`arbol_v01`; nombre corto solo para C000 "Context" y C100 "Semantics"), el papel de cada elemento (`elementos`), los
+motivos de lo que no cuenta (P1, P2) y la etiqueta de filas `C421/C422 (Joan)`. Lo leen el agente (`agente/config.py`,
+`agente/taxonomia.py`, reglas, informes y evaluación), el informe común y el exportador al formato de Joan. Criterios
+en `docs/decisiones/04dic-taxonomia-v01.md`.
 
 Los textos llevan `{horizontal}`, `{vertical}`… y se completan con los códigos. Así, reorganizar los códigos es editar
 ese archivo y las pruebas que comprueban los valores (`tests/test_integracion_taxonomia.py`). `MLEVOL_TAXONOMIA`
@@ -224,7 +232,7 @@ mlevol/
   agente/  agente_c100.py                el agente (docs/AGENTE.md, docs/ARQUITECTURA.md)
   servidor/                              kit de medición (LEEME_medicion.md); descargar_pares.py usa integracion/descarga.py
   tests/                                 47 del agente + test_integracion_*.py; fixtures/prueba_sep.zip
-  pares.csv  pares_nuevos.csv  referencia_c100.csv  resultados_referencia/
+  pares.csv  pares_nuevos.csv  referencia_c100.csv  resultados_referencia/  resultados_referencia_v01/
 ```
 
 ## Código reutilizado de MLAssetSelection

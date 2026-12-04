@@ -140,3 +140,36 @@ Devuelve exactamente un JSON con esta forma:
 === DIFERENCIAS ENTRE LOS ARCHIVOS DE METADATOS ===
 {diff}
 """
+
+
+# ================================================================================
+# 5. CLASIFICAR EL TEXTO LIBRE EN C000 O C100 (taxonomía v0.1, 4-dic)
+# ================================================================================
+# Definiciones LITERALES del documento "Dataset Version Differences Taxonomy (v0.1, December 2026)" y la prueba de
+# criterios_taxonomia_v01.md. Es una pregunta aparte: las tres preguntas anteriores no cambian (su caché se reutiliza).
+DEFINICIONES_V01 = """\
+- C000 (External): "Differences in generic information of the dataset, which cannot be properly used to process or interpret its content. It typically refers to its origin or usage by other parties." Examples: "Authorship, data collection methodology, provenance, citation, downloads, licensing."
+- C100 (Internal): "Differences in information that, despite being found outside the dataset itself (i.e., not under C200 and C300), explains the content of the dataset and/or is relevant to process and interpret its data." Examples: "Temporal characteristics such as data collection periods or sampling frequency, the order or meaning of categorical values.\""""
+
+
+def prompt_clasificacion(items):
+    """Prompt de la 4ª pregunta: cada cambio de texto libre (otros_metadatos) es C000 o C100.
+    items: [{"id", "archivo", "descripcion", "valor_A", "valor_B", "evidencia", "lineas_cambiadas"?}]."""
+    ejemplo = {"clasificacion": [{"id": 1, "codigo": "C000", "motivo": "..."}]}
+    return f"""Clasifico cambios entre dos versiones (A -> B) de un dataset de Hugging Face con la taxonomía "Dataset Version Differences Taxonomy" (v0.1). Todos son diferencias de información relacionada (Related Information): información que describe el dataset pero que no está en los datos. Para cada cambio elige UNO de estos dos códigos. Definiciones del documento:
+{DEFINICIONES_V01}
+
+Prueba para decidir: ¿la información que cambia sirve para procesar o interpretar los datos? Si sí, es C100. Si es de origen o de uso por terceros, es C000.
+
+Reglas:
+- Decide por lo que dice el cambio (descripción, valores, evidencia y líneas cambiadas), no por el nombre del archivo.
+- Si un cambio mezcla las dos cosas, elige el código de la información principal y dilo en "motivo".
+- "codigo" es exactamente "C000" o "C100". "motivo" es una frase corta.
+- Devuelve un registro por cada id, con el mismo id.
+
+Devuelve exactamente un JSON con esta forma:
+{json.dumps(ejemplo, ensure_ascii=False, indent=1)}
+
+=== CAMBIOS ===
+{json.dumps(items, ensure_ascii=False, indent=1)}
+"""

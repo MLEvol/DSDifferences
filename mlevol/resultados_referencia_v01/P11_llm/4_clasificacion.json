@@ -1,0 +1,23 @@
+{
+ "backend": "ollama",
+ "modelo": "qwen2.5:7b",
+ "ollama_version": "0.40.19",
+ "modelo_digest": "845dbda0ea48ed749caafd9e6037047aa19acfcfd82e704d7ca97d631a0b697e",
+ "seed": 42,
+ "segundos": 5.1,
+ "uso": {
+  "prompt_tokens": 818,
+  "completion_tokens": 58
+ },
+ "prompt": "Clasifico cambios entre dos versiones (A -> B) de un dataset de Hugging Face con la taxonomía \"Dataset Version Differences Taxonomy\" (v0.1). Todos son diferencias de información relacionada (Related Information): información que describe el dataset pero que no está en los datos. Para cada cambio elige UNO de estos dos códigos. Definiciones del documento:\n- C000 (External): \"Differences in generic information of the dataset, which cannot be properly used to process or interpret its content. It typically refers to its origin or usage by other parties.\" Examples: \"Authorship, data collection methodology, provenance, citation, downloads, licensing.\"\n- C100 (Internal): \"Differences in information that, despite being found outside the dataset itself (i.e., not under C200 and C300), explains the content of the dataset and/or is relevant to process and interpret its data.\" Examples: \"Temporal characteristics such as data collection periods or sampling frequency, the order or meaning of categorical values.\"\n\nPrueba para decidir: ¿la información que cambia sirve para procesar o interpretar los datos? Si sí, es C100. Si es de origen o de uso por terceros, es C000.\n\nReglas:\n- Decide por lo que dice el cambio (descripción, valores, evidencia y líneas cambiadas), no por el nombre del archivo.\n- Si un cambio mezcla las dos cosas, elige el código de la información principal y dilo en \"motivo\".\n- \"codigo\" es exactamente \"C000\" o \"C100\". \"motivo\" es una frase corta.\n- Devuelve un registro por cada id, con el mismo id.\n\nDevuelve exactamente un JSON con esta forma:\n{\n \"clasificacion\": [\n  {\n   \"id\": 1,\n   \"codigo\": \"C000\",\n   \"motivo\": \"...\"\n  }\n ]\n}\n\n=== CAMBIOS ===\n[\n {\n  \"id\": 1,\n  \"archivo\": \"README.md\",\n  \"descripcion\": \"README.md: modificado (+63 / −30 líneas)\",\n  \"valor_A\": null,\n  \"valor_B\": null,\n  \"evidencia\": \"+Note: The default config `science_ie` converts the original .txt & .ann files to a dictionary format that is easier to use.\",\n  \"lineas_cambiadas\": [\n   \"-- **Size of downloaded dataset files:** 13.7 MB\",\n   \"-- **Size of generated dataset files:** 17.4 MB\",\n   \"-Note: In this repository the documents were split into sentences using spaCy, resulting in a 2388, 400, 838 split. The `id` consists of the document id and the\",\n   \"-- **Size of downloaded dataset files:** 13.7 MB\",\n   \"-- **Size of the generated dataset:** 17.4 MB\",\n   \"-An example of 'train' looks as follows:\",\n   \"-- **Size of downloaded dataset files:** 13.7 MB\",\n   \"-- **Size of the generated dataset:** 17.4 MB\",\n   \"-An example of 'train' looks as follows:\",\n   \"-- **Size of downloaded dataset files:** 13.7 MB\",\n   \"-- **Size of the generated dataset:** 30.1 MB\",\n   \"-An example of 'train' looks as follows:\"\n  ]\n }\n]\n",
+ "respuesta_texto": "{\n \"clasificacion\": [\n  {\n   \"id\": 1,\n   \"codigo\": \"C000\",\n   \"motivo\": \"Cambios en el tamaño descargado y generado no afectan al procesamiento o interpretación de datos\"\n  }\n ]\n}",
+ "respuesta": {
+  "clasificacion": [
+   {
+    "id": 1,
+    "codigo": "C000",
+    "motivo": "Cambios en el tamaño descargado y generado no afectan al procesamiento o interpretación de datos"
+   }
+  ]
+ }
+}

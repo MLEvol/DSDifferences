@@ -1,0 +1,192 @@
+{
+ "par": "N05",
+ "repo": "kowndinya23/flan2021-paraphrase-held-out",
+ "version_A": "08f27ae38d891f6f7e2c27cad5dd0b1ad3387821",
+ "version_B": "b898b5a9879c4708754e8d79afb793fdd4303184",
+ "sha_A": "08f27ae38d891f6f7e2c27cad5dd0b1ad3387821",
+ "sha_B": "b898b5a9879c4708754e8d79afb793fdd4303184",
+ "backend": "ollama",
+ "modelo": "qwen2.5:7b",
+ "respuestas_A": {
+  "fuente": {
+   "valor": null,
+   "evidencia": null,
+   "archivo": null
+  },
+  "licencia": {
+   "valor": null,
+   "evidencia": null,
+   "archivo": null
+  },
+  "formato": {
+   "valor": null,
+   "evidencia": "lista de archivos",
+   "archivo": "(inventario)"
+  },
+  "separador": {
+   "valor": null,
+   "evidencia": null,
+   "archivo": null
+  },
+  "split": {
+   "valor": null,
+   "evidencia": null,
+   "archivo": null
+  },
+  "temporal": {
+   "valor": null,
+   "evidencia": null,
+   "archivo": null
+  },
+  "_sin_metadatos": true
+ },
+ "respuestas_B": {
+  "fuente": {
+   "valor": null,
+   "evidencia": null,
+   "archivo": null
+  },
+  "licencia": {
+   "valor": null,
+   "evidencia": null,
+   "archivo": null
+  },
+  "formato": {
+   "valor": ".parquet",
+   "evidencia": "- data/train-00000-of-00001.parquet (105722527 bytes)\n- data/validation-00000-of-00001.parquet (10341138 bytes)",
+   "archivo": "data/train-00000-of-00001.parquet, data/validation-00000-of-00001.parquet"
+  },
+  "separador": {
+   "valor": null,
+   "evidencia": null,
+   "archivo": null
+  },
+  "split": {
+   "valor": "train/validation",
+   "evidencia": "{\"name\": \"train\", ...}, {\"name\": \"validation\", ...}",
+   "archivo": "README.md"
+  },
+  "temporal": {
+   "valor": null,
+   "evidencia": null,
+   "archivo": null
+  }
+ },
+ "cambios_c100": [
+  {
+   "elemento": "split",
+   "descripcion": "Se definen nuevas particiones y se proporciona información adicional sobre ellas.",
+   "valor_A": null,
+   "valor_B": "se añaden las particiones 'train' con 100,000 ejemplos y 167,613,225 bytes; 'validation' con 10,000 ejemplos y 16,761,322 bytes.",
+   "evidencia": "- splits:\n- name: train\n  num_bytes: 167613225.59223446\n  num_examples: 100000\n- name: validation\n  num_bytes: 16761322.559223447\n  num_examples: 10000",
+   "archivo": "README.md",
+   "origen": "modelo",
+   "codigo": "—",
+   "nodo": "no cuenta › split declarado",
+   "interes": "no (derivada, P2: lo declarado refleja un cambio real de archivos que ya sale: tablas nuevas o eliminadas)",
+   "declarado": "sí"
+  },
+  {
+   "elemento": "configuraciones",
+   "descripcion": "Cambian las configuraciones (subconjuntos) declaradas: configuraciones nuevas: default",
+   "valor_A": "—",
+   "valor_B": "default",
+   "evidencia": "cabecera YAML del README: configs",
+   "archivo": "README.md",
+   "origen": "regla",
+   "codigo": "—",
+   "nodo": "no cuenta › configuraciones declarado",
+   "interes": "no (derivada, P2: lo declarado refleja un cambio real de archivos que ya sale: tablas nuevas o eliminadas)",
+   "declarado": "sí"
+  },
+  {
+   "elemento": "commits",
+   "descripcion": "Commits hasta cada versión: 1 → 2 (+1 entre A y B); 0 días entre las dos versiones",
+   "valor_A": "1 (versión del 2025-05-09)",
+   "valor_B": "2 (versión del 2025-05-09)",
+   "evidencia": "historial de commits de Hugging Face",
+   "archivo": "(historial)",
+   "origen": "regla",
+   "codigo": "C000",
+   "nodo": "Related Information › External (C000) › commits",
+   "interes": "sí"
+  },
+  {
+   "elemento": "tamano_real",
+   "descripcion": "Tamaño real de los archivos de datos: 0.0 KB → 116.1 MB",
+   "valor_A": "0.0 KB",
+   "valor_B": "116.1 MB",
+   "evidencia": "tamaño de los archivos de datos en la lista del repositorio",
+   "archivo": "(inventario)",
+   "origen": "regla",
+   "codigo": "—",
+   "nodo": "no cuenta › tamano_real",
+   "interes": "no (derivada, P2: refleja otro cambio)"
+  }
+ ],
+ "otros_cambios_no_c100": [
+  {
+   "tipo": "tablas_nuevas_o_eliminadas",
+   "descripcion": "Se añaden dos nuevas tablas (archivos) para los split 'train' y 'validation'.",
+   "origen": "ambos"
+  }
+ ],
+ "descartados": [
+  {
+   "elemento": "formato",
+   "descripcion": "Los archivos de datos pasan a ser en parquet.",
+   "valor_A": null,
+   "valor_B": ".parquet",
+   "evidencia": "+ data/train-00000-of-00001.parquet,\n+ data/validation-00000-of-00001.parquet",
+   "archivo": "data/",
+   "origen": "modelo",
+   "motivo": "la evidencia no aparece en lo que cambió entre A y B"
+  }
+ ],
+ "esquema": "taxonomía v0.1 (diciembre 2026)",
+ "cambios_fisicos": [
+  "tablas nuevas o eliminadas"
+ ],
+ "fragmentacion": {
+  "A": [],
+  "B": [
+   "2 archivos (.parquet) — columnas: prompt, response, task_name, task_source, template_type — p. ej. data/train-00000-of-00001.parquet"
+  ],
+  "vertical": [],
+  "nuevas": [
+   "tabla solo en B (2 archivos, p. ej. data/train-00000-of-00001.parquet): en A no había archivos tabulares, así que son filas nuevas (C421)"
+  ]
+ },
+ "datos_version": {
+  "A": {
+   "License (C000)": "—",
+   "Language (C100)": "—",
+   "Modality (C100)": "tabular o texto",
+   "Format type (C621)": "—",
+   "Field delimiter (C622)": "—",
+   "Separador decimal (C323, lo da Joan)": "—",
+   "Commits hasta la versión (C000)": "1",
+   "Contributors hasta la versión (C000)": "1",
+   "Fecha de la versión (commit, C000)": "2025-05-09",
+   "Fecha de creación del repositorio (C000)": "2025-05-09",
+   "Tamaño real de los datos (no cuenta: derivado, P2)": "0.0 KB",
+   "Tamaño declarado (no cuenta: derivado, P2)": "—",
+   "Downloads / Likes (C000; valor actual, no de la versión)": "8 / 0 (consultado 2026-11-19)"
+  },
+  "B": {
+   "License (C000)": "—",
+   "Language (C100)": "—",
+   "Modality (C100)": "tabular o texto",
+   "Format type (C621)": ".parquet (2)",
+   "Field delimiter (C622)": "—",
+   "Separador decimal (C323, lo da Joan)": "—",
+   "Commits hasta la versión (C000)": "2",
+   "Contributors hasta la versión (C000)": "1",
+   "Fecha de la versión (commit, C000)": "2025-05-09",
+   "Fecha de creación del repositorio (C000)": "2025-05-09",
+   "Tamaño real de los datos (no cuenta: derivado, P2)": "116.1 MB",
+   "Tamaño declarado (no cuenta: derivado, P2)": "—",
+   "Downloads / Likes (C000; valor actual, no de la versión)": "8 / 0 (consultado 2026-11-19)"
+  }
+ }
+}

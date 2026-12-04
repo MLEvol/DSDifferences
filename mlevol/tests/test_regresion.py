@@ -1,7 +1,7 @@
 """Test de regresión del agente C000/C100.
 
 Corre los comandos del README sobre los pares de `pares.csv` y de `pares_nuevos.csv`, y `evaluar`,
-y compara todo `resultados/` con `resultados_referencia/`:
+y compara todo `resultados/` con `resultados_referencia_v01/` (taxonomía v0.1, 4-dic):
   - se ignoran las líneas que contienen "consultado" (descargas y likes, que dependen del día);
   - se excluye `ultima_ejecucion.txt` (lleva la fecha, la hora y los minutos de la ejecución);
   - se comparan también las carpetas `Pxx_llm/`: si un prompt cambia, se pierde la caché del modelo,
@@ -25,7 +25,9 @@ from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parents[1]
 RESULTADOS = RAIZ / "resultados"
-REFERENCIA = RAIZ / "resultados_referencia"
+# (4-dic) Referencia de la taxonomía v0.1 (aprobada el 4-dic). resultados_referencia/ (taxonomía del 20-nov) se
+# conserva para el historial. MLEVOL_REFERENCIA elige otra carpeta (p. ej. MLEVOL_REFERENCIA=mlevol/resultados_referencia).
+REFERENCIA = Path(os.environ.get("MLEVOL_REFERENCIA") or RAIZ / "resultados_referencia_v01")
 CACHE = RAIZ / "cache"
 EXCLUIDOS = {"ultima_ejecucion.txt"}
 IGNORAR = "consultado"

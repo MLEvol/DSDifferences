@@ -1,0 +1,28 @@
+{
+ "backend": "ollama",
+ "modelo": "qwen2.5:7b",
+ "ollama_version": "0.40.19",
+ "modelo_digest": "845dbda0ea48ed749caafd9e6037047aa19acfcfd82e704d7ca97d631a0b697e",
+ "seed": 42,
+ "segundos": 6.5,
+ "uso": {
+  "prompt_tokens": 922,
+  "completion_tokens": 91
+ },
+ "prompt": "Clasifico cambios entre dos versiones (A -> B) de un dataset de Hugging Face con la taxonomía \"Dataset Version Differences Taxonomy\" (v0.1). Todos son diferencias de información relacionada (Related Information): información que describe el dataset pero que no está en los datos. Para cada cambio elige UNO de estos dos códigos. Definiciones del documento:\n- C000 (External): \"Differences in generic information of the dataset, which cannot be properly used to process or interpret its content. It typically refers to its origin or usage by other parties.\" Examples: \"Authorship, data collection methodology, provenance, citation, downloads, licensing.\"\n- C100 (Internal): \"Differences in information that, despite being found outside the dataset itself (i.e., not under C200 and C300), explains the content of the dataset and/or is relevant to process and interpret its data.\" Examples: \"Temporal characteristics such as data collection periods or sampling frequency, the order or meaning of categorical values.\"\n\nPrueba para decidir: ¿la información que cambia sirve para procesar o interpretar los datos? Si sí, es C100. Si es de origen o de uso por terceros, es C000.\n\nReglas:\n- Decide por lo que dice el cambio (descripción, valores, evidencia y líneas cambiadas), no por el nombre del archivo.\n- Si un cambio mezcla las dos cosas, elige el código de la información principal y dilo en \"motivo\".\n- \"codigo\" es exactamente \"C000\" o \"C100\". \"motivo\" es una frase corta.\n- Devuelve un registro por cada id, con el mismo id.\n\nDevuelve exactamente un JSON con esta forma:\n{\n \"clasificacion\": [\n  {\n   \"id\": 1,\n   \"codigo\": \"C000\",\n   \"motivo\": \"...\"\n  }\n ]\n}\n\n=== CAMBIOS ===\n[\n {\n  \"id\": 1,\n  \"archivo\": \"README.md\",\n  \"descripcion\": \"README.md: 2 cambios — Cambio en el nombre del dataset.; Añadido un nuevo apartado sobre las categorías de tamaño.\",\n  \"valor_A\": \"CLERC Épée v0.1 — Sign Language Data Layer\",\n  \"valor_B\": \"CLERC Épée v0.2 — Sign Language Data Layer\",\n  \"evidencia\": \"- pretty_name: \\\"CLERC Épée v0.1 — Sign Language Data Layer\\\"\\n+ pretty_name: \\\"CLERC Épée v0.2 — Sign Language Data Layer\\\"\"\n },\n {\n  \"id\": 2,\n  \"archivo\": \"BENCHMARK.md\",\n  \"descripcion\": \"BENCHMARK.md: nuevo en B\",\n  \"valor_A\": null,\n  \"valor_B\": null,\n  \"evidencia\": \"# Épée v0.2 · Signer-Robustness Benchmark\",\n  \"lineas_cambiadas\": [\n   \"+# Épée v0.2 · Signer-Robustness Benchmark\",\n   \"+**What it shows:** signer variation is the core problem in sign-language AI, and the fix is\",\n   \"+*more native signers and more data*, not a bigger model.\",\n   \"+The model is trained on the four signers in this release (ALPHA, BRAVO, CHARLIE, DELTA) and tested on\",\n   \"+**two native Deaf signers held entirely outside this release** (no shared clips, no shared phrases), so\",\n   \"+there is no train/test leakage. All signers are pseudonymized.\",\n   \"+![benchmark](benchmark.png)\",\n   \"+---\",\n   \"+## Setup\",\n   \"+| | |\",\n   \"+|---|---|\",\n   \"+| Model | small BiLSTM (1 layer, hidden 64, bidirectional, mean-pool → linear) |\"\n  ]\n }\n]\n",
+ "respuesta_texto": "{\n \"clasificacion\": [\n  {\n   \"id\": 1,\n   \"codigo\": \"C000\",\n   \"motivo\": \"Cambios en el nombre del dataset y añadido de un nuevo apartado.\"\n  },\n  {\n   \"id\": 2,\n   \"codigo\": \"C000\",\n   \"motivo\": \"Información sobre la versión y propósito del benchmarking.\"\n  }\n ]\n}",
+ "respuesta": {
+  "clasificacion": [
+   {
+    "id": 1,
+    "codigo": "C000",
+    "motivo": "Cambios en el nombre del dataset y añadido de un nuevo apartado."
+   },
+   {
+    "id": 2,
+    "codigo": "C000",
+    "motivo": "Información sobre la versión y propósito del benchmarking."
+   }
+  ]
+ }
+}
