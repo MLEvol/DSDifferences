@@ -148,8 +148,9 @@ def filas_informe(pares, status, clasificacion, versiones, muestreo, resultados_
     return out
 
 
-def json_de_datos(salida, pares, formatos=("csv", "tsv", "parquet", "jsonl", "json")):
-    """{par: (n .json del dataset en A, n en B)} según los árboles guardados (para el aviso de JSON)."""
+def json_de_datos(salida, pares, formatos=("csv", "tsv", "parquet", "jsonl", "json"), documentos=None):
+    """{par: (n .json del dataset en A, n en B)} según los árboles guardados (para el aviso de JSON).
+    documentos: {dataset_id: grupos de documentos JSON} de la Fase 0 (T-47; reglas_joan.documentos_del_informe)."""
     from integracion.reglas_joan import dataset_files
     out = {}
     for q in pares:
@@ -159,7 +160,8 @@ def json_de_datos(salida, pares, formatos=("csv", "tsv", "parquet", "jsonl", "js
             if not ruta.exists():
                 n.append(0)
                 continue
-            fa, _ = dataset_files([e["path"] for e in json.loads(ruta.read_text(encoding="utf-8"))], formatos)
+            fa, _ = dataset_files([e["path"] for e in json.loads(ruta.read_text(encoding="utf-8"))], formatos,
+                                  (documentos or {}).get(q["repo"], frozenset()))
             n.append(sum(1 for f in fa if f.lower().endswith(".json")))
         out[q["par"]] = tuple(n)
     return out

@@ -7,7 +7,7 @@
    analiza sin conexión con 0 intentos; las columnas de sus Parquet (leídas solo por el final, sin pyarrow) son las
    mismas que da pyarrow.
 3. La descarga en un venv LIGERO (solo mlevol/requirements-descarga.txt, sin numpy, pandas ni pyarrow, como en
-   gessi2) da, analizada sin conexión en el venv completo, el mismo informe que la descarga del venv completo.
+   el servidor de descarga) da, analizada sin conexión en el venv completo, el mismo informe que la descarga del venv completo.
    Crear el venv tarda; MLEVOL_VENV_LIGERO=<carpeta> usa uno ya hecho.
 """
 import json

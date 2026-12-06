@@ -43,7 +43,7 @@ venv/Scripts/python -m mlevol --versiones versions.csv --backend mixto    # Olla
 venv/Scripts/python -m mlevol --solo-descargar --versiones versions.csv --salida C:/mlv/x
 venv/Scripts/python -m mlevol --sin-conexion --salida C:/mlv/x --backend ollama   # o --backend mixto
 
-# gessi2: solo descarga, en un venv LIGERO (sin numpy, pandas ni pyarrow), a partir de pares ya elegidos
+# Servidor de descarga: solo descarga, en un venv LIGERO (sin numpy, pandas ni pyarrow), a partir de pares ya elegidos
 python3 -m venv venv_descarga && venv_descarga/bin/python -m pip install -r mlevol/requirements-descarga.txt
 venv_descarga/bin/python -m mlevol descargar --versiones versions.csv --salida /ruta/x --min-libre-gb 20 --pausa-seg 2
 ```

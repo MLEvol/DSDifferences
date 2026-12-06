@@ -2,7 +2,7 @@
 Lo que comparten medir_joan.py, medir_agente.py y estimar_total.py.
 
 Solo usa la biblioteca estándar (y las copias ligeras de mlevol/integracion/reglas_joan.py): se importa en el
-venv completo de mlevol_fork y en el venv ligero de la descarga (gessi2).
+venv completo de mlevol_fork y en el venv ligero de la descarga (servidor de descarga).
 """
 import csv
 import math
@@ -73,7 +73,7 @@ def nombre_repo(repo):
 
 
 # --------------------------------------------------------------------------------
-# Reglas de Joan en versión ligera (sin pandas ni módulos de Joan, para gessi2): están UNA sola vez, en
+# Reglas de Joan en versión ligera (sin pandas ni módulos de Joan, para el servidor de descarga): están UNA sola vez, en
 # mlevol/integracion/reglas_joan.py, y las pruebas comprueban que dan lo mismo que las de Joan.
 # --------------------------------------------------------------------------------
 if str(RAIZ) not in sys.path:

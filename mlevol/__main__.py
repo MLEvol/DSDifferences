@@ -4,7 +4,7 @@ Punto de entrada único (desde la raíz del repositorio):
     python -m mlevol --versiones versions.csv --backend ninguno     Joan + agente + informe común (con conexión)
     python -m mlevol --sin-conexion --salida C:/mlv/x               lo mismo, sin conexión, sobre una descarga
     python -m mlevol --solo-descargar --versiones versions.csv     fases de Joan (si hacen falta), pares y descarga
-    python -m mlevol descargar --pares pares.csv --salida /ruta     solo descarga, venv ligero (gessi2)
+    python -m mlevol descargar --pares pares.csv --salida /ruta     solo descarga, venv ligero (servidor de descarga)
 
 `python -m mlevol --help` y `python -m mlevol descargar --help` dan todas las opciones.
 """

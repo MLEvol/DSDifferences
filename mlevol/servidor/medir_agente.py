@@ -30,7 +30,7 @@ Escribe en servidor/resultados/medicion/<etiqueta>/agente/:
     registro_agente.txt          lo que sale en pantalla
 Se puede cortar y volver a lanzar: los pares ya medidos con ese backend se saltan.
 
---offline (servidor de GPU, sobre la caché que bajó descargar_pares.py en gessi2 y se copió aquí):
+--offline (servidor de GPU, sobre la caché que bajó descargar_pares.py en el servidor de descarga y se copió aquí):
     HF_HUB_OFFLINE=1, no recolecta y cronometra solo analizar, en agente/tiempos_agente_offline.csv (informes en
     resultados_<backend>_offline/). Cualquier intento de conexión cuenta como error del par y lo corta en el acto:
       - un audit hook corta las conexiones (socket.getaddrinfo y socket.connect) que no van a localhost ni al
@@ -200,7 +200,7 @@ def main():
     p.add_argument("--max-pares", type=int, default=None, help="como mucho estos pares (pruebas)")
     p.add_argument("--rehacer", action="store_true", help="volver a medir los pares ya medidos con este backend")
     p.add_argument("--offline", action="store_true",
-                   help="sin conexión, sobre la caché copiada de gessi2 (descargar_pares.py); solo analizar")
+                   help="sin conexión, sobre la caché copiada del servidor de descarga (descargar_pares.py); solo analizar")
     p.add_argument("--raiz-mediciones", default=None,
                    help="carpeta con las mediciones (por defecto, servidor/resultados/medicion)")
     args = p.parse_args()

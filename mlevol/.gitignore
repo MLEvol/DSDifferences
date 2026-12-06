@@ -5,3 +5,6 @@ venv_*/
 cache/
 resultados/
 servidor/resultados/
+
+# (6-dic) valores reales de los servidores: solo fuera de Git (plantilla: servidor/valores_servidor.ejemplo.sh)
+servidor/valores_servidor.sh

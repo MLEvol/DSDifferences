@@ -1,0 +1,2 @@
+# Los scripts de bash, siempre con fin de línea LF (también al clonar en Windows): bash no acepta CRLF.
+*.sh text eol=lf

@@ -3,7 +3,8 @@
 Corre los comandos del README sobre los pares de `pares.csv` y de `pares_nuevos.csv`, y `evaluar`,
 y compara todo `resultados/` con `resultados_referencia_v01/` (taxonomía v0.1, 4-dic):
   - se ignoran las líneas que contienen "consultado" (descargas y likes, que dependen del día);
-  - se excluye `ultima_ejecucion.txt` (lleva la fecha, la hora y los minutos de la ejecución);
+  - se excluyen `ultima_ejecucion.txt` (lleva la fecha, la hora y los minutos de la ejecución) y los
+    `analizar_*.txt` (capturas de consola a mano, con tiempos; ver EXCLUIDOS);
   - se comparan también las carpetas `Pxx_llm/`: si un prompt cambia, se pierde la caché del modelo,
     el archivo se reescribe y aparece como diferencia.
 Además comprueba que `cache/` no cambie (huella de ruta, tamaño, mtime y sha1 de cada archivo).
@@ -29,7 +30,13 @@ RESULTADOS = RAIZ / "resultados"
 # conserva para el historial. MLEVOL_REFERENCIA elige otra carpeta (p. ej. MLEVOL_REFERENCIA=mlevol/resultados_referencia).
 REFERENCIA = Path(os.environ.get("MLEVOL_REFERENCIA") or RAIZ / "resultados_referencia_v01")
 CACHE = RAIZ / "cache"
-EXCLUIDOS = {"ultima_ejecucion.txt"}
+# (6-dic) Excluidos:
+#   - ultima_ejecucion.txt: lleva la fecha, la hora y los minutos de la ejecución;
+#   - analizar_*.txt: capturas de consola hechas a mano (17-nov) con tiempos ("1.2 min") y el texto de la taxonomía
+#     vieja ("2 cambios C100"); ninguna prueba los genera, así que no pueden ser una referencia estable. La regresión
+#     se comprueba con los .json, los .md, evaluacion.md, las carpetas Pxx_llm/ y la caché.
+EXCLUIDOS = {"ultima_ejecucion.txt", "analizar_filtro_p20.txt", "analizar_mejoras.txt", "analizar_pares_nuevos.txt",
+             "analizar_reglas_yaml.txt"}
 IGNORAR = "consultado"
 MAX_LINEAS_DIFF = 40
 

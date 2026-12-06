@@ -113,7 +113,7 @@ def main():
     args = ap.parse_args()
     if args.pares_csv:
         config.PARES_CSV = Path(args.pares_csv).resolve()
-        log.info(f"Pares de {config.PARES_CSV}")
+        log.info(f"Pares de {config.PARES_CSV.name}")       # solo el nombre: sin rutas de la máquina
 
     pares = leer_pares()
     if args.cmd == "listar":

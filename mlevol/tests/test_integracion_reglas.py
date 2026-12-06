@@ -83,7 +83,7 @@ class TestCopiasLigeras(unittest.TestCase):
             self.assertEqual(joan, copia, filas)
 
     def test_pares_de_joan_y_ligeros_coinciden_en_prueba_sep(self):
-        """Los pares de la descarga ligera (gessi2) y los de la máquina completa (es.version_pairs) son los mismos,
+        """Los pares de la descarga ligera (servidor de descarga) y los de la máquina completa (es.version_pairs) son los mismos,
         con los mismos nombres J0001…"""
         from integracion import comun, joan
         J = SimpleNamespace(es=es)

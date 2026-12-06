@@ -1,5 +1,5 @@
-# Venv LIGERO para la descarga en gessi2 (`python -m mlevol descargar`): sin numpy, pandas, pyarrow, dbt ni
-# streamlit (en gessi2 la CPU no tiene SSE4.2 ni AVX y esos módulos matan el proceso con "Illegal instruction").
+# Venv LIGERO para la descarga en el servidor de descarga (`python -m mlevol descargar`): sin numpy, pandas, pyarrow, dbt ni
+# streamlit (en ese servidor esos módulos matan el proceso con "Illegal instruction").
 #     python3 -m venv venv_descarga
 #     venv_descarga/bin/python -m pip install -r mlevol/requirements-descarga.txt
 #

@@ -1,6 +1,6 @@
-"""Bloqueador de imports de la descarga ligera (gessi2).
+"""Bloqueador de imports de la descarga ligera (servidor de descarga).
 
-gessi2 no tiene SSE4.2 ni AVX: importar numpy, pandas, pyarrow, scipy o sklearn mata el proceso con
+En el servidor de descarga, importar numpy, pandas, pyarrow, scipy o sklearn mata el proceso con
 "Illegal instruction", aunque sea dentro de un try. Por eso, ANTES de importar nada que no sea de la biblioteca
 estándar, se instala en sys.meta_path un buscador que, si algo intenta importar uno de esos módulos (o duckdb, o
 un módulo de Joan), para el proceso en el acto con código 3, el nombre del módulo y la traza, sin lanzar
@@ -20,11 +20,11 @@ CODIGO_SALIDA = 3
 
 
 def _abortar(nombre):
-    """Para el proceso sin lanzar ImportError (un try/except lo tragaría y en gessi2 el import ya lo habría
+    """Para el proceso sin lanzar ImportError (un try/except lo tragaría y en el servidor de descarga el import ya lo habría
     matado). Escribe el módulo y la traza en stderr (y en el registro, que es el mismo flujo)."""
     try:
         sys.stderr.write(f"\n{'!' * 70}\nIMPORT BLOQUEADO: {nombre}\n"
-                         f"En gessi2 importar '{nombre.split('.')[0]}' mata el proceso (Illegal instruction) o no "
+                         f"En el servidor de descarga importar '{nombre.split('.')[0]}' mata el proceso (Illegal instruction) o no "
                          f"debe usarse aquí. Quién lo importa:\n")
         traceback.print_stack(file=sys.stderr)
         sys.stderr.write(f"{'!' * 70}\n")

@@ -159,7 +159,7 @@ def preparar_entorno(salida, hf_cache=None, sin_conexion=False, bajo_consumo=Fal
     os.environ.setdefault("HF_HUB_DISABLE_SYMLINKS_WARNING", "1")   # solo el aviso (Windows sin enlaces)
     if sin_conexion:
         os.environ["HF_HUB_OFFLINE"] = "1"
-    if bajo_consumo:      # gessi2 es compartido: concurrencia baja de hf_xet (nombres de hf_xet 1.8)
+    if bajo_consumo:      # servidor compartido: concurrencia baja de hf_xet (nombres de hf_xet 1.8)
         for k, v in XET_BAJO.items():
             os.environ.setdefault(k, v)
     return cache

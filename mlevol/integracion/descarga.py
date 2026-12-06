@@ -2,11 +2,11 @@
 Descarga de los pares, UNA vez, para Joan y para el agente: `python -m mlevol descargar`.
 
 Es la única implementación de la descarga: la usan
-  - gessi2 (`python -m mlevol descargar --pares|--versiones …`, venv ligero con requirements-descarga.txt), y
+  - el servidor de descarga (`python -m mlevol descargar --pares|--versiones …`, venv ligero con requirements-descarga.txt), y
   - la máquina completa (`python -m mlevol` con conexión, paso 3).
 
 Solo importa la biblioteca estándar, huggingface_hub y partes ligeras del agente (recolección, historial, columnas
-y caché): en gessi2 importar numpy, pandas, pyarrow… o un módulo de Joan mata el proceso, y el bloqueador de
+y caché): en el servidor de descarga importar numpy, pandas, pyarrow… o un módulo de Joan mata el proceso, y el bloqueador de
 integracion/bloqueador.py lo impide (sale con código 3).
 
 Por cada par:
@@ -39,7 +39,8 @@ from pathlib import Path
 
 from integracion import bloqueador, comun, manifiesto, rutas
 from integracion.parquet_ligero import columnas_parquet
-from integracion.reglas_joan import FORMATOS_JOAN, MB, dataset_files, estado_inicial, pares_de_versiones
+from integracion.reglas_joan import (FORMATOS_JOAN, INFORME_ELEGIBILIDAD, MB, dataset_files, documentos_del_informe,
+                                     estado_inicial, pares_de_versiones)
 
 CAMPOS = ["par", "repo", "version_a", "version_b",
           "estado_joan", "size_bytes_joan", "seg_arbol_joan", "seg_bajar_joan", "seg_joan", "bytes_joan",
@@ -83,7 +84,7 @@ class Descargador:
     """La descarga de un conjunto de pares en <salida>. preparar_entorno() tiene que ir antes (HF_HUB_CACHE)."""
 
     def __init__(self, salida, formatos=None, max_mb=500.0, incluir_grandes=False, min_libre_gb=20.0,
-                 largas=None):
+                 largas=None, registro=print):
         from huggingface_hub import hf_hub_download, list_repo_tree, try_to_load_from_cache
 
         from agente import config
@@ -116,6 +117,9 @@ class Descargador:
         self.min_libre_gb = min_libre_gb
         self.largas = rutas.rutas_largas_activas() if largas is None else largas
         self.token = os.environ.get("HF_TOKEN") or None
+        # T-47 de Joan: los documentos JSON de la Fase 0 (eligibility_report.csv junto a versions.csv) no son del
+        # dataset. Sin el informe o sin la columna, {} y un aviso: todo como antes.
+        self.documentos = documentos_del_informe(self.salida / INFORME_ELEGIBILIDAD, registro)
         config.CACHE = self.salida / "agente" / "cache"
         config.CACHE.mkdir(parents=True, exist_ok=True)
         self.base.mkdir(parents=True, exist_ok=True)
@@ -164,7 +168,8 @@ class Descargador:
         t = time.perf_counter()
         viejo, nuevo = self.arbol(repo, a), self.arbol(repo, b)
         fila["seg_arbol_joan"] = round(time.perf_counter() - t, 3)
-        estado, fa, fb, size = estado_inicial(viejo, nuevo, self.formatos, self.max_bytes)
+        estado, fa, fb, size = estado_inicial(viejo, nuevo, self.formatos, self.max_bytes,
+                                              self.documentos.get(repo, frozenset()))
         fila["size_bytes_joan"] = size
         entrada["joan"] = {"arboles": [a, b], "archivos": [], "estado_inicial": estado}
         return viejo, nuevo, estado, fa, fb
@@ -396,6 +401,18 @@ class Descargador:
 # ================================================================================
 # entrada de pares, CLI
 # ================================================================================
+def copiar_informe_elegibilidad(carpeta_origen, salida):
+    """Copia eligibility_report.csv de la carpeta de la Fase 0 (la de versions.csv) a <salida>, junto al
+    versions.csv que lee la Fase 2: allí lo busca Joan (eligibility_scan.report_documents, decisión T-47) y la
+    descarga (Descargador.documentos). Si no existe, no copia nada (se avisa al leerlo). Devuelve la ruta o None."""
+    origen, destino = Path(carpeta_origen) / INFORME_ELEGIBILIDAD, Path(salida) / INFORME_ELEGIBILIDAD
+    if not origen.exists():
+        return None
+    if origen.resolve() != destino.resolve():
+        shutil.copyfile(origen, destino)
+    return destino
+
+
 def preparar_pares(salida, pares_csv=None, versiones_csv=None):
     """Deja en <salida> pares.csv (formato del agente) y versions.csv (para la Fase 2 de Joan).
 
@@ -415,6 +432,7 @@ def preparar_pares(salida, pares_csv=None, versiones_csv=None):
         filas = comun.leer_csv(versiones_csv)
         if Path(versiones_csv).resolve() != ruta_v.resolve():
             shutil.copyfile(versiones_csv, ruta_v)
+        copiar_informe_elegibilidad(Path(versiones_csv).parent, salida)
         pares = comun.pares_desde_versiones(pares_de_versiones(filas))
         comun.escribir_csv(ruta_p, pares, comun.CAMPOS_PARES)
     elif pares_csv:
@@ -437,7 +455,7 @@ def argumentos(argv=None):
     p = argparse.ArgumentParser(
         prog="python -m mlevol descargar",
         description="Descarga (sin analizar) lo que necesitan Joan y el agente para unos pares ya elegidos. "
-                    "Solo biblioteca estándar, huggingface_hub y partes ligeras del agente (gessi2).")
+                    "Solo biblioteca estándar, huggingface_hub y partes ligeras del agente (servidor de descarga).")
     p.add_argument("--salida", default=None,
                    help=f"carpeta de la ejecución (por defecto ${rutas.VARIABLE_SALIDA}/<fecha>; en Windows sin "
                         f"rutas largas C:/mlv/<fecha>; si no, mlevol/resultados/<fecha>)")

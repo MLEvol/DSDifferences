@@ -22,7 +22,7 @@ modelo solo en los pares con texto de metadatos cambiado (agente/llm/mixto.py). 
     y 6.2), avisándolo.
 Para cada escenario se da el total y las HORAS DE GPU: solo el tiempo de las llamadas al modelo (seg_modelo).
 
-Mediciones separadas (descarga en gessi2 con descargar_pares.py, análisis sin conexión en el servidor de GPU con
+Mediciones separadas (descarga en el servidor de descarga con descargar_pares.py, análisis sin conexión en el servidor de GPU con
 `medir_joan.py --modo analizar-pares` y `medir_agente.py --offline`): el tiempo por par de cada herramienta es
 descarga + análisis. Para Joan, descarga = listado del árbol (list_repo_tree, que en la medición todo en un proceso
 iba dentro de compare_revisions) + bajar los archivos; análisis = lectura y comparación. Las mediciones antiguas
@@ -105,7 +105,7 @@ def leer_medicion(etiqueta, raiz=None):
          "tiempos": mc.leer_csv(c / "tiempos_joan.csv"),
          "pares": csv_si(c / "pares_joan.csv"),
          "agente": csv_si(c / "agente" / "tiempos_agente.csv"),
-         # medición separada: descarga en gessi2 y análisis sin conexión en el servidor de GPU
+         # medición separada: descarga en el servidor de descarga y análisis sin conexión en el servidor de GPU
          "descarga": {r["par"]: r for r in csv_si(c / "descarga" / "tiempos_descarga.csv")},   # la última fila
          "descarga_info": json_si(c / "descarga" / "descarga.json"),
          "analisis": {r["par"]: r for r in csv_si(c / "tiempos_joan_analisis.csv") if r.get("par")},
@@ -132,7 +132,7 @@ def elegibles_base(eg, clave):
 
 def pares_joan_medidos(m):
     """Segundos por par de Joan. Todo en un proceso: la fila 'par' de tiempos_joan.csv (compare_revisions:
-    listado del árbol + descarga + comparación). Separada: listado del árbol y descarga (gessi2) + lectura y
+    listado del árbol + descarga + comparación). Separada: listado del árbol y descarga (servidor de descarga) + lectura y
     comparación (servidor de GPU). Los pares con intento de conexión en el análisis no cuentan."""
     out, intentos = [], 0
     for t in m["tiempos"]:
@@ -154,7 +154,7 @@ def pares_joan_medidos(m):
 def tiempos_agente(mediciones, backend, modelo=None):
     """Segundos por par de un backend, en los pares de varias mediciones. Todo en un proceso: recolectar +
     analizar (recolectar se mide una sola vez por par: la caché se comparte entre backends). Separada: descarga
-    en gessi2 (seg_agente de descargar_pares.py) + analizar sin conexión en el servidor de GPU.
+    en el servidor de descarga (seg_agente de descargar_pares.py) + analizar sin conexión en el servidor de GPU.
     Devuelve (tiempos, pares con error, pares con intento de conexión)."""
     out, errores, intentos = [], 0, 0
     for m in mediciones:
@@ -496,10 +496,10 @@ def main():
     L.append(f"| Segundos por par del agente | (b) `{etiquetas_t}` (`agente/tiempos_agente.csv`) |")
     if separadas:
         L.append("| Segundos por par de Joan, medición separada | listado del árbol y descarga: "
-                 "`descarga/tiempos_descarga.csv` (gessi2); lectura y comparación: `tiempos_joan_analisis.csv` "
+                 "`descarga/tiempos_descarga.csv` (servidor de descarga); lectura y comparación: `tiempos_joan_analisis.csv` "
                  "(servidor de GPU, sin conexión) |")
         L.append("| Segundos por par del agente, medición separada | descarga: `descarga/tiempos_descarga.csv` "
-                 "(gessi2); analizar: `agente/tiempos_agente_offline.csv` (servidor de GPU, sin conexión) |")
+                 "(servidor de descarga); analizar: `agente/tiempos_agente_offline.csv` (servidor de GPU, sin conexión) |")
         L.append("| MB descargados por par | `descarga/tiempos_descarga.csv` y `descarga/descarga.json` |")
     if origen_f == "medicion":
         L.append(f"| Fracción f de pares con texto de metadatos cambiado (escenario 3) | (b) `{etiquetas_t}`: columna "
@@ -606,7 +606,7 @@ def main():
     fila_t("Joan, versiones por elegible", T["vers"])
     fila_t("Joan, par dentro del tope", T["par_ok"])
     fila_t("Joan, par `too_large` (solo lista los archivos)", T["par_big"])
-    fila_t("Agente, recolectar (separada: descarga en gessi2)", [x["rec"] for x in a0])
+    fila_t("Agente, recolectar (separada: descarga en el servidor de descarga)", [x["rec"] for x in a0])
     fila_t(f"Agente, analizar sin modelo (`{args.backend_sin}`)", [x["an"] for x in a0])
     fila_t(f"Agente, par sin modelo (recolectar + analizar)", T["t0"])
     fila_t(f"Agente, analizar con modelo (`{args.backend_con}`{' ' + ', '.join(modelos_con) if modelos_con else ''})",
@@ -630,17 +630,17 @@ def main():
             L.append(f"| {herr} | {parte} | {donde} | {len(v)} | {fseg(media(v))} | "
                      f"{fseg(st.median(v) if v else None)} | {fseg(p90(v))} |")
 
-        fila_d("Joan", "listado del árbol (`list_repo_tree`, dos revisiones)", "gessi2", [x["arbol"] for x in Js])
-        fila_d("Joan", "descarga de los archivos", "gessi2", [x["bajar"] for x in Js])
+        fila_d("Joan", "listado del árbol (`list_repo_tree`, dos revisiones)", "descarga", [x["arbol"] for x in Js])
+        fila_d("Joan", "descarga de los archivos", "descarga", [x["bajar"] for x in Js])
         fila_d("Joan", "lectura y comparación (sin conexión)", "GPU", [x["comparar"] for x in Js])
         fila_d("Joan", "**total del par**", "", [x["total"] for x in Js])
         for herr, v in ((f"Agente sin modelo (`{args.backend_sin}`)", s0), (f"Agente con modelo (`{args.backend_con}`)", s1)):
-            fila_d(herr, "descarga (recolectar, historial, fragmentación)", "gessi2", [x["rec"] for x in v])
+            fila_d(herr, "descarga (recolectar, historial, fragmentación)", "descarga", [x["rec"] for x in v])
             fila_d(herr, "analizar (sin conexión)", "GPU", [x["an"] for x in v])
             fila_d(herr, "**total del par**", "", [x["total"] for x in v])
         L.append("\nEl listado del árbol cuenta dentro del tiempo de Joan, igual que en la medición todo en un "
                  "proceso (allí iba dentro de `compare_revisions`). En el servidor de GPU, el árbol se lee del "
-                 "archivo que guardó gessi2 (`descarga/joan_arboles/`) y no se vuelve a pedir.")
+                 "archivo que guardó el servidor de descarga (`descarga/joan_arboles/`) y no se vuelve a pedir.")
     dur = fa.get("duraciones_fases_s", {})
     L.append("Duración de las fases en (a): " + "; ".join(f"{k}: {fseg(v) if v is not None else 'saltada'}"
                                                            for k, v in dur.items()) + ".\n")
@@ -692,7 +692,7 @@ def main():
     L.append("")
 
     if Js or s0:
-        # Por máquina: gessi2 descarga para las dos herramientas; el servidor de GPU analiza las dos
+        # Por máquina: el servidor de descarga baja para las dos herramientas; el servidor de GPU analiza las dos
         po, pb = est["pares_ok"], est["pares_big"]
         big_arbol = media([x["arbol"] for x in J if x["separado"] and x["estado"] == "too_large"]) or 0
         jd = media([x["arbol"] + x["bajar"] for x in Js]) or 0
@@ -701,12 +701,12 @@ def main():
         an0, an1 = media([x["an"] for x in s0]), media([x["an"] for x in s1])
         an3, _ = escenario_3(an0, an1, media([x["an"] for x in a3 if x["separado"]]), f)
         L.append("### Por máquina (mediciones separadas)\n")
-        L.append(f"gessi2 descarga para las dos herramientas (Joan: {fseg(jd)}/par más {fseg(big_arbol)} por par "
+        L.append(f"El servidor de descarga baja lo de las dos herramientas (Joan: {fseg(jd)}/par más {fseg(big_arbol)} por par "
                  f"`too_large`, que solo lista el árbol; agente: {fseg(ad)}/par). El servidor de GPU analiza las dos "
-                 f"(Joan: {fseg(ja)}/par). 'En cadena' es si gessi2 descarga mientras el servidor de GPU analiza: el "
+                 f"(Joan: {fseg(ja)}/par). 'En cadena' es si el servidor de descarga baja mientras el servidor de GPU analiza: el "
                  "tiempo de pared se acerca a la parte más lenta, no a la suma. Sin el listado, la elegibilidad ni "
                  "las versiones de Joan (sección de arriba).\n")
-        L.append("| Escenario del agente | gessi2 (descarga, las dos) | GPU (análisis, las dos) | Suma | En cadena ≈ máximo |")
+        L.append("| Escenario del agente | servidor de descarga (las dos) | GPU (análisis, las dos) | Suma | En cadena ≈ máximo |")
         L.append("|---|---|---|---|---|")
         g = po * (jd + ad) + pb * big_arbol
         for nombre, an in ((f"1: sin modelo (`{args.backend_sin}`)", an0), (f"2: con modelo (`{args.backend_con}`)", an1),
@@ -726,7 +726,7 @@ def main():
         ocupa = sum((m["descarga_info"].get("ocupa_bytes") or {}).get("medicion_entera", 0) for m in separadas)
         L.append("### Espacio de la descarga\n")
         L.append(f"- Medido: {fnum(len(desc_filas))} pares descargados; la carpeta de la medición ocupa "
-                 f"**{fnum(ocupa / 1e6, 1)} MB** (lo que hay que copiar de gessi2 al servidor de GPU).")
+                 f"**{fnum(ocupa / 1e6, 1)} MB** (lo que hay que copiar del servidor de descarga al servidor de GPU).")
         L.append(f"- Por par: Joan {fnum(mbj / 1e6, 2)} MB; agente {fnum(mba / 1e6, 2)} MB propios y "
                  f"{fnum(mbl / 1e6, 2)} MB enlazados desde la caché de Joan (no ocupan más). Las versiones que "
                  "comparten dos pares seguidos se bajan una sola vez.")

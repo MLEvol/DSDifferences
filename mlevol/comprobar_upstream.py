@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 """
 Comprueba que el código de Joan (src/) sigue teniendo todo lo que mlevol usa o parchea en memoria, con la firma
-esperada. Ejecutar después de cada `git merge upstream/develop` (ver mlevol/SINCRONIZAR.md):
+esperada. Ejecutar después de cada `git merge upstream/main` (ver mlevol/SINCRONIZAR.md):
 
     venv/Scripts/python mlevol/comprobar_upstream.py          (Windows)
     venv/bin/python mlevol/comprobar_upstream.py              (Linux)
 
 Una línea por nombre: OK, FALTA o CAMBIA (con lo esperado y lo encontrado). Sale con código 1 si algo falla.
-Además comprueba que las copias ligeras de integracion/reglas_joan.py (las que usa la descarga en gessi2) dan lo
-mismo que las funciones de Joan.
+Además comprueba que las copias ligeras de integracion/reglas_joan.py (las que usa la descarga ligera en el servidor
+de descarga) dan lo mismo que las funciones de Joan.
 
 Importa los módulos de Joan con un HF_TOKEN ficticio SOLO en memoria (si no hay uno): importar eligibility_scan
 sin token termina el proceso. No se conecta a nada.
@@ -37,22 +37,25 @@ FUNCIONES = {
         "version_pairs": ["versions"],
         "iter_all_dataset_ids": [],
         "sample_entry": ["item"],
+        "report_documents": ["run_dir"],              # T-47: documentos JSON de la Fase 0 (copia en reglas_joan)
+        "split_documents": ["text"],
     },
     "version_extractor": {
         "extract_versions_for_dataset": ["dataset_id"],
         "list_repo_tree": None,                       # importado de huggingface_hub (solo que exista)
     },
     "diffengine.pairs": {
-        "list_revision": ["repo_id", "revision", "token", "call", "config"],
+        "list_revision": ["repo_id", "revision", "token", "call", "config", "documents"],
         "pair_datasets": ["old", "new"],
         "compare_datasets": ["repo_id", "comparison", "old", "new", "token", "call", "config"],
-        "compare_revisions": ["repo_id", "old_rev", "new_rev", "token", "call", "config"],
+        "compare_revisions": ["repo_id", "old_rev", "new_rev", "token", "call", "config", "documents"],
         "_load_files": ["repo_id", "revision", "files", "token", "call", "config"],
         "hf_hub_download": None,
         "list_repo_tree": None,
     },
     "diffengine.datafiles": {
-        "dataset_files": ["paths", "formats"],
+        "dataset_files": ["paths", "formats", "documents"],
+        "document_pattern": ["path"],
     },
     "run_pipeline": {
         "run_full_pipeline": ["sample_size", "max_scanned", "num_threads", "tags_only", "input_csv",
@@ -122,14 +125,25 @@ def comprobar_copias(inf, datafiles, pairs, es):
         ["only.txt", "README.md"], [], ["a.json", "b.json", "dataset_info.json", "meta_data/x.csv"],
     ]
     formatos = [("csv", "tsv", "parquet", "jsonl", "json"), ("json", "csv"), ("parquet",)]
+    documentos = [frozenset(), frozenset({"a.json", "data/train-#.csv"}), frozenset({"d.jsonl", "z.JSON"})]
     for paths in casos:
         for f in formatos:
-            j = datafiles.dataset_files(paths, f)
-            c = rj.dataset_files(paths, f)
-            if (j.files, j.formats) != c:
-                inf.cambia("reglas_joan.dataset_files", f"{(j.files, j.formats)}", f"{c}")
+            for docs in documentos:
+                j = datafiles.dataset_files(paths, f, docs)
+                c = rj.dataset_files(paths, f, docs)
+                if (j.files, j.formats) != c:
+                    inf.cambia("reglas_joan.dataset_files", f"{(j.files, j.formats)} con {set(docs)}", f"{c}")
+                    return
+        for p in paths:
+            if datafiles.document_pattern(p) != rj.document_pattern(p):
+                inf.cambia("reglas_joan.document_pattern", datafiles.document_pattern(p), rj.document_pattern(p))
                 return
-    inf.ok("reglas_joan.dataset_files = diffengine.datafiles.dataset_files")
+    inf.ok("reglas_joan.dataset_files = diffengine.datafiles.dataset_files (también con documentos JSON)")
+    for celda in ("", "a.json", "a.json;data/x-#.json", ";b.json;", None, float("nan")):
+        if es.split_documents(celda) != rj.separar_documentos(celda):
+            inf.cambia("reglas_joan.separar_documentos", es.split_documents(celda), rj.separar_documentos(celda))
+            return
+    inf.ok("reglas_joan.separar_documentos = eligibility_scan.split_documents")
 
     def arbol(entradas):
         return [{"path": p, "size": s, "blob_id": b, "lfs_sha256": None} for p, s, b in entradas]

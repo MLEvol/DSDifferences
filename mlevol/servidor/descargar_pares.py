@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Descarga (en gessi2) todo lo que después necesitan, SIN conexión, la Fase 2 de Joan y el agente para los pares de
+Descarga (en el servidor de descarga) todo lo que después necesitan, SIN conexión, la Fase 2 de Joan y el agente para los pares de
 una medición (pares_joan.csv de medir_joan.py). No analiza nada: el análisis se hace en el servidor de GPU con
 `python -m mlevol --sin-conexion --salida <medición>` (o, como antes, medir_joan.py --modo analizar-pares y
 medir_agente.py --offline).
@@ -14,7 +14,7 @@ Cambio respecto a la versión anterior: lo que baja el agente ya no depende de l
 solo se bajaba "si los archivos cambian de A a B o ya están en la caché de Joan"; en un par identical_content (J0017
 de una medición anterior) faltaba un archivo sin conexión. Ver integracion/descarga.py.
 
-Uso (gessi2, con el venv ligero de mlevol/requirements-descarga.txt; ver LEEME_medicion.md):
+Uso (servidor de descarga, con el venv ligero de mlevol/requirements-descarga.txt; ver LEEME_medicion.md):
     nice -n 10 python mlevol/servidor/descargar_pares.py --medicion srv_a --raiz-mediciones /ruta/mediciones
 """
 import sys

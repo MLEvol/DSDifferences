@@ -1,6 +1,6 @@
 """Nombres de las columnas de un Parquet leyendo SOLO su final (el pie con los metadatos), sin pyarrow.
 
-Para la descarga ligera (gessi2 no puede importar pyarrow). El agente, con conexión, lee el esquema de un Parquet
+Para la descarga ligera (en el servidor de descarga no se puede importar pyarrow). El agente, con conexión, lee el esquema de un Parquet
 con `pyarrow.parquet.read_schema` sobre una lectura parcial (unos KB del final); sin conexión necesitaba el archivo
 entero, y si pasaba del tope de descarga no estaba (J0017, identical_content). Aquí se leen esos mismos bytes y se
 sacan los nombres de las columnas de primer nivel, que la descarga guarda en columnas.json: el análisis los toma

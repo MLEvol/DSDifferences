@@ -6,7 +6,7 @@ Pasos (con las funciones de Joan y del agente; nada de Joan se modifica, los cam
   1. Fases 0 y 1b de Joan (rp.run_full_pipeline sin Fase 2 ni 3), salvo con --versiones o --pares.
   2. Pares: es.version_pairs de Joan sobre versions.csv (la misma regla que su Fase 2) -> <salida>/pares.csv.
   3. Descarga, una vez por par, para las dos herramientas (integracion/descarga.py; la misma que
-     `python -m mlevol descargar` en gessi2). --solo-descargar para aquí.
+     `python -m mlevol descargar` en el servidor de descarga). --solo-descargar para aquí.
   4. Fase 2 de Joan: es.run_classification(versions.csv, es.engine_config(MB)).
   5. Agente: agente.pipeline.analizar en cada par (salvo too_large sin --incluir-grandes). Con --backend mixto, el
      modelo solo en los pares con texto de metadatos cambiado (agente/llm/mixto.py). Tiempos por par en
@@ -35,7 +35,7 @@ def argumentos(argv=None):
     p = argparse.ArgumentParser(
         prog="python -m mlevol",
         description="Herramienta de Joan + agente C000/C100 sobre los mismos pares, con un informe común. "
-                    "Para solo descargar en gessi2: python -m mlevol descargar --help")
+                    "Para solo descargar (servidor de descarga): python -m mlevol descargar --help")
     p.add_argument("--salida", default=None,
                    help=f"carpeta de la ejecución (por defecto ${rutas.VARIABLE_SALIDA}/<fecha>; en Windows sin "
                         f"rutas largas C:/mlv/<fecha>; si no, mlevol/resultados/<fecha>)")
@@ -255,6 +255,7 @@ def main(argv=None):
         origen, run_fases = fases_0_1b(J, args, salida)
         versions_csv = salida / "versions.csv"
         versions_csv.write_bytes(origen.read_bytes())
+        descarga.copiar_informe_elegibilidad(run_fases, salida)     # T-47: junto a versions.csv, como en Joan
         info["run_fases_0_1b"] = str(run_fases)
     de_joan = joan.pares_de_joan(J.es, versions_csv)                   # la función de Joan (version_pairs)
     if args.pares or (args.sin_conexion and not args.versiones):
@@ -305,7 +306,11 @@ def main(argv=None):
                   f"  python -m mlevol --sin-conexion --salida {salida}")
             return 2 if resumen["pares_ruta_larga"] else 0
 
-    # 4. Fase 2 de Joan
+    # 4. Fase 2 de Joan. T-47: Joan lee los documentos JSON de <salida>/eligibility_report.csv (report_documents,
+    # junto a versions.csv). Sin el informe o sin la columna no excluye nada (como antes): aquí solo se avisa.
+    from integracion.reglas_joan import INFORME_ELEGIBILIDAD, documentos_del_informe
+    documentos = documentos_del_informe(salida / INFORME_ELEGIBILIDAD)
+    info["datasets_con_documentos_json"] = len(documentos)
     run_dir = fase_2_joan(J, salida, versions_csv, formatos, max_mb, args.sin_conexion, registro)
     status = comun.leer_csv(run_dir / J.es.COMPARISON_STATUS_FILE)
     estados_joan = {}
@@ -335,7 +340,7 @@ def main(argv=None):
     filas = informe.filas_informe(
         pares, status, clasificacion_joan, comun.leer_csv(versions_csv),
         comun.leer_csv(eleg[-1]) if eleg else [], resultados_disco, estados, registro.criterios, man,
-        informe.json_de_datos(salida, pares, formatos), umbrales=umbrales)
+        informe.json_de_datos(salida, pares, formatos, documentos), umbrales=umbrales)
     nombre = "informe_comun_sin_conexion" if args.sin_conexion else "informe_comun"
     ruta_inf = informe.escribir(salida, filas, J.output.CODE_DESCRIPTIONS, umbrales=umbrales)
     # (4-dic) los mismos resultados en el formato de Joan (change_classification.csv…), en NUESTRA carpeta de salida
