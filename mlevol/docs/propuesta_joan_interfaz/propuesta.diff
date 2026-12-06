@@ -130,3 +130,91 @@
      """
      return _query("""
          select code, name, perspective, level_1
+--- a/warehouse/models/intermediate/int_version_measures.sql
++++ b/warehouse/models/intermediate/int_version_measures.sql
+@@ -63,6 +63,9 @@ joined as (
+             when ordered.version_order = 1 then 'first_version'
+             when incoming.status in ('ok', 'identical_content') and codes.codes is null then 'no_changes'
+             when incoming.status = 'ok' then codes.codes
++            -- (mlevol) els codis de metadades (C000, C100, C6xx, C7xx) no depenen de la comparació tabular: també
++            -- surten als parells identical_content, absent_*, too_large o no comparats
++            when codes.codes is not null then codes.codes
+             else 'not_compared'
+         end as differences,
+         -- cada versió que no és `identical_content` comença un grup; dins del grup s'hereten files i columnes
+--- a/warehouse/models/marts/analysis/mart_code_frequency.sql
++++ b/warehouse/models/marts/analysis/mart_code_frequency.sql
+@@ -5,7 +5,10 @@
+ -- que no surten mai.
+ 
+ with version_codes as (
+-    select versions.version_key, versions.dataset_key, unnest(string_split(differences.differences, '+')) as code
++    select versions.version_key, versions.dataset_key, unnest(string_split(differences.differences, '+')) as code,
++        -- (mlevol) els codis de metadades també surten en unitats no comparades: la proporció sobre les
++        -- comparacions fetes només compta les unitats comparades (ok, identical_content)
++        coalesce(versions.comparison_status in ('ok', 'identical_content'), false) as is_compared
+     from {{ ref('fact_version') }} as versions
+     inner join {{ ref('dim_differences') }} as differences
+         on differences.differences_key = versions.differences_key
+@@ -25,7 +28,8 @@ by_code as (
+         kinds.level_1,
+         count(version_codes.version_key) as n_changes,
+         count(distinct version_codes.version_key) as n_units,
+-        count(distinct version_codes.dataset_key) as n_datasets
++        count(distinct version_codes.dataset_key) as n_datasets,
++        count(distinct version_codes.version_key) filter (where version_codes.is_compared) as n_compared_units_with_code
+     from {{ ref('dim_kind_of_change') }} as kinds
+     left join version_codes
+         on version_codes.code = kinds.code
+@@ -42,7 +46,7 @@ select
+     by_code.n_datasets,
+     compared_units.n_compared_units,
+     case when compared_units.n_compared_units > 0
+-        then by_code.n_units / compared_units.n_compared_units end as share_of_compared_units
++        then by_code.n_compared_units_with_code / compared_units.n_compared_units end as share_of_compared_units
+ from by_code
+ cross join compared_units
+ order by by_code.code
+--- a/warehouse/models/marts/analysis/mart_criterion_comparison.sql
++++ b/warehouse/models/marts/analysis/mart_criterion_comparison.sql
+@@ -20,7 +20,10 @@ perspectives as (
+ ),
+ 
+ version_codes as (
+-    select versions.version_key, versions.dataset_key, unnest(string_split(differences.differences, '+')) as code
++    select versions.version_key, versions.dataset_key, unnest(string_split(differences.differences, '+')) as code,
++        -- (mlevol) els codis de metadades també surten en unitats no comparades: la proporció sobre les
++        -- comparacions fetes només compta les unitats comparades (ok, identical_content)
++        coalesce(versions.comparison_status in ('ok', 'identical_content'), false) as is_compared
+     from {{ ref('fact_version') }} as versions
+     inner join {{ ref('dim_differences') }} as differences
+         on differences.differences_key = versions.differences_key
+@@ -32,7 +35,8 @@ changes as (
+         datasets.eligibility_criterion as criterion,
+         kinds.perspective,
+         count(*) as n_changes,
+-        count(distinct version_codes.version_key) as n_units
++        count(distinct version_codes.version_key) as n_units,
++        count(distinct version_codes.version_key) filter (where version_codes.is_compared) as n_compared_units_with_perspective
+     from version_codes
+     inner join {{ ref('dim_dataset') }} as datasets
+         on datasets.dataset_key = version_codes.dataset_key
+@@ -49,7 +53,8 @@ grid as (
+         units.n_datasets,
+         units.n_compared_units,
+         coalesce(changes.n_changes, 0) as n_changes,
+-        coalesce(changes.n_units, 0) as n_units_with_perspective
++        coalesce(changes.n_units, 0) as n_units_with_perspective,
++        coalesce(changes.n_compared_units_with_perspective, 0) as n_compared_units_with_perspective
+     from units
+     cross join perspectives
+     left join changes
+@@ -65,7 +70,7 @@ select
+     n_compared_units,
+     n_changes,
+     n_units_with_perspective,
+-    case when n_compared_units > 0 then n_units_with_perspective / n_compared_units end as share_of_compared_units,
++    case when n_compared_units > 0 then n_compared_units_with_perspective / n_compared_units end as share_of_compared_units,
+     case when sum(n_changes) over (partition by criterion) > 0
+         then n_changes / sum(n_changes) over (partition by criterion) end as share_of_criterion_changes
+ from grid

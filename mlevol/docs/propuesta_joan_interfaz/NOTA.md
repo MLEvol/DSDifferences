@@ -2,7 +2,8 @@
 
 **Preparada, no aplicada.** Nada de esto toca `src/`, `warehouse/`, `ui/` ni `tests/` del repositorio: los cambios
 están aquí (`taxonomy.csv`, `propuesta.diff`) para que Joan decida. Se probaron en una copia fuera del repositorio
-(`C:/mlv/v01/prueba_ui/`, ver "Prueba").
+(ver "Prueba"). **Cómo aplicarla a una copia y ver una ejecución real:** `mlevol/servidor/preparar_interfaz.sh` y
+`mlevol/docs/ejecucion_real_servidor.md` (sección «La interfaz»).
 
 ## Qué entregamos y en qué formato
 
@@ -31,7 +32,7 @@ Y aunque no fallara, los códigos nuevos se perderían en los `inner join` con `
 (`mart_version_codes`, `mart_changes_by_quarter`, `mart_criterion_comparison`, `dim_differences`) y no tendrían color
 en la interfaz.
 
-## Cambios propuestos (`propuesta.diff`, 7 archivos)
+## Cambios propuestos (`propuesta.diff`, 10 archivos)
 
 1. **`warehouse/seeds/taxonomy.csv`**: sus 15 filas sin tocar y 7 filas de la v0.1 (`taxonomy.csv` de esta carpeta):
    C000 "Context (External)", C100 "Semantics (Internal)", C610, C621, C622, C710, C720, con `perspective`
@@ -52,10 +53,33 @@ en la interfaz.
 7. **Textos** "Els 15 codis de la taxonomia" (`ui/app_pages/home.py:18`, `ui/data.py:162`) y el comentario de
    `dim_kind_of_change.sql:1`.
 
+8. **Los pares que no están en estado `ok` (6-dic, con datos reales).** El warehouse ata cada código a la
+   comparación tabular del par, y eso deja fuera los cambios de metadatos, que no dependen de ella: un par
+   `identical_content` (mismos datos), `absent_*` o `too_large` puede tener un cambio de licencia o de README. Con
+   los datos sintéticos del 4-dic no se veía (todos los pares estaban en `ok`); con una ejecución real, `dbt build`
+   fallaba en tres pruebas. Hacen falta dos cambios:
+   - **`n_codes`** (no es del diff: lo hace `mlevol/servidor/armar_run_dir.py --variante combinado` en su copia de
+     `comparison_status.csv`). `assert_change_units_cover_every_comparison` exige que `n_codes` sea igual al número
+     de filas del par en `change_classification.csv`. Por eso `n_codes` pasa a contar todos los códigos del par, y el
+     valor de Joan queda en una columna nueva, `n_codes_joan`, que dbt no lee. Estados, filas y tamaños no cambian.
+   - **`warehouse/models/intermediate/int_version_measures.sql`**: un par con códigos los muestra sea cual sea su
+     estado tabular. Antes solo los mostraba en `ok`, y en los demás estados salía `not_compared`
+     (`reconcile_differences_with_classification`).
+   - **`mart_code_frequency.sql` y `mart_criterion_comparison.sql`**: consecuencia del anterior. La proporción
+     «sobre las comparaciones hechas» (`share_of_compared_units`) solo cuenta en el numerador las unidades
+     comparadas (`ok`, `identical_content`), como dice su definición. Si no, salía más de 1
+     (`assert_shares_are_proportions`). `n_changes` y `n_units` siguen contando todo.
+
+   Comprobado con la descarga de prueba: la variante solo con los códigos de Joan da `PASS=145, ERROR=0` con el
+   warehouse sin cambios, y la combinada da `PASS=145, ERROR=0` con la propuesta. Entre las dos, los números de Joan
+   salen iguales: pares por estado, códigos de Joan por par y por versión, frecuencias de sus códigos, perspectivas y
+   embudo. Solo cambia, como es lógico, `mart_change_share`: las unidades con algún cambio ahora incluyen los
+   cambios de metadatos.
+
 Opcional: un staging de `change_evidence.csv` (`stg_change_evidence`) y una columna "evidencia" en el Explorador, para
 que los asesores vean de dónde sale cada C000/C100.
 
-## Prueba (copia temporal, 4-dic)
+## Prueba (copia temporal, 4-dic; historia: las rutas `C:/mlv/...` eran de la laptop)
 
 - Copia de `ui/`, `warehouse/` (sin `target/` ni `logs/`), `src/build_warehouse.py` y `data/census_income/run_2` en
   `C:/mlv/v01/prueba_ui/`; propuesta aplicada con `C:/mlv/v01/scripts/aplicar_propuesta.py`.
@@ -69,10 +93,4 @@ que los asesores vean de dónde sale cada C000/C100.
   aparecen en sus tablas.
 - Sin la propuesta (copia sin cambios en `C:/mlv/v01/prueba_ui_sin_propuesta/`), `dbt build` falla (ver arriba).
 
-Para abrirla (PowerShell):
-
-```powershell
-$env:WAREHOUSE_PATH = "C:/mlv/v01/prueba_ui/data/warehouse/run_mlevol28.duckdb"
-cd C:/mlv/v01/prueba_ui
-~/Documents/mlevol_fork/venv/Scripts/streamlit.exe run ui/app.py
-```
+Para abrirla hoy, con una copia nueva y sin rutas fijas: `bash mlevol/servidor/preparar_interfaz.sh copia`, `warehouse` y `abrir` (ver `mlevol/docs/ejecucion_real_servidor.md`, sección «La interfaz»).
