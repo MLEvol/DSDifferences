@@ -25,6 +25,11 @@ git diff --cached --stat                          # solo archivos de Joan; despu
 
 La fusión va en un commit propio («Merge upstream/main …»), y los ajustes de `mlevol/` que pida, en otro.
 
+> **Con una descarga masiva en marcha** (`mlevol/docs/descarga_masiva.md`), no mezcles `upstream` en el clon que la
+> ejecuta sin decidirlo con el asesor: los bloques siguientes se clasificarían con otro código de Joan. Si se
+> mezcla, `comprobar_upstream.py` (sección «Carga ligera de la descarga masiva») dice si la carga ligera sigue
+> siendo posible; si cambia una huella, revisa `integracion/masiva.py` y actualiza `HUELLAS`.
+
 Después del merge:
 
 ```bash

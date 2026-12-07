@@ -11,6 +11,10 @@
 > `mlevol/servidor/valores_servidor.ejemplo.sh`; se carga con `source mlevol/servidor/valores_servidor.sh`.
 > `bash mlevol/servidor/buscar_valores.sh` comprueba que ningún valor real se ha colado en el repositorio.
 
+> **Descarga masiva (7-dic).** Para procesar todos los datasets de Hugging Face por bloques (Fase 0/1 de Joan y
+> descarga en el servidor de descarga, reanudable, muestras de cualquier tamaño), ver
+> `mlevol/docs/descarga_masiva.md`. Usa el mismo venv ligero (`requirements-descarga.txt`).
+
 > **Desde la integración en mlevol_fork** (ver `mlevol/README.md`):
 >
 > - **Ubicación del kit.** Está en `mlevol/servidor/`, dentro del repositorio de Joan. Ya no hay dos carpetas una al

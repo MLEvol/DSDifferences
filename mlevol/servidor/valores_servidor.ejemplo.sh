@@ -20,6 +20,8 @@ export MODELOS_OLLAMA=""      # carpeta compartida de modelos de Ollama: SOLO le
 # --- Servidor de descarga (medición de noviembre, ver LEEME_medicion.md) ---------------------------------------------
 export SERVIDOR_DESCARGA=""   # nombre o usuario@host para ssh
 export CARPETA_DESCARGA=""    # carpeta de trabajo allí (agente_c100/, mediciones/, entorno.sh)
+export CARPETA_MASIVA=""      # carpeta de la descarga masiva (mlevol/docs/descarga_masiva.md); `python -m mlevol masiva`
+                              # la usa por defecto como --raiz. En el plan B (servidor de GPU), una carpeta allí.
 
 # --- Solo en la máquina donde se ve la interfaz (laptop u otra) ----------------------------------------------------
 export RESULTADOS_LOCAL=""    # dónde se descomprimen los resultados traídos del servidor

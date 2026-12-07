@@ -15,6 +15,9 @@ separado.
   - `streamlit run ui/app.py`
 - **Agente solo:** `python mlevol/agente_c100.py …` (comandos en [docs/AGENTE.md](docs/AGENTE.md)).
 - **Integración:** `python -m mlevol …`, desde la raíz del repositorio.
+- **Descarga masiva:** `python -m mlevol masiva …` recorre todos los datasets de Hugging Face por bloques, en un
+  orden aleatorio fijo, con la Fase 0/1 de Joan y la descarga de pares; reanudable, y cualquier prefijo es una
+  muestra aleatoria ([docs/descarga_masiva.md](docs/descarga_masiva.md)).
 
 ## Instalación (un solo venv para las dos)
 
@@ -225,9 +228,10 @@ Ver [SINCRONIZAR.md](SINCRONIZAR.md) y `python mlevol/comprobar_upstream.py`.
 
 ```
 mlevol/
-  __main__.py            python -m mlevol (y python -m mlevol descargar)
+  __main__.py            python -m mlevol (y python -m mlevol descargar / masiva)
   integracion/           ejecutar.py, descarga.py, joan.py (parches en memoria), reglas_joan.py (copias ligeras),
-                         informe.py, manifiesto.py, sin_conexion.py, parquet_ligero.py, rutas.py, bloqueador.py, comun.py
+                         informe.py, manifiesto.py, sin_conexion.py, parquet_ligero.py, rutas.py, bloqueador.py, comun.py,
+                         masiva.py, masiva_muestra.py, joan_ligero.py (descarga masiva, docs/descarga_masiva.md)
   comprobar_upstream.py  SINCRONIZAR.md  taxonomia.json  requirements.txt  requirements-descarga.txt  .env.example
   agente/  agente_c100.py                el agente (docs/AGENTE.md, docs/ARQUITECTURA.md)
   servidor/                              kit de medición (LEEME_medicion.md); descargar_pares.py usa integracion/descarga.py
