@@ -11,6 +11,10 @@ class TestComprobarUpstream(unittest.TestCase):
         self.assertEqual(p.returncode, 0, I.salida_de(p))
         self.assertIn("Todo lo que mlevol usa de Joan sigue ahí", p.stdout)
         self.assertIn("reglas_joan.dataset_files = diffengine.datafiles.dataset_files", p.stdout)
+        # descarga masiva: la carga ligera sigue siendo posible
+        self.assertIn("OK      Fases 0 y 1 sin pandas ni el motor", p.stdout)
+        self.assertIn("OK      carga ligera en un subproceso con el bloqueador", p.stdout)
+        self.assertIn("OK      huella de version_extractor.run_extraction", p.stdout)
 
     def test_detecta_nombre_que_falta_y_firma_cambiada(self):
         """Se simula que Joan quita engine_config, cambia la firma de compare_revisions y el valor por defecto

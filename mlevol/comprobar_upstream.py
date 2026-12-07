@@ -8,7 +8,9 @@ esperada. Ejecutar después de cada `git merge upstream/main` (ver mlevol/SINCRO
 
 Una línea por nombre: OK, FALTA o CAMBIA (con lo esperado y lo encontrado). Sale con código 1 si algo falla.
 Además comprueba que las copias ligeras de integracion/reglas_joan.py (las que usa la descarga ligera en el servidor
-de descarga) dan lo mismo que las funciones de Joan.
+de descarga) dan lo mismo que las funciones de Joan, y que la carga ligera de la descarga masiva sigue siendo posible
+(imports, funciones alcanzables sin pandas, huellas del pegamento que reproduce masiva.py y la carga en un
+subproceso).
 
 Importa los módulos de Joan con un HF_TOKEN ficticio SOLO en memoria (si no hay uno): importar eligibility_scan
 sin token termina el proceso. No se conecta a nada.
@@ -39,10 +41,20 @@ FUNCIONES = {
         "sample_entry": ["item"],
         "report_documents": ["run_dir"],              # T-47: documentos JSON de la Fase 0 (copia en reglas_joan)
         "split_documents": ["text"],
+        # descarga masiva (integracion/masiva.py, carga ligera)
+        "classify_dataset_safe": ["args"],
+        "listing_metadata": ["dataset"],
+        "compute_funnel_stats": ["counts"],
     },
     "version_extractor": {
-        "extract_versions_for_dataset": ["dataset_id"],
+        "extract_versions_for_dataset": ["dataset_id", "eligibility_reason", "hf_token", "retry_config",
+                                         "compute_size", "tabular_commits", "documents"],
         "list_repo_tree": None,                       # importado de huggingface_hub (solo que exista)
+    },
+    "errors": {
+        "with_retry": ["fn"],
+        "classify_error": ["exc"],
+        "append_failure_row": ["path", "dataset_id", "category", "message", "retries_attempted", "source"],
     },
     "diffengine.pairs": {
         "list_revision": ["repo_id", "revision", "token", "call", "config", "documents"],
@@ -65,7 +77,10 @@ FUNCIONES = {
 }
 CONSTANTES = {
     "eligibility_scan": ["MIN_SUBSTANTIVE_GAP_HOURS", "MAX_COMMITS", "ELIGIBILITY_REASONS", "DATA_DIR",
-                         "COMPARISON_STATUS_FILE", "HF_TOKEN", "MB"],
+                         "COMPARISON_STATUS_FILE", "HF_TOKEN", "MB", "LISTING_FIELDS", "INTERNAL_FIELDS", "api",
+                         "FunnelCounts", "FAILURES_LOG_PATH"],
+    "version_extractor": ["VersionRow", "RETRY_CONFIG"],
+    "errors": ["RETRIED_CATEGORIES"],
     "diffengine.output": ["STATUS_COLUMNS", "CLASSIFICATION_COLUMNS", "TABULAR_CODES", "CODE_DESCRIPTIONS"],
     "diffengine.datafiles": ["METADATA_PREFIXES", "METADATA_FILES"],
 }
@@ -195,6 +210,147 @@ def comprobar_copias(inf, datafiles, pairs, es):
         inf.ok("reglas_joan.pares_de_versiones = eligibility_scan.version_pairs")
 
 
+# ---------------------------------------------------------------------------------------------------------------
+# Descarga masiva: la carga ligera usa las funciones REALES de Joan con sustitutos de pandas, diffengine.pairs y
+# diffengine.output (integracion/joan_ligero.py). Aquí se comprueba que sigue siendo posible.
+# ---------------------------------------------------------------------------------------------------------------
+ARCHIVOS_LIGEROS = {"es": "eligibility_scan.py", "ve": "version_extractor.py"}
+RAICES_LIGERAS = [("es", "classify_dataset_safe"), ("es", "listing_metadata"), ("es", "compute_funnel_stats"),
+                  ("es", "split_documents"), ("es", "use_formats"), ("ve", "extract_versions_for_dataset")]
+SUSTITUIDOS_NOMBRES = {"pd", "pairs", "classification_frame", "status_frame"}   # lo que dan los sustitutos
+IMPORTS_LIGEROS = {"dotenv", "tqdm", "huggingface_hub", "errors", "timing", "eligibility_scan", "pandas",
+                   "diffengine.datafiles", "diffengine.config", "diffengine.pairs", "diffengine.output"}
+# Funciones de Joan que masiva.py REPRODUCE (pegamento sin pandas): si cambian, hay que revisar masiva.py.
+# Huella: sha256 (12 primeros) de ast.dump de la función sin su docstring.
+HUELLAS = {
+    ("eligibility_scan", "iter_all_dataset_ids"): "331e1d55d979",
+    ("eligibility_scan", "run_sampling"): "6ed13c6dcbd3",
+    ("eligibility_scan", "write_results"): "3bb0ec72405d",
+    ("version_extractor", "run_extraction"): "bd401d27e6cc",
+}
+
+
+def huella(ruta, nombre):
+    import ast
+    import hashlib
+    arbol = ast.parse(Path(ruta).read_text(encoding="utf-8"))
+    for n in arbol.body:
+        if isinstance(n, ast.FunctionDef) and n.name == nombre:
+            if n.body and isinstance(n.body[0], ast.Expr) and isinstance(getattr(n.body[0], "value", None),
+                                                                        ast.Constant):
+                n.body = n.body[1:]
+            return hashlib.sha256(ast.dump(n, include_attributes=False).encode()).hexdigest()[:12]
+    return None
+
+
+def _permitido(nombre):
+    top = nombre.split(".")[0]
+    if nombre.startswith("diffengine"):
+        return nombre in IMPORTS_LIGEROS
+    return top in IMPORTS_LIGEROS or top in getattr(sys, "stdlib_module_names", ())
+
+
+def _imports(nodos):
+    """Módulos que importan unas sentencias (from diffengine import x -> diffengine.x)."""
+    import ast
+    out = []
+    for nodo in nodos:
+        for n in ast.walk(nodo):
+            if isinstance(n, ast.Import):
+                out += [a.name for a in n.names]
+            elif isinstance(n, ast.ImportFrom) and n.module:
+                out += ([f"{n.module}.{a.name}" for a in n.names] if n.module == "diffengine" else [n.module])
+    return out
+
+
+def grafo_ligero(src=None):
+    """Funciones de Joan alcanzables desde las que usa la descarga masiva y, de ellas, las que usan un nombre
+    sustituido (pd, pairs, classification_frame, status_frame). Solo el cuerpo (no las anotaciones, que se
+    evalúan al definir la función y dan un marcador). Devuelve (alcanzables, problemas, imports dentro)."""
+    import ast
+    src = Path(src or rutas.SRC_JOAN)
+    defs, de_es = {}, set()
+    for alias, archivo in ARCHIVOS_LIGEROS.items():
+        arbol = ast.parse((src / archivo).read_text(encoding="utf-8"))
+        defs[alias] = {n.name: n for n in arbol.body if isinstance(n, ast.FunctionDef)}
+        if alias == "ve":
+            for n in arbol.body:
+                if isinstance(n, ast.ImportFrom) and n.module == "eligibility_scan":
+                    de_es |= {a.asname or a.name for a in n.names}
+    vistos, pendientes, problemas, imports = set(), list(RAICES_LIGERAS), [], []
+    while pendientes:
+        mod, nombre = pendientes.pop()
+        if (mod, nombre) in vistos or nombre not in defs[mod]:
+            continue
+        vistos.add((mod, nombre))
+        fn = defs[mod][nombre]
+        usados = set()
+        for sentencia in fn.body:
+            for n in ast.walk(sentencia):
+                if isinstance(n, ast.Name):
+                    usados.add(n.id)
+                elif isinstance(n, ast.Attribute) and isinstance(n.value, ast.Name) and n.value.id == "es" \
+                        and mod == "ve":
+                    pendientes.append(("es", n.attr))
+                    if n.attr in SUSTITUIDOS_NOMBRES:               # es.pd, es.pairs… desde version_extractor
+                        usados.add(n.attr)
+        imports += [(f"{ARCHIVOS_LIGEROS[mod]}:{nombre}", i) for i in _imports(fn.body)]
+        malos = sorted(usados & SUSTITUIDOS_NOMBRES)
+        if malos:
+            problemas.append(f"{ARCHIVOS_LIGEROS[mod]}:{nombre} usa {', '.join(malos)}")
+        for u in usados:
+            if u in defs[mod]:
+                pendientes.append((mod, u))
+            if mod == "ve" and u in de_es:
+                pendientes.append(("es", u))
+    return sorted(vistos), problemas, imports
+
+
+def comprobar_carga_ligera(inf):
+    import ast
+    import subprocess
+    for alias, archivo in ARCHIVOS_LIGEROS.items():
+        arbol = ast.parse((rutas.SRC_JOAN / archivo).read_text(encoding="utf-8"))
+        nivel = [n for n in arbol.body if isinstance(n, (ast.Import, ast.ImportFrom))]
+        malos = sorted({m for m in _imports(nivel) if not _permitido(m)})
+        if malos:
+            inf.cambia(f"imports de {archivo}", f"solo {', '.join(sorted(IMPORTS_LIGEROS))} y biblioteca estándar",
+                       ", ".join(malos) + " (añadir un sustituto en joan_ligero.py o revisar la carga ligera)")
+        else:
+            inf.ok(f"imports de {archivo}", "biblioteca estándar, huggingface_hub y los sustituidos")
+    alcanzables, problemas, imports = grafo_ligero()
+    dentro = sorted({f"{d} importa {m}" for d, m in imports if not _permitido(m)
+                     or m.split(".")[0] in ("pandas",) or m in ("diffengine.pairs", "diffengine.output")})
+    if problemas or dentro:
+        inf.cambia("Fases 0 y 1 sin pandas ni el motor", "ninguna función alcanzable usa pd/pairs/output",
+                   "; ".join(problemas + dentro))
+    else:
+        inf.ok("Fases 0 y 1 sin pandas ni el motor", f"{len(alcanzables)} funciones alcanzables revisadas")
+    for (mod, nombre), esperada in HUELLAS.items():
+        h = huella(rutas.SRC_JOAN / f"{mod}.py", nombre)
+        if h is None:
+            inf.falta(f"{mod}.{nombre} (masiva.py lo reproduce)")
+        elif h != esperada:
+            inf.cambia(f"huella de {mod}.{nombre}", f"{esperada} (masiva.py reproduce esta función)",
+                       f"{h}: revisa integracion/masiva.py y actualiza HUELLAS en comprobar_upstream.py")
+        else:
+            inf.ok(f"huella de {mod}.{nombre}", h)
+    script = ("import sys; sys.path.insert(0, sys.argv[1])\n"
+              "from integracion import bloqueador, joan_ligero\n"
+              "bloqueador.instalar(permitidos=joan_ligero.PERMITIDOS)\n"
+              "J = joan_ligero.cargar(ficticio=True)\n"
+              "_, prohibidos = bloqueador.modulos_cargados(joan_ligero.PERMITIDOS)\n"
+              "print('PROHIBIDOS', prohibidos); print('CARGA_OK')\n")
+    env = {**os.environ, "HF_TOKEN": os.environ.get("HF_TOKEN") or "comprobar-upstream", "PYTHONIOENCODING": "utf-8"}
+    p = subprocess.run([sys.executable, "-c", script, str(MLEVOL)], capture_output=True, text=True, env=env,
+                       encoding="utf-8", errors="replace", timeout=300, cwd=str(rutas.RAIZ_REPO))
+    if p.returncode == 0 and "CARGA_OK" in p.stdout and "PROHIBIDOS []" in p.stdout:
+        inf.ok("carga ligera en un subproceso con el bloqueador", "sin numpy, pandas ni scipy")
+    else:
+        inf.cambia("carga ligera en un subproceso con el bloqueador", "código 0 y ningún módulo prohibido",
+                   f"código {p.returncode}: {(p.stdout + p.stderr)[-600:]}")
+
+
 def main():
     for flujo in (sys.stdout, sys.stderr):
         try:
@@ -210,7 +366,7 @@ def main():
     inf = Informe()
     import importlib
     modulos = {}
-    for nombre in ("run_pipeline", "eligibility_scan", "version_extractor", "diffengine.pairs",
+    for nombre in ("run_pipeline", "eligibility_scan", "version_extractor", "errors", "diffengine.pairs",
                    "diffengine.datafiles", "diffengine.output"):
         try:
             modulos[nombre] = importlib.import_module(nombre)
@@ -305,6 +461,8 @@ def main():
     if all(modulos.get(m) for m in ("diffengine.datafiles", "diffengine.pairs", "eligibility_scan")):
         print("\nCopias ligeras (integracion/reglas_joan.py) frente a las funciones de Joan:")
         comprobar_copias(inf, modulos["diffengine.datafiles"], modulos["diffengine.pairs"], modulos["eligibility_scan"])
+    print("\nCarga ligera de la descarga masiva (integracion/joan_ligero.py, integracion/masiva.py):")
+    comprobar_carga_ligera(inf)
     if ficticio:
         del os.environ["HF_TOKEN"]
     print(f"\n{'=' * 70}")
