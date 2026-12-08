@@ -8,15 +8,19 @@ Descarga masiva incremental y reanudable: `python -m mlevol masiva <orden> …` 
   procesar   recorre el orden por bloques (1 000 por defecto), siempre en orden: por bloque, Fase 0 (elegibilidad) y
              Fase 1 (versiones) con las funciones REALES de Joan (integracion/joan_ligero.py, umbral de 24 h), pares
              (la regla de version_pairs) y descarga de lo que necesitan Joan y el agente sin conexión
-             (integracion/descarga.py, tope de 500 MB). Se puede parar (archivo PARAR o Ctrl-C) y reanudar en
-             cualquier momento: los bloques hechos no se repiten y ninguno se salta.
-  estado     prefijo alcanzado, elegibles, pares, descargas, errores, disco y estimación del tiempo que falta.
+             (integracion/descarga.py, tope de 500 MB; un par que pediría más de max_archivos_par archivos queda
+             `demasiados_archivos` sin bajarse y uno que tarda más de --max-seg-par, `tiempo_agotado`). Se puede
+             parar (archivo PARAR, también a mitad de un par, o Ctrl-C) y reanudar en cualquier momento: los
+             bloques hechos no se repiten y ninguno se salta.
+  estado     prefijo alcanzado, elegibles, pares, descargas, errores, peticiones, disco y estimación del tiempo.
+  prever     archivos y bytes que pide cada par (Joan y agente), con los árboles guardados: solo lectura, sin red.
   muestra    carpeta de medición con el prefijo de N datasets (integracion/masiva_muestra.py), para
              `python -m mlevol --sin-conexion` y armar_run_dir.py.
 
 Carpeta (--raiz, o la variable CARPETA_MASIVA):
   poblacion/        lista_<AAAAMMDD>.csv (ordenada por id), orden_s<S>.csv (posicion 1..N) y orden.json (sha256…)
-  config.json       parámetros del método, fijados la primera vez (tamaño de bloque, semilla, horas, MB, formatos)
+  config.json       parámetros del método, fijados la primera vez (tamaño de bloque, semilla, horas, MB, formatos,
+                    max_archivos_par; los añadidos después, con su comprobación en parametros_agregados)
   bloques/<k>/      una carpeta de medición por bloque: eligibility_report.csv, versions.csv, pares.csv,
                     failures.csv, tiempos_fase01.csv, fase01.json, descarga/, agente/cache/, registro.txt, HECHO.json
   hf_cache/         caché de Hugging Face compartida por todos los bloques (archivos de Joan)
@@ -52,8 +56,12 @@ from integracion.reglas_joan import pares_de_versiones
 VERSION_FORMATO = 1
 CAMPOS_LISTA = ["dataset_id", "created_at", "license", "downloads"]
 CAMPOS_ORDEN = ["posicion"] + CAMPOS_LISTA
-METODO = ("tamano_bloque", "semilla", "horas", "max_dataset_mb", "formatos", "incluir_grandes")
-POR_DEFECTO = {"tamano_bloque": 1000, "horas": 24.0, "max_dataset_mb": 500.0, "incluir_grandes": False}
+METODO = ("tamano_bloque", "semilla", "horas", "max_dataset_mb", "formatos", "incluir_grandes", "max_archivos_par")
+POR_DEFECTO = {"tamano_bloque": 1000, "horas": 24.0, "max_dataset_mb": 500.0, "incluir_grandes": False,
+               "max_archivos_par": 5000}
+# Parámetros del método añadidos después de empezar una carpeta (8-dic): si su config.json no los tiene, se añaden
+# solo tras comprobar que ningún par ya intentado cambiaría con el valor (fijar_config, comprobar_max_archivos).
+NUEVOS_METODO = ("max_archivos_par",)
 CAMPOS_TIEMPOS = ["fase", "ronda", "posicion", "dataset_id", "segundos", "fin_unix", "estado", "eligible", "motivo",
                   "error", "criterio_base", "criterio_umbral", "n_versiones"]
 CAMPOS_INFORME_MINIMOS = ["dataset_id", "num_tags", "num_branches", "num_tabular_commits", "eligible",
@@ -288,16 +296,27 @@ def resolver_metodo(raiz, args_metodo, semilla):
     return metodo
 
 
-def fijar_config(raiz, metodo):
-    """La primera vez escribe config.json; después, se niega (código 5) si algún parámetro del método cambia."""
+def fijar_config(raiz, metodo, comprobar_nuevos=None):
+    """La primera vez escribe config.json; después, se niega (código 5) si algún parámetro del método cambia.
+
+    Un parámetro de NUEVOS_METODO que el config.json no tiene (una carpeta empezada antes de que existiera) no cuenta
+    como cambio. Con `comprobar_nuevos`, se añade: comprobar_nuevos(claves) comprueba que no cambia nada de lo ya
+    hecho (o lanza ErrorMasiva, y config.json no se toca) y devuelve lo que queda anotado en
+    `parametros_agregados`. Sin él (main, antes de cargar nada), solo se comprueba el resto."""
     ruta = Path(raiz) / "config.json"
     previo = leer_json(ruta)
     if previo is not None:
-        distintos = {k: (previo.get(k), metodo[k]) for k in METODO if previo.get(k) != metodo[k]}
+        nuevos = [k for k in NUEVOS_METODO if k not in previo]
+        distintos = {k: (previo.get(k), metodo[k]) for k in METODO if k not in nuevos and previo.get(k) != metodo[k]}
         if distintos:
             texto = "; ".join(f"{k}: {a!r} -> {b!r}" for k, (a, b) in distintos.items())
             raise ErrorMasiva(CONFIG, f"Los parámetros del método no pueden cambiar a mitad ({texto}). Quita esas "
                                       f"opciones (se usan las de config.json) o empieza otra --raiz.")
+        if nuevos and comprobar_nuevos is not None:
+            agregados = comprobar_nuevos(nuevos)
+            previo.update({k: metodo[k] for k in nuevos})
+            previo.setdefault("parametros_agregados", {}).update(agregados)
+            escribir_json(ruta, previo)
         return previo
     escribir_json(ruta, {**metodo, "version_formato": VERSION_FORMATO, "creado": ahora()})
     return leer_json(ruta)
@@ -432,6 +451,8 @@ def fase_0_1(J, raiz, k, filas, op, control, registro):
     lock_t = threading.Lock()
     reg_umbral = getattr(J, "registro", None)
     peticiones_0 = J.limitador.contador if getattr(J, "limitador", None) else 0
+    medidor = getattr(J, "medidor", None)
+    foto_http = medidor.foto() if medidor is not None else None
     t0 = time.time()
 
     def anotar(fila):
@@ -553,6 +574,7 @@ def fase_0_1(J, raiz, k, filas, op, control, registro):
         "peticiones_por_minuto": round(peticiones / segundos * 60, 1) if segundos > 0 else None,
         "segundos_por_dataset_fase01": round(segundos / len(filas), 3) if filas else None,
         "umbral_h": op.horas, "umbral_base_h": getattr(J, "umbral_base", None), "fin": ahora(),
+        **(medidor.resumen_desde(foto_http) if foto_http is not None else {}),
     }
     escribir_json(bloque / "fase01.json", datos)
     registro(f"  Fase 0/1: {len(filas)} datasets en {segundos:.0f} s ({datos['segundos_por_dataset_fase01']} s por "
@@ -562,12 +584,82 @@ def fase_0_1(J, raiz, k, filas, op, control, registro):
 
 
 # ================================================================================
+# previsión de los pares (tope de archivos por par)
+# ================================================================================
+def prevision_por_defecto(op):
+    from integracion import descarga
+    return descarga.prevision_guardada(op.formatos, op.max_dataset_mb, op.incluir_grandes)
+
+
+def previsiones(raiz, prever, bloques, solo_intentados=False):
+    """Previsión (archivos y bytes de Joan y del agente) de los pares de unos bloques, sin red.
+
+    :param prever: prever(carpeta del bloque, par) -> plan (descarga.prevision_guardada en lo real).
+    :param solo_intentados: solo los pares que ya están en tiempos_descarga.csv.
+    :return: lista de dicts {bloque, par, repo, estado_descarga, estado_inicial, archivos_joan, bytes_joan,
+        archivos_agente, bytes_agente, archivos_total} o, si no se pudo prever, con "error"."""
+    out = []
+    for k in bloques:
+        b = carpeta_bloque(raiz, k)
+        if not (b / "fase01.json").exists():
+            continue
+        td = {r["par"]: r for r in leer_csv(b / "descarga" / "tiempos_descarga.csv")}
+        for q in leer_csv(b / "pares.csv"):
+            if solo_intentados and q["par"] not in td:
+                continue
+            f = {"bloque": k, "par": q["par"], "repo": q["repo"],
+                 "estado_descarga": (td.get(q["par"]) or {}).get("estado_descarga", "")}
+            try:
+                plan = prever(b, q)
+            except Exception as e:
+                f["error"] = f"{type(e).__name__}: {e}"[:200]
+                out.append(f)
+                continue
+            f["estado_inicial"] = plan["estado"]
+            f.update({c: plan[c] for c in ("archivos_joan", "bytes_joan", "archivos_agente", "bytes_agente",
+                                           "archivos_total")})
+            out.append(f)
+    return out
+
+
+def comprobar_max_archivos(raiz, tope, prever, n_total, registro=print):
+    """Antes de añadir max_archivos_par a un config.json que no lo tiene: ningún par YA INTENTADO (en cualquier
+    bloque) puede pasar del tope, porque con él no se habría bajado y lo hecho cambiaría. Si alguno pasa, o no se
+    puede prever (sin árbol) y no fue un error de la descarga (que no bajó nada), ErrorMasiva(CONFIG).
+
+    :return: lo que se anota en config.json (parametros_agregados.max_archivos_par)."""
+    filas = previsiones(raiz, prever, range(n_total), solo_intentados=True)
+    malos = [f for f in filas if ("error" in f and f["estado_descarga"] != "error")
+             or (tope and "error" not in f and f["archivos_total"] > tope)]
+    if malos:
+        texto = "; ".join(f"{f['par']} ({f.get('error') or str(f['archivos_total']) + ' archivos'})"
+                          for f in malos[:10])
+        raise ErrorMasiva(CONFIG, f"No se puede añadir max_archivos_par={tope} a config.json: {len(malos)} par(es) ya "
+                                  f"intentado(s) lo pasarían o no se pueden prever ({texto}). Con ese valor cambiaría "
+                                  f"lo ya hecho: decide otro valor (--max-archivos-par) o empieza otra --raiz.")
+    con_plan = [f for f in filas if "error" not in f]
+    mayor = max(con_plan, key=lambda f: f["archivos_total"], default=None)
+    datos = {"valor": tope, "fecha": ahora(), "commit": info_codigo()["commit"],
+             "pares_comprobados": len(filas), "pares_sin_prevision_por_error_de_descarga": len(filas) - len(con_plan),
+             "max_archivos_previstos": mayor["archivos_total"] if mayor else None,
+             "par_max": mayor["par"] if mayor else None, "bloques": sorted({f["bloque"] for f in filas}),
+             "nota": "ningún par ya intentado pasa del tope: lo hecho antes no cambia"}
+    registro(f"config.json: se añade max_archivos_par={tope}. Comprobados {len(filas)} pares ya intentados (bloques "
+             f"{datos['bloques']}): el que más pide es {datos['par_max']} con {datos['max_archivos_previstos']} "
+             f"archivos; ninguno pasa del tope, así que lo ya hecho no cambia.")
+    return {"max_archivos_par": datos}
+
+
+# ================================================================================
 # descarga de un bloque (integracion/descarga.py)
 # ================================================================================
-def descargar_bloque(raiz, k, op, control, crear_descargador, registro):
+def descargar_bloque(raiz, k, op, control, crear_descargador, registro, medidor=None):
     """Baja los pares del bloque, uno a uno (ejecutar_descarga de la descarga ligera), mirando PARAR y --max-pares
-    entre par y par. Cada par se intenta una vez: los incompletos o con error quedan así en el bloque.
+    entre par y par. Cada par se intenta una vez: los incompletos, con error, `demasiados_archivos` (más archivos
+    previstos que max_archivos_par, no se bajan) o `tiempo_agotado` (más de --max-seg-par) quedan así en el bloque.
+    Durante el par, PARAR y el tope de tiempo se miran antes de cada petición (descarga.Vigilante).
 
+    :param medidor: joan_ligero.MedidorHttp o None (peticiones HTTP reales, en descarga/http.json).
     :return: "hecho", "parar", "max_pares" o "espacio"."""
     from integracion import descarga
     bloque = carpeta_bloque(raiz, k)
@@ -578,6 +670,7 @@ def descargar_bloque(raiz, k, op, control, crear_descargador, registro):
     if not pendientes:
         return "hecho"
     log_bloque = open(bloque / "registro.txt", "a", encoding="utf-8")
+    foto_http = medidor.foto() if medidor is not None else None
 
     def registro_bloque(texto):
         log_bloque.write(str(texto) + "\n")
@@ -585,27 +678,52 @@ def descargar_bloque(raiz, k, op, control, crear_descargador, registro):
 
     try:
         desc = crear_descargador(bloque, registro_bloque)
+        desc.max_archivos = getattr(op, "max_archivos_par", None) or None
         registro(f"  Descarga: {len(pendientes)} de {len(pares)} pares pendientes")
         for q in pendientes:
             if control.parar():
                 return "parar"
             if op.max_pares is not None and control.pares >= op.max_pares:
                 return "max_pares"
-            resumen = descarga.ejecutar_descarga(desc, [q], registro=registro_bloque)
+            desc.vigilante = descarga.Vigilante(getattr(op, "max_seg_par", None), control.ruta_parar,
+                                                getattr(op, "reloj", None) or time.monotonic)
+            try:
+                resumen = descarga.ejecutar_descarga(desc, [q], registro=registro_bloque)
+            finally:
+                desc.vigilante = None
             if resumen.get("parado_por_espacio"):
                 registro(f"  PARADO POR ESPACIO en {q['par']}: {resumen['parado_por_espacio']}")
                 return "espacio"
+            if resumen.get("parado_por") == "PARAR":
+                registro(f"  PARAR a mitad de {q['par']}: ese par no se apunta y se repetirá al reanudar.")
+                return "parar"
             control.pares += 1
             fila = {r["par"]: r for r in leer_csv(ruta_t)}.get(q["par"], {})
+            extra = ""
+            if fila.get("estado_descarga") in descarga.ESTADOS_SIN_BAJAR:
+                extra = f" — {fila.get('estado_descarga').upper()}: {fila.get('error')}"
             registro(f"    {q['par']} {q['repo']}: Joan {fila.get('estado_joan')}, agente {fila.get('estado_agente')}, "
                      f"descarga {fila.get('estado_descarga')} ({(ent(fila.get('bytes_joan')) or 0) / 1e6:.1f} + "
-                     f"{(ent(fila.get('bytes_agente')) or 0) / 1e6:.1f} MB)")
+                     f"{(ent(fila.get('bytes_agente')) or 0) / 1e6:.1f} MB; {fila.get('archivos_previstos') or '?'} "
+                     f"archivos previstos; {fila.get('peticiones') or 0} peticiones){extra}")
             escribir_json(bloque / "descarga" / "descarga.json", resumen)
             if op.pausa_seg:
                 time.sleep(op.pausa_seg)
         return "hecho"
     finally:
         log_bloque.close()
+        if foto_http is not None:
+            anotar_http(bloque / "descarga" / "http.json", medidor.resumen_desde(foto_http))
+
+
+def anotar_http(ruta, nuevo):
+    """Suma las peticiones HTTP de esta ejecución a las de las anteriores (http.json de la descarga de un bloque)."""
+    previo = leer_json(ruta, {}) or {}
+    escribir_json(ruta, {"http_api": int(previo.get("http_api") or 0) + nuevo["http_api"],
+                         "http_otras": int(previo.get("http_otras") or 0) + nuevo["http_otras"],
+                         "http_api_max_5min": max(int(previo.get("http_api_max_5min") or 0),
+                                                  nuevo["http_api_max_5min"]),
+                         "http_medido": bool(previo.get("http_medido", True)) and nuevo["http_medido"]})
 
 
 def contar(filas, clave):
@@ -615,19 +733,31 @@ def contar(filas, clave):
     return dict(sorted(out.items()))
 
 
+def resumen_descarga(bloque):
+    """Recuentos de la descarga de un bloque (tiempos_descarga.csv y http.json): para HECHO.json y para `estado`.
+    `peticiones` (las del limitador, par a par) es None si el bloque se bajó antes de que existiera la columna."""
+    bloque = Path(bloque)
+    td = leer_csv(bloque / "descarga" / "tiempos_descarga.csv")
+    seg_desc = sum(float(r.get("seg_joan") or 0) + float(r.get("seg_agente") or 0) for r in td)
+    con_peticiones = [r for r in td if (r.get("peticiones") or "") != ""]
+    return {"pares": len(td), "estados_descarga": contar(td, "estado_descarga"),
+            "estados_joan": contar(td, "estado_joan"), "estados_agente": contar(td, "estado_agente"),
+            "bytes_bajados": sum((ent(r.get("bytes_joan")) or 0) + (ent(r.get("bytes_agente")) or 0) for r in td),
+            "segundos": round(seg_desc, 1),
+            "peticiones": sum(ent(r.get("peticiones")) or 0 for r in con_peticiones) if con_peticiones else None,
+            "segundos_con_peticiones": round(sum(float(r.get("seg_joan") or 0) + float(r.get("seg_agente") or 0)
+                                                 for r in con_peticiones), 1),
+            "http": leer_json(bloque / "descarga" / "http.json")}
+
+
 def cerrar_bloque(raiz, k, op, ejecucion, hf_cache):
     """HECHO.json del bloque (recuentos, duraciones, bytes) y avance.json."""
     bloque = carpeta_bloque(raiz, k)
     f01 = leer_json(bloque / "fase01.json", {}) or {}
-    td = leer_csv(bloque / "descarga" / "tiempos_descarga.csv")
-    seg_desc = sum(float(r.get("seg_joan") or 0) + float(r.get("seg_agente") or 0) for r in td)
+    desc = resumen_descarga(bloque)
     hecho = {**f01,
-             "descarga": {"pares": len(td), "estados_descarga": contar(td, "estado_descarga"),
-                          "estados_joan": contar(td, "estado_joan"), "estados_agente": contar(td, "estado_agente"),
-                          "bytes_bajados": sum((ent(r.get("bytes_joan")) or 0) + (ent(r.get("bytes_agente")) or 0)
-                                               for r in td),
-                          "segundos": round(seg_desc, 1)},
-             "segundos_total": round(float(f01.get("segundos_fase01") or 0) + seg_desc, 1),
+             "descarga": desc,
+             "segundos_total": round(float(f01.get("segundos_fase01") or 0) + desc["segundos"], 1),
              "bytes_bloque": comun.tamano(bloque)[0],
              "bytes_hf_cache": comun.tamano(hf_cache)[0] if hf_cache else 0,
              "ejecucion": ejecucion, "hecho": ahora()}
@@ -638,26 +768,41 @@ def cerrar_bloque(raiz, k, op, ejecucion, hf_cache):
 # ================================================================================
 # procesar
 # ================================================================================
-def procesar(raiz, op, J, crear_descargador, hf_cache=None, registro=print):
-    """El bucle de bloques, siempre en orden. Devuelve (código, motivo de la parada)."""
+def procesar(raiz, op, J, crear_descargador, hf_cache=None, registro=print, prever=None):
+    """El bucle de bloques, siempre en orden. Devuelve (código, motivo de la parada).
+
+    :param prever: prever(carpeta del bloque, par) -> plan, sin red; por defecto con los árboles guardados
+        (descarga.prevision_guardada). Solo se usa para añadir max_archivos_par a un config.json que no lo tiene."""
     raiz = Path(raiz)
     info = leer_info_orden(raiz)
     metodo = {k: getattr(op, k, None) for k in METODO if k != "semilla"}
     metodo = resolver_metodo(raiz, metodo, info["semilla"])
-    fijar_config(raiz, metodo)
     for k in METODO:
         setattr(op, k, metodo[k])
     total, tam = info["n"], op.tamano_bloque
+
+    def comprobar_nuevos(claves):
+        agregados = {}
+        if "max_archivos_par" in claves:
+            agregados.update(comprobar_max_archivos(raiz, metodo["max_archivos_par"],
+                                                    prever or prevision_por_defecto(op), n_bloques(total, tam),
+                                                    registro))
+        return agregados
+    fijar_config(raiz, metodo, comprobar_nuevos)
     control = Control(raiz)
     if control.parar():
         control.ruta_parar.unlink()
         registro("(Había un PARAR de la ejecución anterior: se quita.)")
     ejecucion = {"hilos": op.hilos, "pausa_seg": op.pausa_seg, "max_peticiones_min": op.max_peticiones_min,
+                 "max_seg_par": getattr(op, "max_seg_par", None),
                  "min_libre_gb": op.min_libre_gb, "nice": getattr(op, "nice", None), "maquina": comun.maquina(),
                  "inicio": ahora(), **info_codigo()}
     registro(f"Procesar: {total} datasets en {n_bloques(total, tam)} bloques de {tam}; prefijo alcanzado "
              f"{prefijo_alcanzado(raiz, total, tam)}; {op.hilos} hilo(s), pausa {op.pausa_seg:g} s, como mucho "
-             f"{op.max_peticiones_min:g} peticiones/min, mínimo libre {op.min_libre_gb:g} GB.")
+             f"{op.max_peticiones_min:g} peticiones/min, mínimo libre {op.min_libre_gb:g} GB; como mucho "
+             f"{op.max_archivos_par or 'sin tope de'} archivos y "
+             f"{(str(int(op.max_seg_par)) + ' s') if getattr(op, 'max_seg_par', None) else 'sin tope de tiempo'} "
+             f"por par.")
     hechos_ahora, codigo, motivo = 0, OK, "lista completa"
     for k in range(n_bloques(total, tam)):
         ini, fin = rango_bloque(k, tam, total)
@@ -685,7 +830,7 @@ def procesar(raiz, op, J, crear_descargador, hf_cache=None, registro=print):
             if fase_0_1(J, raiz, k, filas_orden(raiz, info, ini, fin), op, control, registro) is None:
                 motivo = "PARAR"
                 break
-        r = descargar_bloque(raiz, k, op, control, crear_descargador, registro)
+        r = descargar_bloque(raiz, k, op, control, crear_descargador, registro, getattr(J, "medidor", None))
         if r == "espacio":
             codigo, motivo = ESPACIO, "espacio en disco (--min-libre-gb)"
             break
@@ -711,6 +856,19 @@ def procesar(raiz, op, J, crear_descargador, hf_cache=None, registro=print):
 # ================================================================================
 # estado
 # ================================================================================
+def codigo_joan(commits):
+    """{commit: árbol de git de src/ y config/ (el código de Joan) en ese commit}, o None si no se puede saber."""
+    out = {}
+    for c in commits:
+        try:
+            r = [subprocess.run(["git", "-C", str(rutas.RAIZ_REPO), "rev-parse", f"{c}:{d}"], capture_output=True,
+                                text=True, timeout=20) for d in ("src", "config")]
+            out[c] = "|".join(x.stdout.strip() for x in r) if all(x.returncode == 0 for x in r) else None
+        except Exception:
+            out[c] = None
+    return out
+
+
 def _media(bloques, clave_seg="segundos_total", clave_n="n_datasets"):
     seg = sum(float(b.get(clave_seg) or 0) for b in bloques)
     n = sum(int(b.get(clave_n) or 0) for b in bloques)
@@ -734,9 +892,7 @@ def calcular_estado(raiz, objetivos=(20000, 100000), medir=False):
             continue
         f = leer_json(b / "fase01.json")
         if f is not None:
-            td = leer_csv(b / "descarga" / "tiempos_descarga.csv")
-            solo_f01.append({**f, "descarga": {"pares": len(td), "estados_descarga": contar(td, "estado_descarga"),
-                                               "estados_joan": contar(td, "estado_joan")}})
+            solo_f01.append({**f, "descarga": resumen_descarga(b)})
             continue
         t = [r for r in leer_csv(b / "tiempos_fase01.csv") if r["fase"] == "elegibilidad"]
         en_curso = {"bloque": k, "datasets_fase0": len({r["posicion"] for r in t}), "filas": t}
@@ -761,11 +917,40 @@ def calcular_estado(raiz, objetivos=(20000, 100000), medir=False):
          "pares_incompletos": suma_desc("estados_descarga", "incompleta"),
          "pares_error_descarga": suma_desc("estados_descarga", "error") + suma_desc("estados_descarga", "ruta_larga"),
          "too_large": suma_desc("estados_joan", "too_large"),
+         "demasiados_archivos": suma_desc("estados_descarga", "demasiados_archivos"),
+         "tiempo_agotado": suma_desc("estados_descarga", "tiempo_agotado"),
          "errores_fase0": suma("errores_fase0"), "access_restricted": suma("access_restricted"),
          "fallos_fase1": suma("fallos_fase1"),
          "sin_fila": sum(len(b.get("sin_fila") or []) for b in todos),
          "en_marcha": leer_json(raiz / "EN_CURSO.lock"), "parar_pedido": (raiz / "PARAR").exists(),
-         "commits": sorted({(b.get("ejecucion") or {}).get("commit", "") for b in hechos} - {""})}
+         "commits": sorted({(b.get("ejecucion") or {}).get("commit", "") for b in hechos} - {""}),
+         "max_archivos_par": cfg.get("max_archivos_par"),
+         "max_archivos_par_agregado": (cfg.get("parametros_agregados") or {}).get("max_archivos_par")}
+    e["codigo_joan_por_commit"] = codigo_joan(e["commits"]) if len(e["commits"]) > 1 else {}
+    from integracion import fallos
+    rotas = {}
+    for k in range(len(hechos) + len(solo_f01) + (1 if en_curso else 0)):
+        n_rotas = len(fallos.leer_failures(carpeta_bloque(raiz, k) / "failures.csv")[2])
+        if n_rotas:
+            rotas[k] = n_rotas
+    e["failures_filas_rotas"] = rotas
+
+    # peticiones: las del limitador (llamadas, cada intento) por fase, y las HTTP reales a la API (si se midieron)
+    seg01 = sum(float(b.get("segundos_fase01") or 0) for b in todos)
+    con_pet = [b["descarga"] for b in todos if (b.get("descarga") or {}).get("peticiones") is not None]
+    pet_d = sum(int(d["peticiones"]) for d in con_pet)
+    seg_d = sum(float(d.get("segundos_con_peticiones") or 0) for d in con_pet)
+    maximos = [int(b.get("http_api_max_5min") or 0) for b in todos if b.get("http_medido")] + \
+        [int(((b.get("descarga") or {}).get("http") or {}).get("http_api_max_5min") or 0) for b in todos
+         if ((b.get("descarga") or {}).get("http") or {}).get("http_medido")]
+    e["peticiones"] = {
+        "fase01_por_min": round(suma("peticiones_joan") / seg01 * 60, 1) if seg01 else None,
+        "descarga_por_min": round(pet_d / seg_d * 60, 1) if seg_d else None,
+        "total_por_min": round((suma("peticiones_joan") + pet_d) / (seg01 + seg_d) * 60, 1) if seg01 + seg_d else None,
+        "bloques_sin_peticiones_de_descarga": [b["bloque"] for b in todos
+                                               if (b.get("descarga") or {}).get("peticiones") is None
+                                               and (b.get("descarga") or {}).get("pares")],
+        "http_api_max_5min": max(maximos) if maximos else None}
     usados = (hechos[-1].get("bytes_hf_cache") or 0) + sum(int(b.get("bytes_bloque") or 0) for b in hechos) \
         if hechos else 0
     if medir:
@@ -821,8 +1006,9 @@ def texto_estado(e):
           f"  Datasets clasificados: {e['datasets_clasificados']}; elegibles {e['elegibles']} (24 h; con el umbral "
           f"base del código: {e['elegibles_umbral_base']})",
           f"  Pares: {e['pares']}; intentados {e['pares_intentados']}; descargados completos {e['pares_descargados']}; "
-          f"incompletos {e['pares_incompletos']}; too_large {e['too_large']}; error de descarga "
-          f"{e['pares_error_descarga']}",
+          f"incompletos {e['pares_incompletos']}; too_large {e['too_large']}; demasiados_archivos "
+          f"{e['demasiados_archivos']} (tope {e['max_archivos_par'] or '—'}); tiempo_agotado {e['tiempo_agotado']}; "
+          f"error de descarga {e['pares_error_descarga']}",
           f"  Errores: Fase 0 {e['errores_fase0']}, restringidos {e['access_restricted']}, Fase 1 "
           f"{e['fallos_fase1']}, sin fila {e['sin_fila']}",
           f"  Disco: {e['gb_usados']} GB usados{' (medido)' if e['gb_usados_medido'] else ''}; {e['gb_libres']} GB "
@@ -836,13 +1022,35 @@ def texto_estado(e):
              f"{r['peticiones_por_minuto'] or '—'} peticiones/min"
              + (f"; bloque en curso {s(r['fase0_en_curso_s_por_dataset'])}" if "fase0_en_curso_s_por_dataset" in r
                 else ""))
+    pe = e["peticiones"]
+
+    def pm(x):
+        return f"{x:g}/min" if x is not None else "—"
+    L.append(f"  Peticiones del limitador: Fase 0/1 {pm(pe['fase01_por_min'])}, descarga {pm(pe['descarga_por_min'])}, "
+             f"total {pm(pe['total_por_min'])}"
+             + (f" (sin contar la descarga de los bloques {pe['bloques_sin_peticiones_de_descarga']}, anteriores "
+                f"al recuento)" if pe["bloques_sin_peticiones_de_descarga"] else ""))
+    if pe["http_api_max_5min"] is not None:
+        aviso = "  ¡MÁS DE 1000! Baja --max-peticiones-min" if pe["http_api_max_5min"] > 1000 else ""
+        L.append(f"  Peticiones HTTP a la API de Hugging Face: como mucho {pe['http_api_max_5min']} en una ventana de "
+                 f"5 min (cuota: 1000){aviso}")
+    if e["failures_filas_rotas"]:
+        L.append(f"  AVISO: failures.csv con filas rotas (se descartan en la muestra): "
+                 + ", ".join(f"bloque {k}: {n}" for k, n in e["failures_filas_rotas"].items()))
     for p in e["previsiones"]:
         dias = (f"{p['dias']:.1f} días ({p['dias'] * 24:.1f} h)" if p["dias"] is not None else "—")
         gb = f"+{p['gb_mas']} GB" if p["gb_mas"] is not None else "—"
         cabe = "" if "cabe" not in p else ("" if p["cabe"] else "  ¡NO CABE con el espacio libre actual!")
         L.append(f"  Para llegar a {p['objetivo']}: faltan {p['faltan_datasets']} datasets, {dias}, {gb}{cabe}")
     if len(e["commits"]) > 1:
-        L.append(f"  AVISO: hay bloques hechos con commits distintos: {', '.join(c[:9] for c in e['commits'])}")
+        arboles = set(e["codigo_joan_por_commit"].values())
+        if len(arboles) == 1 and None not in arboles:
+            L.append(f"  Bloques hechos con commits distintos ({', '.join(c[:9] for c in e['commits'])}), pero con el "
+                     f"mismo código de Joan (src/ y config/): solo cambió mlevol/.")
+        else:
+            L.append(f"  AVISO: hay bloques hechos con commits distintos: {', '.join(c[:9] for c in e['commits'])}"
+                     + (" y el código de Joan (src/ o config/) no es el mismo" if len(arboles) > 1 else
+                        " (no se pudo comparar el código de Joan: ¿falta algún commit en este clon?)"))
     return "\n".join(L)
 
 
@@ -990,7 +1198,9 @@ def guardar_arboles_fase1(J):
 
 
 def preparar_joan(op):
-    """Carga ligera de Joan con el umbral de horas, los formatos y el limitador de peticiones."""
+    """Carga ligera de Joan con el umbral de horas, los formatos y el limitador de peticiones: el mismo para todas
+    las llamadas a Hugging Face de Joan (errors.with_retry) y del agente y la descarga (agente.hf.cliente._hf), cada
+    intento. Además: failures.csv con cerrojo (los hilos de Joan no se pisan) y el medidor de peticiones HTTP."""
     from integracion import joan, joan_ligero
     J = joan_ligero.cargar()
     J.es.use_formats(tuple(op.formatos))
@@ -998,17 +1208,26 @@ def preparar_joan(op):
     J.umbral_base = joan.aplicar_umbral(J.es, op.horas, J.registro)
     J.limitador = joan_ligero.Limitador(op.max_peticiones_min)
     joan_ligero.limitar_peticiones(J.errors, J.limitador)
+    joan_ligero.serializar_fallos(J.errors)
+    J.mla_limitada = joan_ligero.limitar_agente(J.limitador)
+    J.medidor = joan_ligero.MedidorHttp()
+    joan_ligero.medir_http(J.medidor)
     guardar_arboles_fase1(J)
     return J
 
 
-def crear_descargador_real(op, limitador):
+def crear_descargador_real(op, limitador, mla_limitada=None):
+    """El Descargador de cada bloque. El limitador NO envuelve d._hf: d._hf llama a agente.hf.cliente._hf, que ya
+    pasa por él (joan_ligero.limitar_agente); envolverlo contaría dos veces. El Vigilante del par en curso se mira
+    también dentro del agente (mla_limitada.antes)."""
     def crear(bloque, registro):
         from integracion import descarga
         d = descarga.Descargador(bloque, tuple(op.formatos), op.max_dataset_mb, op.incluir_grandes, op.min_libre_gb,
-                                 registro=registro)
+                                 registro=registro, max_archivos=getattr(op, "max_archivos_par", None) or None)
         if limitador is not None:
-            d._hf = limitador.envolver(d._hf)
+            d.contar_peticiones = lambda: limitador.contador
+        if mla_limitada is not None:
+            mla_limitada.antes = d.vigilar
         return d
     return crear
 
@@ -1060,6 +1279,9 @@ def argumentos(argv=None):
     g.add_argument("--formatos", default=None, help="formatos tabulares (por defecto, config/formats.toml)")
     g.add_argument("--incluir-grandes", action="store_true", default=None,
                    help="bajar lo del agente también en los too_large")
+    g.add_argument("--max-archivos-par", type=int, default=None,
+                   help="no bajar los pares que pedirían más archivos distintos (Joan + agente, previstos con los "
+                        "árboles): quedan demasiados_archivos (5000; 0 = sin tope)")
     e = pr.add_argument_group("ejecución (se pueden cambiar en cada ejecución)")
     e.add_argument("--hilos", type=int, default=2, help="hilos de la Fase 0")
     e.add_argument("--pausa-seg", type=float, default=0.1, help="pausa tras cada dataset (por hilo) y tras cada par")
@@ -1068,6 +1290,9 @@ def argumentos(argv=None):
                         "que pasan por _hf); 0 = sin límite")
     e.add_argument("--espera-reintento-seg", type=float, default=600.0,
                    help="espera antes de reintentar, al final de cada bloque, los errores de límite o de red")
+    e.add_argument("--max-seg-par", type=float, default=3600.0,
+                   help="segundos como mucho por par: si se pasa, el par queda tiempo_agotado y se sigue con el "
+                        "siguiente (0 = sin tope)")
     e.add_argument("--min-libre-gb", type=float, default=50.0, help="parar limpiamente si quedan menos GB libres")
     e.add_argument("--nice", type=int, default=10, help="prioridad baja del proceso (Linux)")
     e.add_argument("--hasta", type=int, default=None, help="parar al alcanzar este prefijo (p. ej. 20000)")
@@ -1078,10 +1303,55 @@ def argumentos(argv=None):
     es_.add_argument("--objetivos", default="20000,100000", help="prefijos para los que estimar tiempo y disco")
     es_.add_argument("--medir", action="store_true", help="medir el disco recorriendo la carpeta (más lento)")
     es_.add_argument("--json", action="store_true", help="salida en JSON")
+    pv = con_raiz(sub.add_parser("prever", help="archivos y bytes que pide cada par, con los árboles guardados "
+                                                "(solo lectura, sin red)"))
+    pv.add_argument("--bloque", type=int, action="append", default=None,
+                    help="bloque (se puede repetir); por defecto, el último con Fase 0/1")
+    pv.add_argument("--todos", action="store_true", help="todos los bloques con Fase 0/1")
+    pv.add_argument("--solo-grandes", action="store_true", help="solo los pares que pasan del tope")
+    pv.add_argument("--json", action="store_true", help="salida en JSON")
     mu = con_raiz(sub.add_parser("muestra", help="carpeta de medición con el prefijo de N datasets"))
     mu.add_argument("-n", type=int, required=True, help="tamaño de la muestra (prefijo del orden)")
     mu.add_argument("--destino", default=None, help="dónde crear m<N>/ (por defecto <raíz>/muestras)")
     return p.parse_args(argv)
+
+
+def orden_prever(raiz, args, registro=print):
+    """`masiva prever`: la previsión de los pares de unos bloques (sin red, con los árboles guardados) y su estado en
+    tiempos_descarga.csv. No escribe nada."""
+    from integracion import descarga
+    info = leer_info_orden(raiz, comprobar=False)
+    cfg = leer_json(raiz / "config.json")
+    if cfg is None:
+        raise ErrorMasiva(FALLO, f"No hay config.json en {raiz}: no se ha procesado nada todavía.")
+    tam = cfg["tamano_bloque"]
+    con_f01 = [k for k in range(n_bloques(info["n"], tam)) if (carpeta_bloque(raiz, k) / "fase01.json").exists()]
+    bloques = con_f01 if args.todos else (args.bloque or con_f01[-1:])
+    formatos = cfg.get("formatos") or list(descarga.formatos_de_joan())
+    tope = cfg.get("max_archivos_par", POR_DEFECTO["max_archivos_par"])
+    filas = previsiones(raiz, descarga.prevision_guardada(formatos, cfg["max_dataset_mb"],
+                                                          cfg.get("incluir_grandes", False)), bloques)
+    for f in filas:
+        f["pasa_del_tope"] = bool(tope) and "error" not in f and f["archivos_total"] > tope
+    if args.solo_grandes:
+        filas = [f for f in filas if f["pasa_del_tope"]]
+    if args.json:
+        registro(json.dumps({"tope": tope, "bloques": bloques, "pares": filas}, indent=2, ensure_ascii=False))
+        return OK
+    registro(f"Previsión con los árboles guardados (tope {tope or 'sin tope'} archivos por par"
+             + ("" if "max_archivos_par" in cfg else ", el de por defecto: config.json aún no lo tiene") + ")")
+    registro(f"  {'par':<12} {'estado Joan':<18} {'Joan':>7} {'MB Joan':>9} {'agente':>7} {'MB ag.':>8} "
+             f"{'total':>7}   {'descarga':<20} repo")
+    for f in filas:
+        if "error" in f:
+            registro(f"  {f['par']:<12} {'(sin previsión)':<18} {f['error'][:60]}  {f['estado_descarga'] or '—'}  "
+                     f"{f['repo']}")
+            continue
+        registro(f"  {f['par']:<12} {f['estado_inicial']:<18} {f['archivos_joan']:>7} {f['bytes_joan'] / 1e6:>9.1f} "
+                 f"{f['archivos_agente']:>7} {f['bytes_agente'] / 1e6:>8.1f} {f['archivos_total']:>7}"
+                 f"{' > ' if f['pasa_del_tope'] else '   '}{(f['estado_descarga'] or 'pendiente'):<20} {f['repo']}")
+    registro(f"{len(filas)} pares; {sum(f.get('pasa_del_tope', False) for f in filas)} pasan del tope (>).")
+    return OK
 
 
 def main(argv=None):
@@ -1102,6 +1372,8 @@ def main(argv=None):
             e = calcular_estado(raiz, [int(x) for x in args.objetivos.split(",") if x.strip()], args.medir)
             print(json.dumps(e, indent=2, ensure_ascii=False, default=str) if args.json else texto_estado(e))
             return OK
+        if args.orden == "prever":
+            return orden_prever(raiz, args)
         if args.orden == "muestra":
             from integracion import masiva_muestra
             comun.registrar_salida(raiz / "registro_masiva.txt")
@@ -1124,6 +1396,7 @@ def main(argv=None):
         info = leer_info_orden(raiz)
         metodo = resolver_metodo(raiz, {"tamano_bloque": args.tamano_bloque, "horas": args.horas,
                                         "max_dataset_mb": args.max_dataset_mb,
+                                        "max_archivos_par": args.max_archivos_par,
                                         "formatos": [x.strip() for x in args.formatos.split(",")]
                                         if args.formatos else None,
                                         "incluir_grandes": args.incluir_grandes}, info["semilla"])
@@ -1132,11 +1405,12 @@ def main(argv=None):
         op = SimpleNamespace(**metodo, hilos=args.hilos, pausa_seg=args.pausa_seg,
                              max_peticiones_min=args.max_peticiones_min,
                              espera_reintento_seg=args.espera_reintento_seg, min_libre_gb=args.min_libre_gb,
+                             max_seg_par=args.max_seg_par,
                              nice=args.nice, hasta=args.hasta, max_bloques=args.max_bloques, max_pares=args.max_pares)
         fijar_config(raiz, metodo)                         # antes de cargar nada: si cambia, para ya
         J = preparar_joan(op)
         with Cerrojo(raiz, args.forzar_cerrojo):
-            codigo, _ = procesar(raiz, op, J, crear_descargador_real(op, J.limitador), hf_cache)
+            codigo, _ = procesar(raiz, op, J, crear_descargador_real(op, J.limitador, J.mla_limitada), hf_cache)
         _, prohibidos = bloqueador.modulos_cargados(joan_ligero.PERMITIDOS)
         if prohibidos:
             print(f"ERROR: se cargaron módulos prohibidos: {', '.join(prohibidos)}")

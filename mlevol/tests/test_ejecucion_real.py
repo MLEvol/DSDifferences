@@ -16,6 +16,7 @@ import armar_run_dir as ard  # noqa: E402
 import comprobar_ejecucion_real as cer  # noqa: E402
 
 PARES = [("o/a", "a1", "a2"), ("o/a", "a2", "a3"), ("o/b", "b1", "b2")]
+FALLOS_JOAN = ["timestamp", "source", "dataset_id", "error_category", "error_message", "retries_attempted"]
 
 
 def csv_(ruta, filas, campos):
@@ -36,8 +37,9 @@ def salida_de_prueba(base, intentos=None, estado_agente=None, codigos_joan_b="C2
          ["dataset_id", "eligible", "eligibility_reason", "status"])
     (f0 / "funnel_summary.json").write_text(json.dumps({"sampling_method": "reservoir", "sample_size": 2}),
                                             encoding="utf-8")
-    csv_(f0 / "failures.csv", [{"dataset_id": "o/z", "phase": "eligibility", "error": "x"}],
-         ["dataset_id", "phase", "error"])
+    csv_(f0 / "failures.csv", [{"timestamp": "2026-11-25T13:51:35.037809+00:00", "source": "sampling",
+                                "dataset_id": "o/z", "error_category": "not_found", "error_message": "404",
+                                "retries_attempted": 0}], FALLOS_JOAN)
     csv_(s / "versions.csv", [{"dataset_id": d, "version_order": i, "commit_sha": c}
                               for d, cs in (("o/a", ("a1", "a2", "a3")), ("o/b", ("b1", "b2")))
                               for i, c in enumerate(cs, 1)], ["dataset_id", "version_order", "commit_sha"])
@@ -67,6 +69,101 @@ def salida_de_prueba(base, intentos=None, estado_agente=None, codigos_joan_b="C2
         "run_fase2": str(f2), "intentos_conexion": sum(intentos.values()),
         "estados_joan": {"ok": 2, "identical_content": 1}, "estados_agente": {"ok": 3}}), encoding="utf-8")
     return s
+
+
+def fila_joan(ds, mensaje, fase="sampling", reintentos=5, hora="14:05:33.894374"):
+    """Una fila como la escribe errors.append_failure_row de Joan (mensaje recortado a 500 ANTES de escribir)."""
+    return {"timestamp": f"2026-11-25T{hora}+00:00", "source": fase, "dataset_id": ds,
+            "error_category": "rate_limited", "error_message": mensaje[:500], "retries_attempted": reintentos}
+
+
+class TestFailuresValido(unittest.TestCase):
+    """failures.csv del run_dir siempre válido para dbt (stg_failures.phase en sampling, version_extraction,
+    classification): el caso de srv_a_fork (25-nov), con una fila pisada por otra escritura."""
+
+    def setUp(self):
+        self.dir = I.carpeta_corta("mlv_fa_")
+
+    def tearDown(self):
+        shutil.rmtree(self.dir, ignore_errors=True)
+
+    def test_mensaje_con_comillas_y_saltos_recortado_a_mitad_y_fila_pisada(self):
+        # un 429 de Hugging Face con comillas y saltos de línea; el recorte a 500 cae justo después de una comilla
+        cabeza = ('(Request ID: Root=1-6b06eb2d)\n\n429 Too Many Requests: you have reached your "api" rate limit.'
+                  '\nRetry after 79 seconds.\nUrl: https://huggingface.co/api/datasets/o/x/refs.\n')
+        relleno = "x" * (499 - len(cabeza))
+        mensaje = cabeza + relleno + '"quota" "de" "más"'          # el carácter 500 es la primera comilla
+        self.assertEqual(mensaje[:500][-1], '"')
+        buenas = [fila_joan("o/x", mensaje), fila_joan("o/y", 'otro "429"\r\ncon CRLF y, comas', "version_extraction",
+                                                       0, "14:05:34.1")]
+        ruta = self.dir / "f0" / "failures.csv"
+        csv_(ruta, buenas, FALLOS_JOAN)
+        # lo que pasó en srv_a_fork: una fila pisada deja su cola en una línea propia…
+        crudo = ruta.read_bytes() + b'ade to a PRO user or Team/Enterprise organizatio",5\r\n'
+        # …y una comilla sin cerrar que se traga la fila siguiente (otra forma de romperse)
+        crudo += (b'2026-11-25T14:05:35+00:00,sampling,o/rota,rate_limited,"sin cerrar,5\r\n'
+                  + b"2026-11-25T14:05:36+00:00,sampling,o/tragada,not_found," + b"y" * 600 + b",0\r\n")
+        ruta.write_bytes(crudo)
+        f2 = self.dir / "f2" / "failures.csv"
+        csv_(f2, [fila_joan("o/z", "fallo de la Fase 2", "classification", 0, "15:00:00")], FALLOS_JOAN)
+
+        destino = self.dir / "failures.csv"
+        n, descartadas = ard.unir_failures([ruta, f2, self.dir / "no_existe.csv"], destino)
+        self.assertEqual(n, 3)
+        self.assertEqual(len(descartadas), 2)                     # la cola pisada y la que se tragó la siguiente
+        self.assertTrue(any("campos" in d["motivo"] for d in descartadas))
+        self.assertTrue(any("ade to a PRO user" in d["texto"] for d in descartadas))
+        with open(destino, newline="", encoding="utf-8") as f:     # se vuelve a leer sin errores ni campos de más
+            filas = list(csv.DictReader(f))
+        self.assertEqual(len(filas), 3)
+        self.assertTrue(all(None not in r and None not in r.values() for r in filas))
+        self.assertEqual({r["source"] for r in filas}, {"sampling", "version_extraction", "classification"})
+        self.assertLessEqual({r["source"] for r in filas}, set(ard.fallos.FASES))
+        self.assertEqual(filas[0]["error_message"], mensaje[:500])      # comillas y saltos de línea intactos
+        self.assertEqual(filas[1]["error_message"], 'otro "429"\r\ncon CRLF y, comas')
+        self.assertEqual([r["dataset_id"] for r in filas], ["o/x", "o/y", "o/z"])
+
+    def test_comilla_sin_cerrar_que_se_traga_otra_fila(self):
+        """Con 6 campos y todo en su sitio, pero un mensaje de más de 500 caracteres: se tragó la fila siguiente."""
+        ruta = self.dir / "failures.csv"
+        csv_(ruta, [fila_joan("o/a", "bien")], FALLOS_JOAN)
+        ruta.write_bytes(ruta.read_bytes()
+                         + b'2026-11-25T14:05:35+00:00,sampling,o/rota,rate_limited,"abre sin cerrar,5\r\n'
+                         + b"2026-11-25T14:05:36+00:00,sampling,o/tragada,not_found," + b"y" * 600 + b'",0\r\n')
+        n, descartadas = ard.unir_failures([ruta], self.dir / "salida.csv")
+        self.assertEqual(n, 1)
+        self.assertEqual(len(descartadas), 1)
+        self.assertIn("caracteres", descartadas[0]["motivo"])
+
+    def test_armar_deja_las_rotas_en_procedencia(self):
+        salida = salida_de_prueba(self.dir)
+        f0 = salida / "joan" / "run_1"
+        with open(f0 / "failures.csv", "ab") as f:
+            f.write(b'ade to a PRO user or Team/Enterprise organizatio",5\r\n')
+        rd, res = ard.armar(salida, self.dir / "rd", "run_mlevol_x", "joan")
+        self.assertEqual((res["filas_failures"], res["filas_failures_descartadas"]), (1, 1))
+        proc = json.loads((rd / "procedencia.json").read_text(encoding="utf-8"))
+        self.assertEqual(proc["failures_filas_descartadas"][0]["texto"], 'ade to a PRO user or Team/Enterprise '
+                                                                         'organizatio",5')
+        filas = list(csv.DictReader(open(rd / "failures.csv", newline="", encoding="utf-8")))
+        self.assertEqual([r["source"] for r in filas], ["sampling"])
+
+    def test_dataset_con_error_sin_fila(self):
+        salida = salida_de_prueba(self.dir)
+        rep = salida / "joan" / "run_1" / "eligibility_report.csv"
+        filas = list(csv.DictReader(open(rep, newline="", encoding="utf-8")))
+        filas.append({"dataset_id": "o/perdido", "eligible": "False", "eligibility_reason": "", "status": "error"})
+        csv_(rep, filas, ["dataset_id", "eligible", "eligibility_reason", "status"])
+        _, res = ard.armar(salida, self.dir / "rd", "run_mlevol_x", "joan")
+        self.assertEqual(res["datasets_con_error_sin_fila_en_failures"], ["o/perdido"])
+
+    def test_escribir_failures_comprueba_lo_escrito(self):
+        from integracion import fallos
+        destino = self.dir / "f.csv"
+        self.assertEqual(fallos.escribir_failures(destino, [fila_joan("o/a", "m")], FALLOS_JOAN), 1)
+        with self.assertRaises(ValueError):                       # una fase que dbt rechazaría no se escribe
+            fallos.escribir_failures(self.dir / "g.csv", [fila_joan("o/a", "m", fase="5")], FALLOS_JOAN)
+        self.assertFalse((self.dir / "g.csv").exists())
 
 
 class TestArmarRunDir(unittest.TestCase):

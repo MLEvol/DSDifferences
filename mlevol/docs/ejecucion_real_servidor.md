@@ -215,7 +215,43 @@ De dónde sale cada archivo:
 - Fase 0 (`eligibility_report.csv`, `funnel_summary.json`): la de la medición. En `srv_a_fork` es el **embudo real**
   (muestra aleatoria → elegibles → pares).
 - `versions.csv`: el que leyó la Fase 2.
-- `comparison_status.csv` y `failures.csv`: los de la Fase 2 sin conexión.
+- `comparison_status.csv`: el de la Fase 2 sin conexión.
+- `failures.csv`: los de la Fase 0 y de la Fase 2, juntos y **validados** (`mlevol/integracion/fallos.py`). Solo
+  pasan las filas con todos sus campos, `timestamp` ISO, `source` en `sampling`, `version_extraction` o
+  `classification` (lo que acepta `stg_failures.phase` de dbt), `dataset_id` y un mensaje de ≤ 500 caracteres. El CSV
+  se escribe con comillas correctas y se vuelve a leer para comprobarlo; si no sale igual, `armar_run_dir.py` falla
+  y no llega a dbt. Una fila irreparable **no** se copia: queda en `procedencia.json` (`failures_filas_descartadas`,
+  con el archivo, la línea y el texto), en el resumen (`filas_failures_descartadas`,
+  `datasets_con_error_sin_fila_en_failures`) y en un AVISO en pantalla.
+
+**El caso de `srv_a_fork` (9-dic, dbt `ERROR=1` en `accepted_values_stg_failures_phase…`).** La fila ya venía rota en
+el `failures.csv` de su Fase 0 (25-nov): no la rompió la unión ni el recorte del mensaje. La Fase 0 de Joan escribe
+desde varios hilos abriendo el archivo en modo «añadir» sin cerrojo, y dos escrituras se pisaron: quedó la cola
+`ade to a PRO user or Team/Enterprise organizatio",5` como una fila propia (`source='5'`). La fila perdida es la de
+`sert121/adult_data_instruction_fi_containing_r_m_c_a_o_e_e_h_c_f_s_test_shuffled_0` (287 datasets con error en
+`eligibility_report.csv` y 286 filas válidas); no se puede reconstruir (falta su `timestamp` y casi todo el mensaje),
+así que queda en `datasets_con_error_sin_fila_en_failures`. Con el arreglo, `failures.csv` sale con 286 filas, todas
+`sampling`. La descarga masiva ya escribe `failures.csv` con cerrojo (`docs/descarga_masiva.md`, sección 5).
+
+Para **rehacer** el `run_dir` de `srv_a_fork` y volver a pasar dbt (servidor de GPU, en tmux, tras `git pull`; el
+análisis no se repite):
+
+```bash
+source "$HOME_SERVIDOR/entorno_mlevol.sh"
+cd "$REPO" && git pull --ff-only
+ant="$EJECUCION/run_dir/anteriores_$(date +%Y%m%d_%H%M)"; mkdir -p "$ant/joan" "$ant/combinado"
+mv "$EJECUCION/run_dir/joan/run_mlevol_srv_a_fork" "$ant/joan/"
+mv "$EJECUCION/run_dir/combinado/run_mlevol_srv_a_fork" "$ant/combinado/"
+for var in joan combinado; do
+  "$PY" mlevol/servidor/armar_run_dir.py --salida "$EJECUCION/srv_a_fork" --destino "$EJECUCION/run_dir/$var" \
+      --nombre run_mlevol_srv_a_fork --variante "$var"
+done                                               # AVISO: 1 fila rota de failures.csv no se copió …
+bash mlevol/servidor/ejecucion_real.sh dbt         # las dos variantes joan/: ERROR=0
+bash mlevol/servidor/ejecucion_real.sh comprobar
+```
+
+Si la interfaz ya tenía el DuckDB de la variante `combinado/` de `srv_a_fork`, hay que volver a construirlo
+(`bash mlevol/servidor/preparar_interfaz.sh warehouse <ejecucion>`, sección «La interfaz»).
 
 **`srv_b2` va aparte**, en su propio `run_dir` y su propio DuckDB, con `sampling_method` = «no_aleatoria: elegibles
 conocidos de corridas anteriores de Joan». Juntarla con `srv_a_fork` rompería las pruebas de dbt que cuadran el
@@ -237,7 +273,7 @@ construye en la máquina de la interfaz (ver «La interfaz»).
 | Intentos de conexión | 0 (J0017 se anota como caso conocido) |
 | Estados | los de Joan y los del agente; un error del agente fuera de J0017 se marca para revisar |
 | Frente a la ejecución del 1-dic (`$MEDICIONES/<medición>`) | **Joan: mismo estado y mismos códigos en cada par** (cualquier diferencia se lista y hay que explicarla). Agente: solo informativo, porque la taxonomía cambió el 4-dic y la versión de Ollama es otra |
-| dbt | `Completed successfully` y `ERROR=0` en las dos variantes `joan/` |
+| dbt | `Completed successfully` y `ERROR=0` en las dos variantes `joan/` (si falla en `stg_failures`, mira `procedencia.json` del `run_dir`: sección 7) |
 
 Al final añade los tiempos de cada paso. Con ellos se puede afinar la estimación de arriba.
 
@@ -325,6 +361,8 @@ Comprobado con la descarga de prueba:
 - **`preparar` dice que la carpeta ya existe:** muévela tú a otro nombre si quieres repetir desde cero (la caché del
   modelo de esa carpeta se reutilizaría).
 - **dbt falla en `joan/`:** mira `$EJECUCION/registros/dbt_joan_<medición>.log`; no cambies nada de Joan, anótalo.
+  Si es `accepted_values_stg_failures_phase…`, es un `failures.csv` roto armado con el código de antes del 8-dic:
+  rehaz el `run_dir` (sección 7).
 
 ## Pendientes
 

@@ -200,3 +200,119 @@ def limitar_peticiones(errors_mod, limitador):
     with_retry._original_mlevol = original
     errors_mod.with_retry = with_retry
     return with_retry
+
+
+def serializar_fallos(errors_mod, lock=None):
+    """errors.append_failure_row con un cerrojo. Joan lo llama desde los hilos de la Fase 0 (y la Fase 1) y cada
+    llamada abre failures.csv en modo "a" sin cerrojo: dos escrituras a la vez pueden pisarse y dejar una fila partida
+    (pasó en la Fase 0 de srv_a_fork del 25-nov: la fila de un dataset quedó reducida a su cola, y dbt la rechazó).
+    Joan lo llama como atributo del módulo (errors.append_failure_row), así que basta con sustituirlo aquí; ningún
+    archivo de Joan cambia. Instalarlo dos veces no lo envuelve dos veces."""
+    original = errors_mod.append_failure_row
+    if getattr(original, "_serializada_mlevol", False):
+        return original
+    lock = lock or threading.Lock()
+
+    def append_failure_row(*a, **k):
+        with lock:
+            return original(*a, **k)
+
+    append_failure_row._serializada_mlevol = True
+    append_failure_row._original_mlevol = original
+    errors_mod.append_failure_row = append_failure_row
+    return append_failure_row
+
+
+def limitar_agente(limitador, antes=None):
+    """Todas las llamadas del agente a Hugging Face por el limitador: las de la descarga (Descargador._hf) y las de
+    dentro del agente (recolectar, historial, metadatos, leer_columnas con HfFileSystem, _leer_tabla). Todas pasan
+    por agente.hf.cliente._hf, que llama a `mla.llamar_hf` (los reintentos de MLAssetSelection) leyendo `mla` del
+    módulo cliente en cada llamada: aquí se sustituye esa referencia por una que, en CADA INTENTO, espera turno en el
+    limitador (y cuenta) y llama a `antes()` (el Vigilante del par en curso). Como limitar_peticiones con Joan.
+    Ningún archivo del agente cambia.
+
+    :param limitador: Limitador (el mismo de la Fase 0/1).
+    :param antes: función sin argumentos o None; se puede cambiar después (`.antes` del objeto devuelto).
+    :return: el sustituto de `mla` (con .limitador, .antes y ._original_mlevol)."""
+    from agente.hf import cliente
+    actual = cliente.mla
+    if getattr(actual, "_limitada_mlevol", False):
+        actual.limitador, actual.antes = limitador, antes
+        return actual
+    sustituto = SimpleNamespace(_limitada_mlevol=True, _original_mlevol=actual, limitador=limitador, antes=antes)
+
+    def llamar_hf(funcion, *args, **kwargs):
+        def intento(*a, **k):
+            if sustituto.limitador is not None:
+                sustituto.limitador.esperar()
+            if sustituto.antes is not None:
+                sustituto.antes()
+            return funcion(*a, **k)
+        if sustituto._original_mlevol is not None:
+            return sustituto._original_mlevol.llamar_hf(intento, *args, **kwargs)
+        return intento(*args, **kwargs)
+
+    sustituto.llamar_hf = llamar_hf
+    cliente.mla = sustituto
+    return sustituto
+
+
+class MedidorHttp:
+    """Cuenta las peticiones HTTP de verdad que hace huggingface_hub (un gancho del cliente httpx): las de la API
+    (/api/…, la cuota de 1000 cada 5 min de los 429) y las demás (/resolve/…, árboles de archivos, CDN), con las de
+    la API por ventanas fijas de 5 minutos. No limita nada: sirve para ver con datos si el limitador, que cuenta
+    LLAMADAS (una llamada puede hacer varias peticiones), deja margen. No ve git (Fase 0) ni hf_xet."""
+    VENTANA = 300
+
+    def __init__(self, reloj=time.time):
+        self.lock = threading.Lock()
+        self.reloj = reloj
+        self.api = self.otras = 0
+        self.ventanas = {}
+        self.activo = False
+
+    def anotar(self, request):
+        ruta = request.url.path or ""
+        with self.lock:
+            if ruta.startswith("/api/"):
+                self.api += 1
+                v = int(self.reloj() // self.VENTANA)
+                self.ventanas[v] = self.ventanas.get(v, 0) + 1
+            else:
+                self.otras += 1
+
+    def foto(self):
+        with self.lock:
+            return {"http_api": self.api, "http_otras": self.otras, "t": self.reloj()}
+
+    def resumen_desde(self, foto):
+        """Peticiones desde una foto y la ventana de 5 min con más peticiones a la API en ese tiempo."""
+        ahora = self.foto()
+        with self.lock:
+            v0, v1 = int(foto["t"] // self.VENTANA), int(ahora["t"] // self.VENTANA)
+            maximo = max((n for v, n in self.ventanas.items() if v0 <= v <= v1), default=0)
+        return {"http_api": ahora["http_api"] - foto["http_api"], "http_otras": ahora["http_otras"] - foto["http_otras"],
+                "http_api_max_5min": maximo, "http_medido": self.activo}
+
+
+def medir_http(medidor):
+    """Instala el gancho de MedidorHttp en el cliente que huggingface_hub comparte (set_client_factory sobre su fábrica
+    por defecto, la de 1.18.0). Si esta versión no la tiene, no mide (medidor.activo queda False). Devuelve
+    medidor.activo."""
+    try:
+        from huggingface_hub import set_client_factory
+        from huggingface_hub.utils import _http
+        base = _http.default_client_factory
+    except Exception:
+        return False
+
+    def fabrica():
+        cliente = base()
+        ganchos = dict(cliente.event_hooks)
+        ganchos["request"] = list(ganchos.get("request", [])) + [medidor.anotar]
+        cliente.event_hooks = ganchos
+        return cliente
+
+    set_client_factory(fabrica)
+    medidor.activo = True
+    return True

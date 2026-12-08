@@ -81,6 +81,33 @@ class TestMuestra(unittest.TestCase):
         with self.assertRaises(masiva.ErrorMasiva):                      # ya existe
             masiva_muestra.armar_muestra(self.raiz, 150, self.raiz / "m_a", ES_EMBUDO, registro=F.nada)
 
+    def test_failures_con_una_fila_rota(self):
+        """Una fila rota en failures.csv de un bloque (como la de srv_a_fork del 25-nov) no pasa a la muestra (dbt la
+        rechazaría): queda en muestra.json; las buenas, sí; `estado` la cuenta."""
+        raiz = I.carpeta_corta("mlv_mue3_")
+        try:
+            F.poblacion(raiz, 250)
+            masiva.procesar(raiz, F.opciones(max_bloques=1), F.joan_falsa(), F.creador(raiz, Counter()),
+                            registro=F.nada)
+            ds = self.orden[:100]
+            ruta = masiva.carpeta_bloque(raiz, 0) / "failures.csv"
+            buena = {"timestamp": "2026-12-08T13:43:00.123456+00:00", "source": "sampling", "dataset_id": ds[0],
+                     "error_category": "rate_limited", "error_message": 'We had to "rate limit" you,\nUpgrade',
+                     "retries_attempted": 5}
+            comun.escribir_csv(ruta, [buena], masiva_muestra.CAMPOS_FALLOS)
+            with open(ruta, "ab") as f:
+                f.write(b'ade to a PRO user or Team/Enterprise organizatio",5\r\n')
+            m = masiva_muestra.armar_muestra(raiz, 100, raiz / "m", ES_EMBUDO, registro=F.nada)
+            filas = comun.leer_csv(m / "joan" / "run_1" / "failures.csv")
+            self.assertEqual([(r["dataset_id"], r["error_message"]) for r in filas],
+                             [(ds[0], buena["error_message"])])
+            info = json.loads((m / "muestra.json").read_text(encoding="utf-8"))
+            self.assertEqual(len(info["failures_filas_descartadas"]), 1)
+            self.assertEqual(info["failures_filas_descartadas"][0]["bloque"], 0)
+            self.assertEqual(masiva.calcular_estado(raiz)["failures_filas_rotas"], {0: 1})
+        finally:
+            I.borrar(raiz)
+
     def test_muestras_anidadas(self):
         a = masiva_muestra.armar_muestra(self.raiz, 100, self.raiz / "m_b", ES_EMBUDO, registro=F.nada)
         b = masiva_muestra.armar_muestra(self.raiz, 250, self.raiz / "m_b", ES_EMBUDO, registro=F.nada)

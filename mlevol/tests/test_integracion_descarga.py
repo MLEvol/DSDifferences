@@ -124,6 +124,84 @@ class TestJoanNoDescargaNada(unittest.TestCase):
                       agente_aplica=False)
 
 
+def arbol(archivos):
+    """Árbol guardado ({path, size, blob_id, lfs_sha256}) de {ruta: bytes}."""
+    return [{"path": r, "size": len(d), "blob_id": hashlib.sha1(d).hexdigest(), "lfs_sha256": None}
+            for r, d in archivos.items()]
+
+
+class TestTopeDeArchivos(unittest.TestCase):
+    """El tope de archivos por par (max_archivos_par de la descarga masiva, --max-archivos-par de descargar): con
+    el Descargador real y la previsión con los árboles, antes de bajar nada."""
+
+    A = {"README.md": README.encode(), **{f"data/parte-{i}.csv": csv(["x", "y"], 3, i) for i in range(3)},
+         "otra.csv": csv(["x", "y"], 2)}
+    B = {"README.md": README.encode(), **{f"data/parte-{i}.csv": csv(["x", "y"], 4, i) for i in range(3)},
+         "otra.csv": csv(["x", "y"], 2)}
+
+    def test_prever_par(self):
+        from integracion.descarga import prever_par
+        p = prever_par(arbol(self.A), arbol(self.B), ("csv",), 500 * 1024 ** 2)
+        self.assertEqual((p["estado"], p["archivos_joan"]), ("pending", 8))        # 4 tablas en A y 4 en B
+        self.assertEqual(p["archivos_agente"], 2)                                  # los README; lo demás, de Joan
+        self.assertEqual(p["archivos_total"], 10)
+        self.assertEqual(p["bytes_joan"], sum(len(v) for k, v in self.A.items() if k.endswith(".csv"))
+                         + sum(len(v) for k, v in self.B.items() if k.endswith(".csv")))
+        iguales = prever_par(arbol(self.A), arbol(self.A), ("csv",), 500 * 1024 ** 2)
+        # Joan no baja nada, pero el agente lee las columnas de cada patrón (2 en A y 2 en B) y los README
+        self.assertEqual((iguales["estado"], iguales["archivos_joan"], iguales["archivos_agente"]),
+                         ("identical_content", 0, 6))
+        grande = prever_par(arbol(self.A), arbol(self.B), ("csv",), 10)
+        self.assertEqual((grande["estado"], grande["archivos_total"]), ("too_large", 0))   # sin --incluir-grandes
+
+    def test_demasiados_archivos_no_pide_nada(self):
+        carpeta = I.carpeta_corta()
+        try:
+            spec, pares = preparar_repo(carpeta, {SHA_A: self.A, SHA_B: self.B})
+            salida = carpeta / "s"
+            p = I.python("mlevol/tests/_hub_simulado.py", spec, "--pares", pares, "--salida", salida,
+                         "--min-libre-gb", "0", "--max-archivos-par", "9", env=I.entorno(sin_token=True))
+            self.assertEqual(p.returncode, 0, I.salida_de(p))
+            e = json.loads((salida / "descarga" / "manifiesto.json").read_text(encoding="utf-8"))["pares"]["S01"]
+            self.assertEqual(e["estado_descarga"], "demasiados_archivos", e)
+            self.assertEqual(e["agente"], {"aplica": False, "motivo": "demasiados_archivos"})
+            self.assertEqual(e["previsto"]["archivos_total"], 10)
+            hub = json.loads((salida / "hub_simulado.json").read_text(encoding="utf-8"))
+            self.assertEqual((hub["hf_hub_download_cache"], hub["hf_hub_download_local_dir"]), (0, 0))
+            f = I.leer_csv(salida / "descarga" / "tiempos_descarga.csv")[0]
+            self.assertEqual((f["estado_joan"], f["archivos_previstos"], f["archivos_previstos_joan"]),
+                             ("demasiados_archivos", "10", "8"))
+            self.assertFalse((salida / "agente" / "cache" / "S01").exists())
+        finally:
+            I.borrar(carpeta)
+
+    def test_par_cortado_atraviesa_bajar_joan(self):
+        """ParCortado no se queda en el `except Exception` del bucle de Joan (no sale download_failed)."""
+        from integracion import comun, descarga
+        carpeta = I.carpeta_corta()
+        try:
+            d = descarga.Descargador.__new__(descarga.Descargador)
+            d.arboles, d.min_libre_gb, d.salida, d.token = carpeta / "arboles", 0.0, carpeta, None
+            for sha, archivos in ((SHA_A, self.A), (SHA_B, self.B)):
+                ruta = d.arboles / comun.nombre_repo("o/d") / f"{sha}.json"
+                ruta.parent.mkdir(parents=True, exist_ok=True)
+                ruta.write_text(json.dumps(arbol(archivos)), encoding="utf-8")
+            pedidos = []
+            d.try_to_load_from_cache = lambda *a, **k: None
+            d.hf_hub_download = lambda **k: pedidos.append(k["filename"])
+            d._hf = d._vigilado(lambda f, *a, **k: f(*a, **k))
+            (carpeta / "PARAR").touch()
+            d.vigilante = descarga.Vigilante(None, carpeta / "PARAR")
+            fila, entrada = {}, {"joan": {}}
+            fa = tuple(r for r in self.A if r.endswith(".csv"))
+            with self.assertRaises(descarga.ParCortado):
+                d.bajar_joan({"repo": "o/d", "version_a": SHA_A, "version_b": SHA_B}, fila, entrada, "pending", fa, fa)
+            self.assertEqual(pedidos, [])
+            self.assertNotIn("estado_joan", fila)
+        finally:
+            I.borrar(carpeta)
+
+
 class TestBloqueador(unittest.TestCase):
     def comprobar_bloqueado(self, modulo):
         script = textwrap.dedent(f"""

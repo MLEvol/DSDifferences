@@ -18,7 +18,9 @@ descarga y en este repositorio, y no depende de ninguna máquina en particular.
 
 Índice: [1. En una página](#1-en-una-página) · [2. Método](#2-método-por-qué-un-prefijo-de-un-orden-aleatorio) ·
 [3. Preparar el servidor de descarga](#3-preparar-el-servidor-de-descarga) · [4. Listar](#4-listar-una-vez) ·
-[5. Procesar](#5-procesar-en-tmux) · [6. Estado](#6-estado) · [7. Parar y reanudar](#7-parar-y-reanudar) ·
+[5. Procesar](#5-procesar-en-tmux) · [6. Estado](#6-estado) · [7. Parar y reanudar](#7-parar-y-reanudar)
+([7.1 Pares con demasiados archivos o lentos](#71-pares-con-demasiados-archivos-o-que-tardan-demasiado),
+[7.2 Aplicar el arreglo del 8-dic](#72-aplicar-el-arreglo-del-8-dic-con-la-descarga-en-marcha)) ·
 [8. Muestra](#8-sacar-la-muestra-de-20-000) · [9. Copiar y analizar](#9-copiar-la-muestra-al-servidor-de-gpu-y-analizarla) ·
 [10. Disco lleno](#10-si-se-llena-el-disco) · [11. Tamaño y tiempo](#11-cuánto-ocupa-y-cuánto-tarda) ·
 [12. Plan B](#12-plan-b-correrlo-en-el-servidor-de-gpu) · [13. Después del 16-dic](#13-después-del-16-dic-traspaso) ·
@@ -36,7 +38,8 @@ python -m mlevol masiva comprobar                 # todo OK antes de empezar
 python -m mlevol masiva listar --semilla 20261207  # una sola vez: la lista del día y el orden (unos minutos)
 nice -n 10 ionice -c3 python -m mlevol masiva procesar --hasta 100000    # días; se reanuda con el mismo comando
 python -m mlevol masiva estado                    # en otra ventana de tmux, cuando quieras
-touch "$CARPETA_MASIVA/PARAR"                     # parar limpiamente (termina el dataset o el par en curso)
+touch "$CARPETA_MASIVA/PARAR"                     # parar limpiamente (también a mitad de un par: se repite al seguir)
+python -m mlevol masiva prever --bloque 4         # sin red: archivos que pedirá cada par y si pasa del tope
 python -m mlevol masiva muestra -n 20000          # cuando el prefijo alcanzado sea ≥ 20 000
 ```
 
@@ -188,12 +191,18 @@ Por cada bloque de 1 000 posiciones:
    descarga no los pida otra vez.
 3. Se escriben `eligibility_report.csv`, `versions.csv`, `failures.csv`, `pares.csv` y, **el último**,
    `fase01.json`.
-4. **Descarga** de los pares, uno a uno (tope de 500 MB por par: por encima, `too_large`, no se baja nada).
+4. **Descarga** de los pares, uno a uno. Antes de pedir nada, cada par se **prevé** con los árboles guardados (sin
+   red): estado de Joan, archivos y bytes que pedirán Joan y el agente. Por encima de 500 MB queda `too_large` y por
+   encima de 5 000 archivos distintos, `demasiados_archivos`: en los dos casos no se baja nada (sección 7.1). Un par
+   que tarda más de `--max-seg-par` (1 h) se corta y queda `tiempo_agotado`.
 5. `HECHO.json` y `avance.json`.
 
 **Parámetros del método** (se fijan en `config.json` la primera vez; si después se pasa otro valor, `procesar` se
-niega con código 5): `--tamano-bloque` (1000), `--horas` (24), `--max-dataset-mb` (500), `--formatos` (los de
-`config/formats.toml` de Joan) e `--incluir-grandes`. La semilla la fija `listar`.
+niega con código 5): `--tamano-bloque` (1000), `--horas` (24), `--max-dataset-mb` (500), `--max-archivos-par`
+(5000; 0 = sin tope), `--formatos` (los de `config/formats.toml` de Joan) e `--incluir-grandes`. La semilla la fija
+`listar`. `max_archivos_par` se añadió el 8-dic: en una carpeta empezada antes, `procesar` lo añade a `config.json`
+solo si **ningún par ya intentado** pasa del tope (lo comprueba con los árboles guardados de todos los bloques y lo
+anota en `parametros_agregados`); si alguno pasa, se niega con código 5 y no toca nada (sección 7.2).
 
 **Parámetros de ejecución** (se pueden cambiar en cada ejecución; cada `HECHO.json` guarda los usados):
 
@@ -201,7 +210,8 @@ niega con código 5): `--tamano-bloque` (1000), `--horas` (24), `--max-dataset-m
 |---|---|---|
 | `--hilos` | 2 | hilos de la Fase 0 y la Fase 1. Súbelo si `estado` da muchas menos peticiones/min que el límite y la máquina va desahogada (`uptime`) |
 | `--pausa-seg` | 0.1 | pausa tras cada dataset (por hilo) y tras cada par |
-| `--max-peticiones-min` | 180 | tope de peticiones por minuto a la API de Hugging Face (todas las de Joan y las de la descarga); 0 = sin tope |
+| `--max-peticiones-min` | 180 | tope de llamadas por minuto a Hugging Face: todas las de Joan (Fase 0/1 y descarga) y **todas las del agente** (`recolectar`, `historial`, lecturas de columnas por `HfFileSystem`, `traer`). Cuenta **cada intento** (un reintento por 429 cuenta otra vez). 0 = sin tope |
+| `--max-seg-par` | 3600 | segundos como mucho por par: si se pasa, el par se corta antes de su siguiente petición, se borra lo del agente y queda `tiempo_agotado`; el bloque sigue. 0 = sin tope |
 | `--espera-reintento-seg` | 600 | espera antes de reintentar los errores de límite o de red de un bloque |
 | `--min-libre-gb` | 50 | para limpiamente (código 2) si quedarían menos GB libres |
 | `--nice` | 10 | prioridad baja (además del `nice`/`ionice` del comando) |
@@ -212,7 +222,20 @@ Los temporales (clones sin contenido de git de la Fase 0) van a `$CARPETA_MASIVA
 `$CARPETA_MASIVA/hf_cache`. Nada crece fuera de la carpeta.
 
 Registro: en pantalla y en `$CARPETA_MASIVA/registro_masiva.txt`; por bloque, `bloques/<k>/registro.txt`,
-`tiempos_fase01.csv` (segundos de cada dataset) y `descarga/tiempos_descarga.csv` (de cada par).
+`tiempos_fase01.csv` (segundos de cada dataset) y `descarga/tiempos_descarga.csv` (de cada par: estado, bytes,
+segundos, **archivos previstos** de Joan y del agente y **peticiones** del limitador durante el par).
+
+**Límite de Hugging Face y medición.** La API admite 1 000 peticiones cada 5 min por token; el limitador va a
+180/min (900 cada 5 min). El limitador cuenta **llamadas**, y una llamada puede hacer más de una petición HTTP (un
+`list_repo_tree` paginado, la primera apertura de `HfFileSystem`). Por eso `masiva` mide además las peticiones HTTP
+**reales** a `huggingface.co/api/…` (un gancho en el cliente de `huggingface_hub`; no limita nada) y guarda el
+máximo por ventana de 5 min en `fase01.json` y en `descarga/http.json`. `estado` lo muestra: si pasa de 1 000, baja
+`--max-peticiones-min` (p. ej. a 150).
+
+**`failures.csv` con cerrojo.** Joan escribe `failures.csv` desde varios hilos abriéndolo en modo «añadir» sin
+cerrojo, y dos escrituras a la vez pueden pisarse (pasó en la Fase 0 de srv_a_fork del 25-nov: una fila rota que
+dbt rechazó). `masiva` serializa esas escrituras (sin tocar el código de Joan), `estado` cuenta las filas rotas que
+haya en los bloques ya hechos y `muestra` las deja fuera (quedan en `muestra.json`, `failures_filas_descartadas`).
 
 ## 6. Estado
 
@@ -223,8 +246,21 @@ python -m mlevol masiva estado --json
 ```
 
 Dice: el prefijo alcanzado, el bloque en curso, los elegibles (con 24 h y con el umbral del código de Joan), los
-pares, los descargados, los `too_large`, los errores (Fase 0, restringidos, Fase 1 y descarga), los GB usados y
-libres, el **ritmo real** y la previsión para cada objetivo: tiempo, GB y si cabe en el disco.
+pares, los descargados, los `too_large`, los `demasiados_archivos` (con el tope) y los `tiempo_agotado` (cada uno
+aparte), los errores (Fase 0, restringidos, Fase 1 y descarga), las **peticiones/min** del limitador (Fase 0/1,
+descarga y total) y el máximo de peticiones HTTP a la API por ventana de 5 min, las filas rotas de `failures.csv`,
+los GB usados y libres, el **ritmo real** y la previsión para cada objetivo: tiempo, GB y si cabe en el disco. Si hay
+bloques hechos con commits distintos pero el mismo código de Joan (`src/` y `config/`), lo dice: solo cambió
+`mlevol/`.
+
+```bash
+python -m mlevol masiva prever --bloque 4         # sin red y sin escribir nada: la previsión de cada par
+python -m mlevol masiva prever --todos --solo-grandes    # solo los que pasan del tope, en todos los bloques
+```
+
+`prever` da, por par, el estado inicial de Joan, los archivos y MB que pedirán Joan y el agente, el total (con `>` si
+pasa de `max_archivos_par`) y su estado en `tiempos_descarga.csv` (o `pendiente`). Usa los mismos árboles y la misma
+función que la descarga.
 
 El ritmo se calcula con los bloques **terminados en esta máquina** (la media global y la de los 10 últimos). Antes de
 terminar el primero, da una estimación provisional con la Fase 0/1 del bloque en curso, que se queda corta porque
@@ -232,10 +268,14 @@ no cuenta la descarga. Mira `estado` después del primer bloque para decidir `--
 
 ## 7. Parar y reanudar
 
-- **Parar limpiamente:** `touch "$CARPETA_MASIVA/PARAR"`. Termina el dataset o el par en curso y sale con código 0.
-  El archivo `PARAR` se borra solo al salir.
+- **Parar limpiamente:** `touch "$CARPETA_MASIVA/PARAR"`. En la Fase 0/1 termina el dataset en curso; en la
+  descarga, el par en curso se corta **antes de su siguiente petición** (como mucho espera una petición: un archivo
+  de ≤ 500 MB o los reintentos de un 429). Ese par no se apunta, se borra lo del agente y se repite entero al
+  reanudar. Sale con código 0 y el archivo `PARAR` se borra solo al salir.
 - **Ctrl-C** (o un corte de luz, o que maten el proceso) también es seguro: el bloque a medias se rehace o se
-  sigue.
+  sigue. El par en curso deja la marca `agente/cache/<par>/.EN_CURSO`: al reanudar, lo del agente de ese par se borra
+  y se baja de nuevo (en `tiempos_descarga.csv` sale «se borraron los restos…»). En `hf_cache/` pueden quedar
+  `.incomplete` de un archivo a medias: son inofensivos (Hugging Face los retoma o los sustituye).
 - **Reanudar:** se relanza **el mismo comando**. Los bloques con `HECHO.json` se saltan. Si un bloque tiene
   `fase01.json`, solo se sigue su descarga (salta los pares ya intentados). Si no lo tiene, se rehace su Fase 0/1
   desde el principio: como mucho se repiten las llamadas de un bloque, pero nunca hay filas repetidas.
@@ -245,6 +285,78 @@ no cuenta la descarga. Mira `estado` después del primer bloque para decidir `--
 Códigos de salida: 0 bien (también al parar por `PARAR`, `--hasta`, `--max-bloques` o `--max-pares`); 1 fallo; 2
 falta de espacio; 3 import bloqueado o uso de un módulo sustituido (sección 14); 4 módulos prohibidos cargados; 5
 método distinto de `config.json`, o lista u orden cambiados (sha256); 6 ya hay otro `procesar`; 130 Ctrl-C.
+
+### 7.1 Pares con demasiados archivos o que tardan demasiado
+
+**Qué pasó (8-dic).** La descarga estuvo más de 2 h en el par `M00004_0004` (`FrontisAI/OpenMLE-Tasks`). No estaba
+colgada: bajaba miles de archivos pequeños. Con sus árboles y las mismas funciones de la descarga:
+
+| | Archivos | Tamaño |
+|---|---|---|
+| Árbol A / B | 42 078 / 47 239 | 156 MB / 343 GB (casi todo fuera de los formatos tabulares) |
+| Joan (`pending`: `fa` + `fb`) | 11 508 + 13 510 = **25 018** (25 015 `.json`) | **36,2 MiB** |
+| Agente (lecturas de columnas, una por patrón) | 9 450 + 11 075 = 20 525 | — |
+
+Joan solo pone tope a los **bytes** (500 MB) y aquí eran 36 MiB, así que el par era `pending`. El limitador contaba
+cada archivo (incluso los ya bajados), a 3 por segundo: ≥ 2,3 h solo para Joan, y luego unas 20 000 lecturas del
+agente que **no** pasaban por el limitador (y podían provocar 429). En total, unas 4–7 h para un par.
+
+**Dos topes nuevos:**
+
+- **`demasiados_archivos`** (método, `max_archivos_par` en `config.json`, 5 000). Cuenta los **archivos distintos
+  que el par pide a Hugging Face**: los de Joan (`fa` ∪ `fb` si va a comparar) y los del agente (metadatos, una
+  lectura de columnas por patrón y las tablas para las filas repetidas). Se calcula **sin red** con los árboles
+  guardados, antes de pedir nada, así que es reproducible: con el mismo método, los mismos pares quedan fuera. El
+  par se apunta como intentado (no se repite) con `agente.aplica = false` en el manifiesto. Referencia: en los 189
+  pares de las ejecuciones reales de noviembre el máximo fue de unos 2 900 archivos (24 min).
+- **`tiempo_agotado`** (ejecución, `--max-seg-par`, 3 600 s). Red de seguridad: depende de la red y **no es
+  reproducible**, así que `estado` lo cuenta aparte, como pérdida de la ejecución. Con el tope de 5 000 archivos no
+  debería saltar. El par queda intentado y `procesar` no lo repite; si salta a menudo, se mira con `prever` y
+  `tiempos_descarga.csv` y se decide con el asesor (no hay una orden para repetir un solo par).
+
+**En la muestra:** los dos estados salen en `muestra.json` (`estados_descarga`) y en `tiempos_descarga.csv`. En el
+análisis sin conexión, Joan los da como error de descarga y el agente como `no_aplica`, igual que `too_large`.
+
+### 7.2 Aplicar el arreglo del 8-dic con la descarga en marcha
+
+El arreglo solo cambia `mlevol/` (el código de Joan, `src/` y `config/`, es el mismo), así que **la Fase 0/1 no
+cambia** y la regla de la sección 14 no aplica. Todo en el **servidor de descarga**:
+
+```bash
+# 1. En la ventana de tmux de la descarga: Ctrl-C (el par M00004_0004 se queda a medias; es seguro)
+tmux attach -t masiva                              # Ctrl-C; esperar a que vuelva el prompt
+ps aux | grep "mlevol masiva" | grep -v grep       # no debe salir ningún procesar
+ls "$CARPETA_MASIVA/EN_CURSO.lock" 2>/dev/null     # si existe y no hay proceso, relanzar con --forzar-cerrojo
+
+# 2. Traer el código (o el bundle: git fetch <bundle> mlevol/integracion && git merge --ff-only FETCH_HEAD)
+cd "$CARPETA_DESCARGA/DSDifferences"; source venv_masiva/bin/activate; source mlevol/servidor/valores_servidor.sh
+git pull --ff-only
+git diff --stat b70a7e0 HEAD -- src config         # debe salir VACÍO: el código de Joan no cambió
+
+# 3. Comprobar y prever (sin red)
+python -m mlevol masiva comprobar
+python -m mlevol masiva prever --bloque 4          # M00004_0004: Joan 25018, total > 5000, «>», pendiente
+
+# 4. Relanzar el mismo comando
+nice -n 10 ionice -c3 python -m mlevol masiva procesar --hasta 100000
+```
+
+En el registro se verá:
+
+- `config.json: se añade max_archivos_par=5000. Comprobados N pares ya intentados (bloques [0, 1, 2, 3, 4]): el
+  que más pide es … con M archivos; ninguno pasa del tope, así que lo ya hecho no cambia.`: los bloques 0–3 y
+  `M00004_0001`–`0003` cumplen el tope. Si alguno lo pasara, `procesar` se niega
+  (código 5), dice qué pares son y no toca nada: en ese caso hay que decidir con el asesor (otro tope o
+  `--max-archivos-par 0`).
+- `tiempos_descarga.csv` del bloque 4 se reescribe con las columnas nuevas al final (las filas de antes quedan
+  vacías en ellas).
+- `M00004_0001`–`0003` no se repiten. `M00004_0004` queda `demasiados_archivos` **sin pedir nada**, y lo que
+  hubiera de él en `agente/cache/` se borra. El bloque 4 sigue con `M00004_0005`.
+
+**`hf_cache`:** lo que ya bajó de `datasets--FrontisAI--OpenMLE-Tasks` se queda. No estorba (ningún par lo usa) ni
+hace falta borrarlo. Si se quiere recuperar el espacio, solo con `procesar` parado:
+`du -sh "$CARPETA_MASIVA/hf_cache/datasets--FrontisAI--OpenMLE-Tasks"` y
+`rm -rf "$CARPETA_MASIVA/hf_cache/datasets--FrontisAI--OpenMLE-Tasks"`.
 
 ## 8. Sacar la muestra de 20 000
 
@@ -396,6 +508,9 @@ bloques siguientes se clasificarían con otro código. Por eso:
 - Si hay que cambiar: `python mlevol/comprobar_upstream.py` (en una máquina con el venv completo) dice si la carga
   ligera sigue siendo posible y si cambió el pegamento que reproduce `masiva.py`. Después, o se sigue anotando
   desde qué bloque cambió, o se empieza una carpeta nueva con la misma `poblacion/`.
+- Una pull que **solo cambia `mlevol/`** no cambia la Fase 0/1. Compruébalo con
+  `git diff --stat <commit de antes> HEAD -- src config` (vacío) y `git rev-parse <commit>:src` (igual). `estado`
+  también lo dice («mismo código de Joan… solo cambió mlevol/»).
 - Si un cambio de Joan rompe la carga ligera, `masiva` **se para** (código 3, «IMPORT BLOQUEADO» o «USO DE UN MÓDULO
   SUSTITUIDO», con la traza): nunca da resultados distintos sin avisar.
 
@@ -406,7 +521,8 @@ $CARPETA_MASIVA/
   poblacion/lista_AAAAMMDD.csv     la lista del día, ordenada por dataset_id (dataset_id, created_at, license, downloads)
   poblacion/orden_s<S>.csv         el orden: posicion 1..N, dataset_id, created_at, license, downloads
   poblacion/orden.json             semilla, fecha, N, sha256 de los dos archivos, commits, versión de huggingface_hub
-  config.json                      el método (bloque, horas, MB, formatos, incluir_grandes, semilla): fijo
+  config.json                      el método (bloque, horas, MB, max_archivos_par, formatos, incluir_grandes, semilla):
+                                   fijo; parametros_agregados: claves añadidas después y cómo se comprobó
   avance.json                      prefijo alcanzado y última ejecución
   registro_masiva.txt              todo lo que sale en pantalla
   EN_CURSO.lock, PARAR             cerrojo de la ejecución en marcha; petición de parar
@@ -415,19 +531,25 @@ $CARPETA_MASIVA/
   bloques/<k:05d>/                 bloque k (posiciones k·B+1 … (k+1)·B):
     eligibility_report.csv         Fase 0 (columnas de Joan), en orden de posición
     versions.csv, pares.csv        Fase 1 y pares (M<k>_<i>)
-    failures.csv                   fallos de Joan (Fase 0 y 1)
+    failures.csv                   fallos de Joan (Fase 0 y 1), escritos con cerrojo
     tiempos_fase01.csv             segundos de cada dataset (Fase 0 y 1)
     fase01.json                    recuentos y tiempos de la Fase 0/1 (marca que está completa)
-    descarga/                      manifiesto.json, tiempos_descarga.csv, joan_arboles/, descarga.json
-    agente/cache/<par>/            lo que baja el agente
+    descarga/                      manifiesto.json, tiempos_descarga.csv, joan_arboles/, descarga.json, http.json
+    agente/cache/<par>/            lo que baja el agente (.EN_CURSO mientras se baja el par)
     registro.txt, HECHO.json       registro del bloque; bloque terminado (recuentos, tiempos, bytes, commits)
   muestras/m<N>/                   muestras (enlaces duros)
 ```
 
 ## 16. Cómo está hecho y pruebas
 
-- **Código:** `mlevol/integracion/masiva.py` (órdenes, lista y orden, bloques, estado), `masiva_muestra.py`
-  (muestra) y `joan_ligero.py` (carga ligera y limitador de peticiones).
+- **Código:** `mlevol/integracion/masiva.py` (órdenes, lista y orden, bloques, estado, `prever`),
+  `masiva_muestra.py` (muestra), `joan_ligero.py` (carga ligera; limitador de Joan y del agente; cerrojo de
+  `failures.csv`; medidor HTTP), `descarga.py` (`prever_par`, `ControlPar`: previsión, tope de archivos, `Vigilante`
+  de tiempo y `PARAR`, marca `.EN_CURSO`) y `fallos.py` (leer y escribir `failures.csv` válidos).
+- **Corte cooperativo.** El tope de tiempo y `PARAR` se comprueban antes de cada petición (en el limitador, dentro de
+  cada intento, y en los bucles de Joan y del agente); no hay hilos ni procesos hijos que matar. `ParCortado` hereda
+  de `BaseException` para que ningún `except Exception` lo tome por un error del dataset, y su mensaje no lleva
+  números, para que los reintentos de 429 no lo reintenten.
 - **Carga ligera.** `eligibility_scan.py` y `version_extractor.py` importan pandas y el motor de comparación
   (`diffengine.pairs`, `diffengine.output`: numpy, pandas, scipy) al cargarse, pero la Fase 0 y la Fase 1 no los
   usan: solo los usa el pegamento de entrada y salida (escribir CSV). `masiva` pone en su lugar módulos sustitutos,
@@ -444,6 +566,11 @@ $CARPETA_MASIVA/
   sha256, nunca una lista parcial), `test_masiva_reanudar.py` (corte a mitad de bloque, `PARAR` en la Fase 0 y en la
   Fase 1, falta de espacio, `--hasta`, cada posición exactamente una vez y ningún par bajado dos veces, método fijo y
   ejecución libre, cerrojo, estado), `test_masiva_muestra.py` (bloque partido, embudo y `sampling_method`, enlaces,
-  compatibilidad con `armar_run_dir.py` y con la preparación de pares de `--sin-conexion`) y `test_joan_ligero.py`
-  (carga sin numpy ni pandas, sustitutos que paran el proceso, mismos CSV que Joan, entorno sin conexión, grafo de
-  llamadas).
+  compatibilidad con `armar_run_dir.py` y con la preparación de pares de `--sin-conexion`, filas rotas de
+  `failures.csv`), `test_masiva_atascos.py` (tope de archivos, tope de tiempo, `PARAR` y Ctrl-C a mitad de un par,
+  reanudar con restos, el caso del servidor del 8-dic con `config.json` sin `max_archivos_par`, la comprobación que
+  se niega, cabecera antigua de `tiempos_descarga.csv`, `estado` y peticiones), `test_integracion_descarga.py`
+  (`prever_par`, el tope con el `Descargador` real y el Hub simulado sin pedir nada, `ParCortado` a través de
+  `bajar_joan`) y `test_joan_ligero.py` (carga sin numpy ni pandas, sustitutos que paran el proceso, mismos CSV que
+  Joan, entorno sin conexión, grafo de llamadas; el limitador del agente cuenta `_hf`, `leer_columnas` y cada
+  reintento sin contar dos veces; cerrojo de `failures.csv` con el código real de Joan y 8 hilos; medidor HTTP).

@@ -9,7 +9,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import _integracion  # noqa: F401  (sys.path: mlevol/ y tests/)
-from integracion import comun, masiva, rutas
+from integracion import comun, descarga, masiva, rutas
 
 
 def elegible(ds):
@@ -107,21 +107,65 @@ def joan_falsa(al_versionar=None, **k):
                            registro=SimpleNamespace(lock=threading.Lock(), criterios={}), limitador=None)
 
 
-class DescargadorFalso:
-    """Lo que usa descarga.ejecutar_descarga de un Descargador; descargar_par crea archivos como la descarga real."""
+class RelojFalso:
+    """Reloj para el Vigilante: solo avanza cuando el descargador falso "baja" un archivo."""
 
-    def __init__(self, bloque, raiz, llamadas, estado="completa"):
+    def __init__(self):
+        self.t = 0.0
+
+    def __call__(self):
+        return self.t
+
+    def avanzar(self, s):
+        self.t += s
+
+
+def prevision(archivos=None):
+    """prever(carpeta, par) falso: cada par pide `archivos.get(par, 2)` archivos de Joan y 1 del agente."""
+    archivos = archivos or {}
+
+    def prever(carpeta, q):
+        n = archivos.get(q["par"], 2)
+        return {"estado": "pending", "fa": (), "fb": (), "size": 10 * n, "archivos_joan": n, "bytes_joan": 10 * n,
+                "archivos_agente": 1, "bytes_agente": 5, "archivos_total": n + 1}
+    return prever
+
+
+class DescargadorFalso(descarga.ControlPar):
+    """Lo que usa descarga.ejecutar_descarga de un Descargador, con el flujo común de verdad (ControlPar: restos de
+    un corte, previsión, tope de archivos, Vigilante, peticiones). bajar_par crea archivos como la descarga real, y
+    los "archivos" del par uno a uno, mirando el Vigilante antes de cada uno.
+
+    :param archivos: {par: archivos de Joan} (2 por defecto).
+    :param al_archivo: {par: (i, función)}: llamar a la función (tocar PARAR, KeyboardInterrupt…) antes del archivo
+        i del par, una sola vez.
+    :param reloj: RelojFalso que avanza 1 s por archivo.
+    :param contador: [n] que sube 1 por archivo (las "peticiones" del limitador)."""
+
+    def __init__(self, bloque, raiz, llamadas, estado="completa", archivos=None, al_archivo=None, reloj=None,
+                 contador=None):
         self.salida = Path(bloque)
         self.base = self.salida / "descarga"
         self.base.mkdir(parents=True, exist_ok=True)
         self.formatos, self.max_mb, self.incluir_grandes, self.min_libre_gb = ("csv",), 500.0, False, 0.0
         self.cache_hf, self.largas, self.raiz, self.llamadas, self.estado = Path(raiz) / "hf_cache", True, raiz, \
             llamadas, estado
+        self.archivos, self.al_archivo, self.reloj, self.contador = archivos or {}, \
+            al_archivo if al_archivo is not None else {}, reloj, contador
+        self._prever = prevision(self.archivos)
+        if contador is not None:
+            self.contar_peticiones = lambda: contador[0]
 
-    def descargar_par(self, q, entrada):
+    def carpeta_agente(self, par):
+        return self.salida / "agente" / "cache" / par
+
+    def prever(self, q, fila, entrada):
+        return self._prever(self.salida, q)
+
+    def bajar_par(self, q, fila, entrada, plan):
         self.llamadas[q["par"]] += 1
         par, repo = q["par"], q["repo"]
-        inv = self.salida / "agente" / "cache" / par / "A"
+        inv = self.carpeta_agente(par) / "A"
         inv.mkdir(parents=True, exist_ok=True)
         (inv / "inventario.json").write_text("{}", encoding="utf-8")
         repo_hf = self.cache_hf / rutas.carpeta_hf(repo)
@@ -138,21 +182,31 @@ class DescargadorFalso:
         arbol = self.base / "joan_arboles" / comun.nombre_repo(repo) / f"{q['version_a']}.json"
         arbol.parent.mkdir(parents=True, exist_ok=True)
         arbol.write_text("[]", encoding="utf-8")
-        entrada.update(par=par, repo=repo, version_a=q["version_a"], version_b=q["version_b"], agente={"aplica": False},
-                       estado_joan="descargado", estado_descarga=self.estado)
-        return {"par": par, "repo": repo, "version_a": q["version_a"], "version_b": q["version_b"],
-                "estado_joan": "descargado", "estado_agente": "ok", "estado_descarga": self.estado, "bytes_joan": 10,
-                "bytes_agente": 5, "seg_joan": 0.1, "seg_agente": 0.1, "error": ""}
+        datos = inv / "datos"
+        datos.mkdir(parents=True, exist_ok=True)
+        for i in range(plan["archivos_joan"]):
+            if par in self.al_archivo and self.al_archivo[par][0] == i:
+                self.al_archivo.pop(par)[1]()
+            self.vigilar("los archivos falsos")
+            (datos / f"f{i}.csv").write_text("x\n", encoding="utf-8")
+            if self.contador is not None:
+                self.contador[0] += 1
+            if self.reloj is not None:
+                self.reloj.avanzar(1.0)
+        entrada.update(agente={"aplica": False}, estado_joan="descargado", estado_descarga=self.estado)
+        fila.update(estado_joan="descargado", estado_agente="ok", estado_descarga=self.estado, bytes_joan=10,
+                    bytes_agente=5, seg_joan=0.1, seg_agente=0.1)
+        return fila
 
 
-def creador(raiz, llamadas, estado="completa"):
-    return lambda bloque, registro: DescargadorFalso(bloque, raiz, llamadas, estado)
+def creador(raiz, llamadas, estado="completa", **k):
+    return lambda bloque, registro: DescargadorFalso(bloque, raiz, llamadas, estado, **k)
 
 
 def opciones(**k):
     base = dict(tamano_bloque=100, horas=24.0, max_dataset_mb=500.0, formatos=["csv"], incluir_grandes=False, hilos=2,
                 pausa_seg=0.0, max_peticiones_min=0, espera_reintento_seg=0.0, min_libre_gb=0.0, nice=None,
-                hasta=None, max_bloques=None, max_pares=None)
+                hasta=None, max_bloques=None, max_pares=None, max_seg_par=0, reloj=None)
     base.update(k)
     return SimpleNamespace(**base)
 

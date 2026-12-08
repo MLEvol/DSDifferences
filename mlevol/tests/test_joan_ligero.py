@@ -226,5 +226,183 @@ class TestLimitador(unittest.TestCase):
         self.assertEqual(lim.contador, 3)
 
 
+class TestLimitadorDelAgente(unittest.TestCase):
+    """Todas las llamadas del agente a Hugging Face (agente.hf.cliente._hf) por el mismo limitador, cada intento."""
+
+    def setUp(self):
+        from agente.externos import normalizacion_mlasset
+        from agente.hf import cliente
+        self.cliente, self.nm = cliente, normalizacion_mlasset
+        self.mla_antes, self.espera_antes = cliente.mla, dict(normalizacion_mlasset.ESPERA)
+        normalizacion_mlasset.ESPERA.update(multiplier=0, min=0, max=0)     # reintentos sin esperar
+
+    def tearDown(self):
+        self.cliente.mla = self.mla_antes
+        self.nm.ESPERA.clear()
+        self.nm.ESPERA.update(self.espera_antes)
+
+    def test_hf_del_agente_cuenta(self):
+        lim = joan_ligero.Limitador(0)
+        sust = joan_ligero.limitar_agente(lim)
+        self.assertIs(joan_ligero.limitar_agente(lim), sust)                 # dos veces: no se envuelve dos veces
+        self.assertEqual(self.cliente._hf(lambda x: x * 2, 21), 42)
+        self.assertEqual(lim.contador, 1)
+
+    def test_leer_columnas_cuenta(self):
+        """Las lecturas de columnas (HfFileSystem en lo real) son las que faltaban: una por patrón."""
+        from agente import config
+        from agente.reglas import fragmentacion
+        carpeta = I.carpeta_corta("mlv_lim_")
+        cache_antes = config.CACHE
+        try:
+            config.CACHE = carpeta
+            local = carpeta / "P1" / "A" / "datos" / "t.csv"
+            local.parent.mkdir(parents=True)
+            local.write_text("a,b\n1,2\n", encoding="utf-8")
+            lim = joan_ligero.Limitador(0)
+            joan_ligero.limitar_agente(lim)
+            h = {"inv": {"repo": "o/x", "sha": "s", "cabeceras": {}}}
+            self.assertEqual(fragmentacion.leer_columnas("P1", "A", h, "t.csv", {}), ["a", "b"])
+            self.assertEqual(fragmentacion.leer_columnas("P1", "A", h, "t.csv", {}), ["a", "b"])
+            self.assertEqual(lim.contador, 2)
+        finally:
+            config.CACHE = cache_antes
+            I.borrar(carpeta)
+
+    def test_cada_reintento_cuenta(self):
+        lim = joan_ligero.Limitador(0)
+        joan_ligero.limitar_agente(lim)
+        respuestas = iter([RuntimeError("429 Too Many Requests"), "ok"])
+
+        def llamada():
+            r = next(respuestas)
+            if isinstance(r, Exception):
+                raise r
+            return r
+        self.assertEqual(self.cliente._hf(llamada), "ok")
+        self.assertEqual(lim.contador, 2)
+
+    def test_el_vigilante_corta_sin_reintentar(self):
+        from integracion import descarga
+        lim = joan_ligero.Limitador(0)
+        llamadas = []
+
+        def antes():
+            raise descarga.ParCortado("tiempo_agotado", "429 s")       # aunque el detalle lleve "429"
+        joan_ligero.limitar_agente(lim, antes)
+        with self.assertRaises(descarga.ParCortado):
+            self.cliente._hf(lambda: llamadas.append(1))
+        self.assertEqual((lim.contador, llamadas), (1, []))             # un intento, sin reintentos ni llamada
+
+    def test_el_descargador_no_cuenta_dos_veces(self):
+        import os
+        from agente import config
+        from integracion import masiva
+        carpeta = I.carpeta_corta("mlv_lim_")
+        hf_antes, cache_antes = os.environ.get("HF_HUB_CACHE"), config.CACHE      # el Descargador los cambia
+        try:
+            os.environ["HF_HUB_CACHE"] = str(carpeta / "hf_cache")
+            lim = joan_ligero.Limitador(0)
+            sust = joan_ligero.limitar_agente(lim)
+            op = SimpleNamespace(formatos=["csv"], max_dataset_mb=500.0, incluir_grandes=False, min_libre_gb=0.0,
+                                 max_archivos_par=5000)
+            d = masiva.crear_descargador_real(op, lim, sust)(carpeta / "bloque", lambda *a: None)
+            self.assertEqual(d._hf(lambda: "ok"), "ok")
+            self.assertEqual(lim.contador, 1)
+            self.assertEqual(d.contar_peticiones(), 1)
+            self.assertEqual(d.max_archivos, 5000)
+            self.assertEqual(sust.antes, d.vigilar)                          # el Vigilante, dentro del agente
+        finally:
+            config.CACHE = cache_antes
+            if hf_antes is None:
+                os.environ.pop("HF_HUB_CACHE", None)
+            else:
+                os.environ["HF_HUB_CACHE"] = hf_antes
+            I.borrar(carpeta)
+
+
+class TestFallosConCerrojo(unittest.TestCase):
+    def test_no_hay_dos_hilos_dentro(self):
+        import threading
+        estado = {"dentro": 0, "maximo": 0, "n": 0}
+        lock = threading.Lock()
+
+        def append_failure_row(*a, **k):
+            with lock:
+                estado["dentro"] += 1
+                estado["maximo"] = max(estado["maximo"], estado["dentro"])
+            time.sleep(0.001)
+            with lock:
+                estado["dentro"] -= 1
+                estado["n"] += 1
+        errores = SimpleNamespace(append_failure_row=append_failure_row)
+        joan_ligero.serializar_fallos(errores)
+        envuelta = errores.append_failure_row
+        joan_ligero.serializar_fallos(errores)
+        self.assertIs(errores.append_failure_row, envuelta)
+        hilos = [threading.Thread(target=lambda: [errores.append_failure_row() for _ in range(20)]) for _ in range(8)]
+        for h in hilos:
+            h.start()
+        for h in hilos:
+            h.join()
+        self.assertEqual((estado["maximo"], estado["n"]), (1, 160))
+
+    def test_failures_de_joan_con_muchos_hilos(self):
+        """Con el append_failure_row REAL de Joan y 8 hilos, failures.csv sale con todas sus filas, válidas."""
+        import threading
+        from integracion import fallos, rutas
+        rutas.preparar_sys_path(joan=True)
+        import errors
+        carpeta = I.carpeta_corta("mlv_fal_")
+        original = errors.append_failure_row
+        try:
+            joan_ligero.serializar_fallos(errors)
+            ruta = carpeta / "failures.csv"
+            mensaje = 'We had to "rate limit" you,\nUpgrade to a PRO user ' + "x" * 600
+
+            def escribir(i):
+                for j in range(25):
+                    errors.append_failure_row(ruta, dataset_id=f"o/d{i}_{j}", category=errors.ErrorCategory.RATE_LIMITED,
+                                              message=mensaje, retries_attempted=5, source="sampling")
+            hilos = [threading.Thread(target=escribir, args=(i,)) for i in range(8)]
+            for h in hilos:
+                h.start()
+            for h in hilos:
+                h.join()
+            validas, _, rotas = fallos.leer_failures(ruta)
+            self.assertEqual((len(validas), rotas), (200, []))
+        finally:
+            errors.append_failure_row = original
+            I.borrar(carpeta)
+
+
+class TestMedidorHttp(unittest.TestCase):
+    def test_cuenta_api_y_otras(self):
+        import httpx
+        reloj = [1000.0]
+        med = joan_ligero.MedidorHttp(reloj=lambda: reloj[0])
+        cliente = httpx.Client(transport=httpx.MockTransport(lambda r: httpx.Response(200, text="{}")),
+                               event_hooks={"request": [med.anotar]})
+        foto = med.foto()
+        for _ in range(3):
+            cliente.get("https://huggingface.co/api/datasets/o/x/paths-info/abc")
+        cliente.get("https://huggingface.co/datasets/o/x/resolve/abc/data.csv")
+        reloj[0] += 300                                                    # otra ventana de 5 min
+        cliente.get("https://huggingface.co/api/datasets/o/x")
+        r = med.resumen_desde(foto)
+        self.assertEqual((r["http_api"], r["http_otras"], r["http_api_max_5min"]), (4, 1, 3))
+
+    def test_se_instala_en_el_cliente_de_huggingface_hub(self):
+        from huggingface_hub import set_client_factory
+        from huggingface_hub.utils import _http
+        med = joan_ligero.MedidorHttp()
+        try:
+            self.assertTrue(joan_ligero.medir_http(med))
+            ganchos = _http.get_session().event_hooks["request"]
+            self.assertIn(med.anotar, ganchos)
+            self.assertIn(_http.hf_request_event_hook, ganchos)            # el de huggingface_hub sigue
+        finally:
+            set_client_factory(_http.default_client_factory)
+
 if __name__ == "__main__":
     unittest.main()

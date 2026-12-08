@@ -18,7 +18,10 @@ si hubo fallos, failures.csv. Aquí salen de:
               comparison_status.csv lleva en n_codes todos los códigos del par (los de Joan y los nuestros: el
               warehouse exige que n_codes = filas del par en change_classification.csv) y el valor de Joan en una
               columna nueva, n_codes_joan, que dbt no lee. Nada más cambia: estados, filas y tamaños son los de Joan
-  failures    las filas de failures.csv de la Fase 0 y de la Fase 2, juntas
+  failures    las filas de failures.csv de la Fase 0 y de la Fase 2, juntas y VALIDADAS (integracion/fallos.py):
+              una fila rota (p. ej. la de srv_a_fork del 25-nov, pisada por otra escritura: source='5') no pasa a
+              dbt; queda en procedencia.json (failures_filas_descartadas) y se avisa. Lo escrito se vuelve a leer
+              para comprobar que el CSV es válido
 
 Además escribe procedencia.json (de dónde sale cada archivo). No cambia nada en <salida>.
 
@@ -27,7 +30,7 @@ Uso:
         --nombre run_mlevol_srv_a_fork --variante joan
     ... --nombre run_mlevol_srv_b2 --variante combinado --no-aleatoria "elegibles conocidos de corridas anteriores"
 
-Solo biblioteca estándar.
+Solo biblioteca estándar (e integracion/fallos.py).
 """
 import argparse
 import csv
@@ -36,6 +39,9 @@ import shutil
 import sys
 from datetime import datetime
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))       # mlevol/: paquete integracion
+from integracion import fallos  # noqa: E402
 
 REQUERIDOS = ("eligibility_report.csv", "funnel_summary.json", "versions.csv", "change_classification.csv",
               "comparison_status.csv")                                     # como src/build_warehouse.py
@@ -115,16 +121,23 @@ def recalcular_n_codes(ruta_estado, ruta_codigos):
 
 
 def unir_failures(rutas, destino):
-    """failures.csv de varias fases en uno (unión de columnas). Devuelve el número de filas."""
-    filas, campos = [], []
+    """failures.csv de varias fases en uno (unión de columnas), solo con las filas válidas (fallos.leer_failures:
+    campos, timestamp, fase en sampling/version_extraction/classification, dataset_id…). Se escribe con
+    csv.DictWriter y se vuelve a leer para comprobar que sale igual (fallos.escribir_failures): si no, SystemExit.
+
+    :return: (filas escritas, descartadas [{archivo, fila, linea, motivo, texto}])."""
+    filas, campos, descartadas = [], [], []
     for ruta in rutas:
-        if ruta.exists():
-            f, c = leer_csv(ruta)
-            filas += f
-            campos += [x for x in c if x not in campos]
+        f, c, malas = fallos.leer_failures(ruta)
+        filas += f
+        campos += [x for x in c if x not in campos]
+        descartadas += malas
     if filas:
-        escribir_csv(destino, filas, campos)
-    return len(filas)
+        try:
+            fallos.escribir_failures(destino, filas, campos)
+        except ValueError as e:
+            raise SystemExit(f"failures.csv no quedó válido: {e}")
+    return len(filas), descartadas
 
 
 def armar(salida, destino, nombre, variante="joan", no_aleatoria=None):
@@ -157,7 +170,7 @@ def armar(salida, destino, nombre, variante="joan", no_aleatoria=None):
         embudo["sampling_method"] = f"no_aleatoria: {no_aleatoria}"
     (run_dir / "funnel_summary.json").write_text(json.dumps(embudo, indent=2, ensure_ascii=False), encoding="utf-8")
     origen["funnel_summary.json"] = f0 / "funnel_summary.json"
-    n_fallos = unir_failures([f0 / "failures.csv", f2 / "failures.csv"], run_dir / "failures.csv")
+    n_fallos, fallos_descartados = unir_failures([f0 / "failures.csv", f2 / "failures.csv"], run_dir / "failures.csv")
     pares_n_codes = 0
     if variante == "combinado":
         pares_n_codes = recalcular_n_codes(run_dir / "comparison_status.csv", run_dir / "change_classification.csv")
@@ -178,10 +191,14 @@ def armar(salida, destino, nombre, variante="joan", no_aleatoria=None):
                "pares_en_comparison_status": len({(r["dataset_id"], r["version_from"], r["version_to"])
                                                   for r in estado}),
                "filas_change_classification": len(clas), "filas_failures": n_fallos,
+               "filas_failures_descartadas": len(fallos_descartados),
+               "datasets_con_error_sin_fila_en_failures": fallos.datasets_sin_fila(
+                   fallos.leer_failures(run_dir / "failures.csv")[0], rep),
                "pares_con_n_codes_recalculado": pares_n_codes,
                "datasets_con_codigos_no_elegibles": fuera}
     procedencia = {"fecha": datetime.now().isoformat(timespec="seconds"), "salida": str(salida),
-                   "archivos": {k: str(v) for k, v in origen.items()}, **resumen}
+                   "archivos": {k: str(v) for k, v in origen.items()}, **resumen,
+                   "failures_filas_descartadas": fallos_descartados}
     (run_dir / "procedencia.json").write_text(json.dumps(procedencia, indent=2, ensure_ascii=False),
                                               encoding="utf-8")
     return run_dir, resumen
@@ -202,6 +219,10 @@ def main(argv=None):
     print(json.dumps(resumen, indent=2, ensure_ascii=False))
     if resumen["datasets_con_codigos_no_elegibles"]:
         print("AVISO: hay datasets con códigos que no son elegibles en eligibility_report.csv (dbt lo marcará).")
+    if resumen["filas_failures_descartadas"]:
+        print(f"AVISO: {resumen['filas_failures_descartadas']} fila(s) rota(s) de failures.csv no se copiaron (el "
+              f"detalle, en procedencia.json: failures_filas_descartadas). Datasets con error y sin fila en "
+              f"failures.csv: {', '.join(resumen['datasets_con_error_sin_fila_en_failures']) or 'ninguno'}.")
     return 0
 
 

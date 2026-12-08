@@ -24,6 +24,12 @@ Por cada par:
 
 Es un servidor compartido: un par a la vez, sin hilos propios, concurrencia baja de hf_xet, pausa opcional entre
 pares y parada limpia si queda poco disco (--min-libre-gb). Se puede cortar y volver a lanzar.
+
+Antes de bajar nada, cada par se PREVÉ con los árboles (prever_par: archivos y bytes de Joan y del agente). Con un
+tope de archivos (max_archivos, el `max_archivos_par` del método de la descarga masiva), un par que lo pasa queda
+`demasiados_archivos` sin pedir nada. Durante el par, un Vigilante (tope de segundos y archivo PARAR) se comprueba
+antes de cada petición: si se pasa el tiempo, el par queda `tiempo_agotado`; si se pide PARAR, el par no se apunta
+(se repite al reanudar). El corte es cooperativo, entre petición y petición: nunca deja un archivo a medias.
 """
 import argparse
 import csv
@@ -47,13 +53,235 @@ CAMPOS = ["par", "repo", "version_a", "version_b",
           "n_archivos_joan",
           "estado_agente", "seg_recolectar_agente", "seg_historial_agente", "seg_fragmentacion_agente", "seg_agente",
           "bytes_agente", "n_archivos_agente", "bytes_enlazados_agente", "n_enlazados_agente",
-          "estado_descarga", "ruta_mas_larga", "error", "fecha", "maquina"]
+          "estado_descarga", "ruta_mas_larga", "error", "fecha", "maquina",
+          # (8-dic) previsión con los árboles, antes de bajar nada, y peticiones del limitador durante el par
+          "archivos_previstos_joan", "bytes_previstos_joan", "archivos_previstos_agente", "bytes_previstos_agente",
+          "archivos_previstos", "peticiones"]
 JOAN_HECHO = {"descargado", "too_large", "identical_content", "no_data", "absent_old", "absent_new"}
 AGENTE_HECHO = {"ok", "no_aplica"}
+DEMASIADOS, TIEMPO = "demasiados_archivos", "tiempo_agotado"
+ESTADOS_SIN_BAJAR = (DEMASIADOS, TIEMPO)              # estado_descarga de los pares que no se bajan (o no del todo)
+MARCA_EN_CURSO = ".EN_CURSO"                          # en agente/cache/<par>/ mientras se baja el par
 
 
 class ParadoPorEspacio(Exception):
     pass
+
+
+class ParCortado(BaseException):
+    """El Vigilante corta el par en curso. Hereda de BaseException para que ningún `except Exception` (de la
+    descarga, del agente o de los reintentos) se lo trague. str() es solo el motivo, sin números: así los
+    reintentos de mla (_es_transitorio busca "429" en el texto) nunca lo reintentan.
+
+    :param motivo: "tiempo_agotado" o "parar".
+    :param detalle: texto para el registro y la columna error."""
+
+    def __init__(self, motivo, detalle=""):
+        super().__init__(motivo)
+        self.motivo, self.detalle = motivo, detalle or motivo
+
+
+class Vigilante:
+    """Tope de segundos y archivo PARAR de UN par; comprobar() lanza ParCortado.
+
+    :param max_seg: segundos como mucho (None o <= 0: sin tope).
+    :param ruta_parar: archivo cuya existencia pide parar (None: no se mira).
+    :param reloj: función de tiempo (las pruebas pasan un reloj falso)."""
+
+    def __init__(self, max_seg=None, ruta_parar=None, reloj=time.monotonic):
+        self.max_seg = float(max_seg) if max_seg and float(max_seg) > 0 else None
+        self.ruta_parar = Path(ruta_parar) if ruta_parar else None
+        self.reloj = reloj
+        self.inicio = reloj()
+        self.fase = ""
+
+    def segundos(self):
+        return self.reloj() - self.inicio
+
+    def comprobar(self):
+        if self.ruta_parar is not None and self.ruta_parar.exists():
+            raise ParCortado("parar", f"se pidió PARAR durante {self.fase or 'el par'}")
+        if self.max_seg is not None and self.segundos() > self.max_seg:
+            raise ParCortado(TIEMPO, f"tiempo agotado: {self.segundos():.0f} s > {self.max_seg:g} s (--max-seg-par) "
+                                     f"durante {self.fase or 'el par'}")
+
+
+def necesidades_de_tablas(tab, patron_archivo, max_mb_filas):
+    """Lo que leerá la regla de fragmentación del agente, a partir de las tablas de cada versión (ver
+    Descargador.necesidades_datos, que la usa; prever_par también).
+
+    :param tab: {"A": [{ruta, tam, id}…], "B": […]} archivos tabulares de cada versión.
+    :return: ({lado: {patrón: [archivos]}}, {lado: [rutas de filas_repetidas]})."""
+    iguales = {(x["ruta"], x.get("id")) for x in tab["A"]} == {(x["ruta"], x.get("id")) for x in tab["B"]}
+    por_patron, filas = {}, {}
+    for L in ("A", "B"):
+        pp = defaultdict(list)
+        for x in tab[L]:
+            pp[patron_archivo(x["ruta"])].append(x)
+        por_patron[L] = pp
+        filas[L] = [] if iguales or len(pp) < 2 else \
+            [x["ruta"] for x in sorted(tab[L], key=lambda x: x["ruta"])
+             if (x.get("tam") or 0) <= max_mb_filas * 1e6]
+    return por_patron, filas
+
+
+def prever_par(viejo, nuevo, formatos, max_bytes, documentos=frozenset(), incluir_grandes=False):
+    """Cuántos archivos y bytes pedirá el par a Hugging Face, sin red, con los dos árboles guardados.
+
+    Joan: los archivos del dataset de las dos versiones (fa + fb) si va a comparar (estado inicial "pending").
+    Agente (salvo too_large sin incluir_grandes): los metadatos que baja (clasificar_metadatos, hasta
+    MAX_ARCHIVOS_META por versión), una lectura de columnas por patrón de tablas y las tablas de filas_repetidas.
+    `archivos_total` cuenta los archivos DISTINTOS (versión, ruta) de los dos: lo que el agente lee y Joan ya baja
+    cuenta una vez. Es lo que se compara con max_archivos_par.
+
+    :param viejo: árbol de la versión A ({path, size, blob_id, lfs_sha256}).
+    :param nuevo: árbol de la versión B.
+    :return: {estado, fa, fb, size, archivos_joan, bytes_joan, archivos_agente, bytes_agente, archivos_total}."""
+    from agente.config import EXT_TABLA, MAX_ARCHIVOS_META, MAX_MB_FILAS
+    from agente.recoleccion.inventario import clasificar_metadatos
+    from agente.reglas.fragmentacion import patron_archivo
+    from agente.util import es_oculto, extension
+
+    estado, fa, fb, size = estado_inicial(viejo, nuevo, formatos, max_bytes, documentos)
+    tam = {"A": {e["path"]: e["size"] or 0 for e in viejo if e.get("size") is not None},
+           "B": {e["path"]: e["size"] or 0 for e in nuevo if e.get("size") is not None}}
+    joan = set()
+    if estado == "pending":
+        joan = {("A", f) for f in fa} | {("B", f) for f in fb}
+    agente = set()
+    if not (estado == "too_large" and not incluir_grandes):
+        arch = {L: [{"ruta": e["path"], "tam": e["size"], "id": e.get("lfs_sha256") or e.get("blob_id")}
+                    for e in arbol if e.get("size") is not None] for L, arbol in (("A", viejo), ("B", nuevo))}
+        tab = {}
+        for L, otro in (("A", "B"), ("B", "A")):
+            todos_meta = clasificar_metadatos(arch[L], arch[otro])
+            agente |= {(L, r) for r in todos_meta[:MAX_ARCHIVOS_META]}
+            fuera = set(todos_meta)
+            tab[L] = [x for x in arch[L] if extension(x["ruta"]) in EXT_TABLA and not es_oculto(x["ruta"])
+                      and x["ruta"] not in fuera]
+        por_patron, filas = necesidades_de_tablas(tab, patron_archivo, MAX_MB_FILAS)
+        for L in ("A", "B"):
+            agente |= {(L, sorted(x["ruta"] for x in archivos)[0]) for archivos in por_patron[L].values()}
+            agente |= {(L, r) for r in filas[L]}
+    solo_agente = agente - joan
+    return {"estado": estado, "fa": fa, "fb": fb, "size": size,
+            "archivos_joan": len(joan), "bytes_joan": size if estado == "pending" else 0,
+            "archivos_agente": len(solo_agente), "bytes_agente": sum(tam[L].get(r, 0) for L, r in solo_agente),
+            "archivos_total": len(joan | agente)}
+
+
+def prevision_guardada(formatos, max_mb, incluir_grandes=False):
+    """prever(carpeta, q) SIN RED, con los árboles que guardó la Fase 1 en <carpeta>/descarga/joan_arboles/ y los
+    documentos JSON de <carpeta>/eligibility_report.csv (T-47), como los usará la descarga. FileNotFoundError si falta
+    un árbol. Lo usan la comprobación de config.json y `masiva prever`."""
+    max_bytes, documentos = int(float(max_mb) * MB), {}
+
+    def prever(carpeta, q):
+        carpeta = Path(carpeta)
+        if carpeta not in documentos:
+            documentos[carpeta] = documentos_del_informe(carpeta / INFORME_ELEGIBILIDAD, lambda *a, **k: None)
+        d = carpeta / "descarga" / "joan_arboles" / comun.nombre_repo(q["repo"])
+        viejo = json.loads((d / f"{q['version_a']}.json").read_text(encoding="utf-8"))
+        nuevo = json.loads((d / f"{q['version_b']}.json").read_text(encoding="utf-8"))
+        return prever_par(viejo, nuevo, tuple(formatos), max_bytes, documentos[carpeta].get(q["repo"], frozenset()),
+                          incluir_grandes)
+    return prever
+
+
+class ControlPar:
+    """El flujo común de descargar_par (Descargador y el descargador falso de las pruebas): restos de un corte,
+    previsión, tope de archivos, Vigilante y peticiones. Las subclases ponen `carpeta_agente(par)`,
+    `prever(q, fila, entrada)` (None si falla: la fila ya dice el error) y `bajar_par(q, fila, entrada, plan)`."""
+    max_archivos = None                 # tope de archivos previstos por par (None: sin tope)
+    vigilante = None                    # Vigilante del par en curso (None: sin tope de tiempo ni PARAR)
+    contar_peticiones = None            # función que da el contador de peticiones (el del limitador)
+
+    def vigilar(self, fase=None):
+        v = self.vigilante
+        if v is not None:
+            if fase:
+                v.fase = fase
+            v.comprobar()
+
+    def _marca(self, par):
+        return Path(self.carpeta_agente(par)) / MARCA_EN_CURSO
+
+    def quitar_restos(self, par):
+        """Si quedó la marca de un intento cortado (Ctrl-C, corte de luz), lo del agente de ese par se borra: así
+        ningún archivo a medias pasa por bueno al repetirlo."""
+        if self._marca(par).exists():
+            shutil.rmtree(self.carpeta_agente(par), ignore_errors=True)
+            return True
+        return False
+
+    def _desmarcar(self, par):
+        marca = self._marca(par)
+        marca.unlink(missing_ok=True)
+        try:
+            marca.parent.rmdir()                        # solo si quedó vacía (el par no bajó nada del agente)
+        except OSError:
+            pass
+
+    def _fila_nueva(self, q, entrada):
+        fila = {c: q.get(c, "") for c in ("par", "repo", "version_a", "version_b")}
+        fila.update(fecha=datetime.now().isoformat(timespec="seconds"), maquina=comun.maquina()["nombre"], error="")
+        entrada.update(par=q["par"], repo=q["repo"], version_a=q["version_a"], version_b=q["version_b"],
+                       sha_A=q["version_a"], sha_B=q["version_b"])
+        entrada.setdefault("agente", {"aplica": False})
+        return fila
+
+    def descargar_par(self, q, entrada):
+        """Baja un par (Joan y agente) y rellena su entrada del manifiesto. Devuelve la fila de tiempos. Lanza
+        ParadoPorEspacio y ParCortado("parar"): en los dos casos el par no se apunta y se repite al reanudar."""
+        par = q["par"]
+        fila = self._fila_nueva(q, entrada)
+        p0 = self.contar_peticiones() if self.contar_peticiones else None
+        if self.quitar_restos(par):
+            fila["error"] = "se borraron los restos del agente de un intento cortado"
+        self._marca(par).parent.mkdir(parents=True, exist_ok=True)
+        self._marca(par).write_text(fila["fecha"], encoding="utf-8")
+        try:
+            plan = self.prever(q, fila, entrada)
+            if plan is not None:
+                fila.update(archivos_previstos_joan=plan["archivos_joan"], bytes_previstos_joan=plan["bytes_joan"],
+                            archivos_previstos_agente=plan["archivos_agente"],
+                            bytes_previstos_agente=plan["bytes_agente"], archivos_previstos=plan["archivos_total"])
+                entrada["previsto"] = {k: plan[k] for k in ("archivos_joan", "bytes_joan", "archivos_agente",
+                                                            "bytes_agente", "archivos_total")}
+                if self.max_archivos and plan["archivos_total"] > self.max_archivos:
+                    self._demasiados(fila, entrada, plan)
+                else:
+                    fila = self.bajar_par(q, fila, entrada, plan)
+        except ParCortado as e:
+            shutil.rmtree(self.carpeta_agente(par), ignore_errors=True)
+            if e.motivo != TIEMPO:
+                raise
+            self._tiempo_agotado(fila, entrada, e)
+        finally:
+            if p0 is not None:
+                fila["peticiones"] = self.contar_peticiones() - p0
+        self._desmarcar(par)
+        return fila
+
+    def _demasiados(self, fila, entrada, plan):
+        ej = DEMASIADOS if plan["estado"] == "pending" else plan["estado"]
+        msg = (f"{plan['archivos_total']} archivos previstos (Joan {plan['archivos_joan']}, agente "
+               f"{plan['archivos_agente']}) > {self.max_archivos} (max_archivos_par): no se baja")
+        msg = (fila["error"] + " | " if fila.get("error") else "") + msg
+        # nada del agente se usa para este par: se borra lo que hubiera (p. ej. restos de un intento con el código de
+        # antes del 8-dic, que no dejaba la marca .EN_CURSO)
+        shutil.rmtree(self.carpeta_agente(fila["par"]), ignore_errors=True)
+        fila.update(estado_joan=ej, estado_agente="no_aplica", estado_descarga=DEMASIADOS, error=msg, bytes_joan=0,
+                    n_archivos_joan=0, bytes_agente=0, n_archivos_agente=0)
+        entrada.update(estado_joan=ej, estado_agente="no_aplica", estado_descarga=DEMASIADOS, error=msg,
+                       agente={"aplica": False, "motivo": DEMASIADOS})
+
+    def _tiempo_agotado(self, fila, entrada, e):
+        ej = fila.get("estado_joan") if fila.get("estado_joan") in JOAN_HECHO else TIEMPO
+        msg = (fila["error"] + " | " if fila.get("error") else "") + e.detalle
+        fila.update(estado_joan=ej, estado_agente=TIEMPO, estado_descarga=TIEMPO, error=msg[:300])
+        entrada.update(estado_joan=ej, estado_agente=TIEMPO, estado_descarga=TIEMPO, error=msg[:300],
+                       agente={"aplica": False, "motivo": TIEMPO})
 
 
 def formatos_de_joan():
@@ -80,11 +308,13 @@ def entradas_de_arbol(entradas):
     return filas
 
 
-class Descargador:
-    """La descarga de un conjunto de pares en <salida>. preparar_entorno() tiene que ir antes (HF_HUB_CACHE)."""
+class Descargador(ControlPar):
+    """La descarga de un conjunto de pares en <salida>. preparar_entorno() tiene que ir antes (HF_HUB_CACHE).
+
+    :param max_archivos: tope de archivos previstos por par (None: sin tope; ver prever_par)."""
 
     def __init__(self, salida, formatos=None, max_mb=500.0, incluir_grandes=False, min_libre_gb=20.0,
-                 largas=None, registro=print):
+                 largas=None, registro=print, max_archivos=None):
         from huggingface_hub import hf_hub_download, list_repo_tree, try_to_load_from_cache
 
         from agente import config
@@ -102,7 +332,7 @@ class Descargador:
         self.config, self.EXT_TABLA, self.MAX_ARCHIVOS_META, self.MAX_MB_FILAS = (
             config, EXT_TABLA, MAX_ARCHIVOS_META, MAX_MB_FILAS)
         self.dir_version, self._hf, self.hechos_version, self.historial_version = (
-            dir_version, _hf, hechos_version, historial_version)
+            dir_version, self._vigilado(_hf), hechos_version, historial_version)
         self.clasificar_metadatos, self.recolectar = clasificar_metadatos, recolectar
         self.leer_columnas, self.patron_archivo, self.extension = leer_columnas, patron_archivo, extension
 
@@ -115,6 +345,7 @@ class Descargador:
         self.max_bytes = int(self.max_mb * MB)              # como es.engine_config: MB de 1024²
         self.incluir_grandes = incluir_grandes
         self.min_libre_gb = min_libre_gb
+        self.max_archivos = max_archivos
         self.largas = rutas.rutas_largas_activas() if largas is None else largas
         self.token = os.environ.get("HF_TOKEN") or None
         # T-47 de Joan: los documentos JSON de la Fase 0 (eligibility_report.csv junto a versions.csv) no son del
@@ -125,6 +356,16 @@ class Descargador:
         self.base.mkdir(parents=True, exist_ok=True)
 
     # ------------------------------------------------------------------ utilidades
+    def _vigilado(self, funcion):
+        """La llamada a Hugging Face, comprobando antes el Vigilante del par (tiempo y PARAR)."""
+        def vigilada(*a, **k):
+            self.vigilar()
+            return funcion(*a, **k)
+        return vigilada
+
+    def carpeta_agente(self, par):
+        return self.config.CACHE / par
+
     def comprobar_espacio(self, necesario=0):
         libre = comun.libre_gb(self.salida)
         if libre - necesario / 1024 ** 3 < self.min_libre_gb:
@@ -189,12 +430,13 @@ class Descargador:
             try:
                 for rev, archivos, tam in ((a, fa, arbol_a), (b, fb, arbol_b)):   # _load_files: antigua y nueva
                     for f in archivos:
-                        ya = self.en_cache(repo, f, rev)
+                        self.vigilar("la descarga de Joan")
+                        if self.en_cache(repo, f, rev):     # hf_hub_download con un SHA ya en la caché no pide nada
+                            continue
                         self._hf(self.hf_hub_download, repo_id=repo, repo_type="dataset", filename=f, revision=rev,
                                  token=self.token)
-                        if not ya:
-                            bajados += tam[f]
-                            n += 1
+                        bajados += tam[f]
+                        n += 1
             except Exception as e:
                 estado = "download_failed"
                 fila["error"] = f"joan: {type(e).__name__}: {e}"[:200]
@@ -223,6 +465,7 @@ class Descargador:
             cuenta["bytes_enlazados"] += destino.stat().st_size
             return
         tam = next((a.get("tam") or 0 for a in h["datos"] if a["ruta"] == ruta), 0)
+        self.vigilar("los datos del agente")
         if cuenta["bytes_propios"] + tam > self.max_bytes:
             ag["omitidos_por_tope"].append([lado, ruta, tam])
             return
@@ -265,17 +508,7 @@ class Descargador:
             puede leer cualquier tabla de hasta MAX_MB_FILAS.
         Devuelve ({lado: {patrón: [archivos]}}, {lado: [rutas de filas_repetidas]})."""
         tab = {L: [x for x in h[L]["datos"] if self.extension(x["ruta"]) in self.EXT_TABLA] for L in ("A", "B")}
-        iguales = {(x["ruta"], x.get("id")) for x in tab["A"]} == {(x["ruta"], x.get("id")) for x in tab["B"]}
-        por_patron, filas = {}, {}
-        for L in ("A", "B"):
-            pp = defaultdict(list)
-            for x in tab[L]:
-                pp[self.patron_archivo(x["ruta"])].append(x)
-            por_patron[L] = pp
-            filas[L] = [] if iguales or len(pp) < 2 else \
-                [x["ruta"] for x in sorted(tab[L], key=lambda x: x["ruta"])
-                 if (x.get("tam") or 0) <= self.MAX_MB_FILAS * 1e6]
-        return por_patron, filas
+        return necesidades_de_tablas(tab, self.patron_archivo, self.MAX_MB_FILAS)
 
     def parte_agente(self, q, fila, entrada):
         par = q["par"]
@@ -283,12 +516,14 @@ class Descargador:
         antes = comun.tamano(self.config.CACHE / par)
         cuenta = {"enlazados": 0, "bytes_enlazados": 0, "bytes_propios": 0}
         t = time.perf_counter()
+        self.vigilar("el inventario del agente")
         self.recolectar(par, q)
         fila["seg_recolectar_agente"] = round(time.perf_counter() - t, 3)
         t = time.perf_counter()
         h = {L: self.hechos_version(par, L) for L in ("A", "B")}      # metadatos con la otra versión
         entrada["sha_A"], entrada["sha_B"] = h["A"]["inv"]["sha"], h["B"]["inv"]["sha"]
         for L in ("A", "B"):
+            self.vigilar("los metadatos del agente")
             ag["necesarios"].append([L, "inventario", "inventario.json"])
             inv = h[L]["inv"]
             otro = h["B" if L == "A" else "A"]["inv"]
@@ -314,6 +549,7 @@ class Descargador:
                 guardado = {}
             nuevo, parquet = False, []
             for archivos in por_patron[L].values():
+                self.vigilar("las columnas del agente")
                 rep = sorted(x["ruta"] for x in archivos)[0]
                 if rep in guardado:
                     ag["necesarios"].append([L, "columnas", rep])
@@ -343,24 +579,27 @@ class Descargador:
         fila["seg_agente"] = round(fila["seg_recolectar_agente"] + fila["seg_historial_agente"]
                                    + fila["seg_fragmentacion_agente"], 3)
 
-    # ------------------------------------------------------------------ un par
-    def descargar_par(self, q, entrada):
-        """Baja un par (Joan y agente) y rellena su entrada del manifiesto. Devuelve la fila de tiempos."""
-        fila = {c: q.get(c, "") for c in ("par", "repo", "version_a", "version_b")}
-        fila.update(fecha=datetime.now().isoformat(timespec="seconds"), maquina=comun.maquina()["nombre"], error="")
-        entrada.update(par=q["par"], repo=q["repo"], version_a=q["version_a"], version_b=q["version_b"],
-                       sha_A=q["version_a"], sha_B=q["version_b"])
-        entrada.setdefault("agente", {"aplica": False})
-        self.comprobar_espacio()
+    # ------------------------------------------------------------------ un par (ControlPar.descargar_par)
+    def prever(self, q, fila, entrada):
+        """Árboles (guardados por la Fase 1 o pedidos ahora), estado inicial de Joan y previsión del par
+        (prever_par). None si no se pueden leer los árboles (la fila queda en error)."""
         try:
             viejo, nuevo, estado, fa, fb = self.parte_joan(q, fila, entrada)
+            plan = prever_par(viejo, nuevo, self.formatos, self.max_bytes,
+                              self.documentos.get(q["repo"], frozenset()), self.incluir_grandes)
         except ParadoPorEspacio:
             raise
         except Exception as e:
             fila.update(estado_joan="error", estado_agente="error", estado_descarga="error",
                         error=f"joan: {type(e).__name__}: {e}"[:200])
             entrada.update(estado_joan="error", estado_descarga="error", error=fila["error"])
-            return fila
+            return None
+        plan.update(viejo=viejo, nuevo=nuevo)
+        return plan
+
+    def bajar_par(self, q, fila, entrada, plan):
+        """Baja el par (Joan y agente) ya previsto y dentro del tope. Devuelve la fila de tiempos."""
+        viejo, nuevo, estado, fa, fb = plan["viejo"], plan["nuevo"], plan["estado"], plan["fa"], plan["fb"]
         n, ejemplo = self.ruta_mas_larga(q, viejo, nuevo, estado, fa, fb)
         fila["ruta_mas_larga"] = n
         entrada["ruta_mas_larga"] = n
@@ -467,6 +706,9 @@ def argumentos(argv=None):
     p.add_argument("--formatos", default=None,
                    help="formatos tabulares de Joan separados por comas (por defecto, config/formats.toml)")
     p.add_argument("--incluir-grandes", action="store_true", help="bajar también lo del agente en los too_large")
+    p.add_argument("--max-archivos-par", type=int, default=None,
+                   help="no bajar los pares que pedirían más archivos (Joan + agente, previstos con los árboles); "
+                        "por defecto sin tope (la descarga masiva usa el de su config.json)")
     p.add_argument("--max-pares", type=int, default=None, help="como mucho estos pares en esta ejecución")
     p.add_argument("--pausa-seg", type=float, default=0.0, help="pausa entre pares (servidor compartido)")
     p.add_argument("--min-libre-gb", type=float, default=20.0,
@@ -476,16 +718,33 @@ def argumentos(argv=None):
     return p.parse_args(argv)
 
 
+def migrar_tiempos(ruta_t):
+    """tiempos_descarga.csv con la cabecera de CAMPOS: lo crea vacío si no existe y, si tiene una cabecera anterior
+    (sin las columnas del 8-dic), lo reescribe de una vez (las columnas nuevas, vacías en las filas viejas) para que
+    las filas que se añaden no se desalineen. Devuelve las columnas con las que hay que escribir."""
+    ruta_t = Path(ruta_t)
+    if not ruta_t.exists():
+        comun.escribir_csv(ruta_t, [], CAMPOS)
+        return list(CAMPOS)
+    with open(ruta_t, newline="", encoding="utf-8") as f:
+        cabecera = next(csv.reader(f), [])
+    campos = list(CAMPOS) + [c for c in cabecera if c not in CAMPOS]
+    if cabecera != campos:
+        filas = comun.leer_csv(ruta_t)
+        tmp = ruta_t.with_name(ruta_t.name + ".tmp")
+        comun.escribir_csv(tmp, filas, campos)
+        os.replace(tmp, ruta_t)
+    return campos
+
+
 def ejecutar_descarga(desc, pares, rehacer=False, max_pares=None, pausa_seg=0.0, registro=print):
     """Baja los pares pendientes con un Descargador ya creado. Devuelve el resumen (descarga.json)."""
     base, salida = desc.base, desc.salida
     ruta_t = base / "tiempos_descarga.csv"
     previas = {}
-    if ruta_t.exists():
-        for r in comun.leer_csv(ruta_t):
-            previas[r["par"]] = r
-    else:
-        comun.escribir_csv(ruta_t, [], CAMPOS)
+    campos_t = migrar_tiempos(ruta_t)
+    for r in comun.leer_csv(ruta_t):
+        previas[r["par"]] = r
     man = manifiesto.cargar(salida)
     man["formatos"], man["max_dataset_mb"] = list(desc.formatos), desc.max_mb
     man["incluir_grandes"] = desc.incluir_grandes
@@ -502,7 +761,7 @@ def ejecutar_descarga(desc, pares, rehacer=False, max_pares=None, pausa_seg=0.0,
     aviso = rutas.aviso_base(desc.cache_hf, desc.largas)
     if aviso:
         registro("  " + aviso)
-    inicio, parado = time.time(), None
+    inicio, parado, parado_por = time.time(), None, None
     for k, q in enumerate(pendientes, 1):
         par = q["par"]
         registro(f"== [{k}/{len(pendientes)}] {par}: {q['repo']} {q['version_a'][:7]} -> {q['version_b'][:7]}")
@@ -513,10 +772,14 @@ def ejecutar_descarga(desc, pares, rehacer=False, max_pares=None, pausa_seg=0.0,
             parado = str(e)
             registro(f"   PARADO POR ESPACIO: {e}. Este par no se guarda; al relanzar se repite.")
             break
+        except ParCortado as e:                          # solo "parar": el tiempo agotado vuelve como fila
+            parado_por = "PARAR"
+            registro(f"   PARAR a mitad de {par} ({e.detalle}). Este par no se guarda; al reanudar se repite.")
+            break
         man["pares"][par] = entrada
         manifiesto.guardar(salida, man)
         with open(ruta_t, "a", newline="", encoding="utf-8") as f:
-            csv.DictWriter(f, fieldnames=CAMPOS, extrasaction="ignore").writerow(fila)
+            csv.DictWriter(f, fieldnames=campos_t, extrasaction="ignore").writerow(fila)
         registro(f"   Joan {fila.get('estado_joan')}: {fila.get('seg_joan', 0) or 0:.1f} s, "
                  f"{int(fila.get('bytes_joan') or 0) / 1e6:.1f} MB | agente {fila.get('estado_agente')}: "
                  f"{fila.get('seg_agente', 0) or 0:.1f} s, {int(fila.get('bytes_agente') or 0) / 1e6:.1f} MB "
@@ -524,8 +787,8 @@ def ejecutar_descarga(desc, pares, rehacer=False, max_pares=None, pausa_seg=0.0,
                  f"descarga {fila.get('estado_descarga')}")
         for falta in entrada.get("faltan", [])[:5]:
             registro(f"   falta: {falta}")
-        if fila.get("estado_descarga") == "ruta_larga":
-            registro(f"   NO SE BAJA: {fila['error']}")
+        if fila.get("estado_descarga") in ("ruta_larga",) + ESTADOS_SIN_BAJAR:
+            registro(f"   {fila['estado_descarga'].upper()}: {fila['error']}")
         if pausa_seg and k < len(pendientes):
             time.sleep(pausa_seg)
     manifiesto.guardar(salida, man)
@@ -537,6 +800,7 @@ def ejecutar_descarga(desc, pares, rehacer=False, max_pares=None, pausa_seg=0.0,
                      if r.get("estado_descarga") == "ruta_larga"), reverse=True)
     resumen = {"salida": str(salida), "maquina": comun.maquina(), "fin": datetime.now().isoformat(timespec="seconds"),
                "segundos_esta_vez": round(time.time() - inicio, 1), "parado_por_espacio": parado,
+               "parado_por": parado_por,
                "pares": len(pares),
                "pares_completos": sum(1 for r in ultimas.values() if r.get("estado_descarga") == "completa"),
                "estados_descarga": _contar(ultimas.values(), "estado_descarga"),
@@ -586,7 +850,8 @@ def main(argv=None):
 
     pares = preparar_pares(salida, args.pares, args.versiones)
     formatos = tuple(x.strip() for x in args.formatos.split(",")) if args.formatos else None
-    desc = Descargador(salida, formatos, args.max_dataset_mb, args.incluir_grandes, args.min_libre_gb)
+    desc = Descargador(salida, formatos, args.max_dataset_mb, args.incluir_grandes, args.min_libre_gb,
+                       max_archivos=args.max_archivos_par)
     print(f"Caché de HF compartida: {cache}")
     resumen = ejecutar_descarga(desc, pares, args.rehacer, args.max_pares, args.pausa_seg)
     cargados, prohibidos = bloqueador.modulos_cargados()

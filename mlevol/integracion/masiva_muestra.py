@@ -25,7 +25,7 @@ import shutil
 from datetime import datetime
 from pathlib import Path
 
-from integracion import comun, manifiesto, rutas
+from integracion import comun, fallos as fallos_csv, manifiesto, rutas
 from integracion.masiva import (CONFIG, FALLO, ErrorMasiva, carpeta_bloque, escribir_informe, escribir_json,
                                 filas_orden, leer_csv, leer_info_orden, leer_json, prefijo_alcanzado)
 
@@ -104,7 +104,8 @@ def armar_muestra(raiz, n, destino=None, es=None, registro=print):
 
     posicion = {f["dataset_id"]: int(f["posicion"]) for f in filas_orden(raiz, info, 1, n)}
     bloques = list(range(math.ceil(n / tam)))
-    informe, columnas, versiones, campos_v, pares, fallos, tiempos_d, campos_d = [], [], [], None, [], [], [], None
+    informe, columnas, versiones, campos_v, pares, fallos, tiempos_d, campos_d = [], [], [], None, [], [], [], []
+    fallos_rotos = []
     entradas, cabecera_man, criterio_base, sin_fila = {}, {}, {}, []
     for k in bloques:
         b = carpeta_bloque(raiz, k)
@@ -117,10 +118,12 @@ def armar_muestra(raiz, n, destino=None, es=None, registro=print):
         versiones += [v for v in filas_v if v["dataset_id"] in posicion]
         pares_b = [q for q in leer_csv(b / "pares.csv") if q["repo"] in posicion]
         pares += pares_b
-        fallos += [r for r in leer_csv(b / "failures.csv") if r.get("dataset_id") in posicion]
+        validas, _, rotas = fallos_csv.leer_failures(b / "failures.csv")      # las filas rotas no pasan (dbt)
+        fallos += [r for r in validas if r.get("dataset_id") in posicion]
+        fallos_rotos += [{**x, "bloque": k} for x in rotas]
         nombres = {q["par"] for q in pares_b}
         ruta_td = b / "descarga" / "tiempos_descarga.csv"
-        campos_d = campos_d or cabecera(ruta_td) or None
+        campos_d += [c for c in cabecera(ruta_td) if c not in campos_d]     # bloques con cabeceras distintas
         tiempos_d += [r for r in leer_csv(ruta_td) if r["par"] in nombres]
         man = manifiesto.cargar(b)
         cabecera_man.update({c: v for c, v in man.items() if c != "pares"})
@@ -143,8 +146,9 @@ def armar_muestra(raiz, n, destino=None, es=None, registro=print):
     comun.escribir_csv(tmp / "versions.csv", versiones, campos_v or ["dataset_id", "version_order", "commit_sha"])
     comun.escribir_csv(tmp / "pares.csv", pares, comun.CAMPOS_PARES)
     if fallos:
-        comun.escribir_csv(run1 / "failures.csv", fallos, CAMPOS_FALLOS)
+        fallos_csv.escribir_failures(run1 / "failures.csv", fallos, CAMPOS_FALLOS)
     from integracion import descarga
+    campos_d = [c for c in descarga.CAMPOS if c in campos_d] + [c for c in campos_d if c not in descarga.CAMPOS]
     comun.escribir_csv(tmp / "descarga" / "tiempos_descarga.csv", tiempos_d, campos_d or descarga.CAMPOS)
     manifiesto.guardar(tmp, {**cabecera_man, "version": cabecera_man.get("version", manifiesto.VERSION),
                              "pares": entradas})
@@ -202,9 +206,13 @@ def armar_muestra(raiz, n, destino=None, es=None, registro=print):
         "metodo": texto_metodo(info, n), "orden": {k: info.get(k) for k in ("archivo_orden", "sha256_orden",
                                                                           "semilla", "fecha_lista", "n", "prueba")},
         "config": cfg, "bloques": bloques, "embudo": embudo, "archivos": cuenta,
+        "failures_filas_descartadas": fallos_rotos,
         "analizar": f"python -m mlevol --sin-conexion --salida {final} --backend ninguno"})
     os.replace(tmp, final)
     registro(f"Muestra m{n}: {n} datasets -> {n_eleg} elegibles -> {len(pares)} pares "
              f"({estados_d.get('completa', 0)} con descarga completa); {cuenta['enlazados']} archivos enlazados, "
              f"{cuenta['simbolicos']} enlaces simbólicos, {cuenta['copiados']} copiados.")
+    if fallos_rotos:
+        registro(f"AVISO: {len(fallos_rotos)} fila(s) rota(s) de failures.csv no se copian (están en muestra.json, "
+                 f"failures_filas_descartadas).")
     return final
