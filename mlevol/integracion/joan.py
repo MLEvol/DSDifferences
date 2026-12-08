@@ -14,6 +14,10 @@ Lo que se cambia en memoria, y por qué:
     venga: develop añadió `metadata`);
   - pairs.list_repo_tree: con conexión se guarda cada árbol (descarga/joan_arboles/); sin conexión se lee de ahí;
   - pairs.hf_hub_download: se anotan los intentos de conexión sin conexión;
+  - pairs.compare_datasets: los pares que la descarga dejó demasiados_archivos (más archivos que max_archivos_par
+    de la descarga masiva, también los reclasificados con --aplicar-tope-a-intentados) quedan download_failed sin
+    leer ningún archivo, como un par que nunca se bajó, aunque sus archivos estén en la caché de HF (el motivo real
+    está en tiempos_descarga.csv y en el manifiesto);
   - es.DATA_DIR: las carpetas run_N/ van a <salida>/joan/ en lugar de data/.
 Todo lo que se toca está en comprobar_upstream.py: si Joan lo cambia, ese script lo dice.
 """
@@ -172,6 +176,41 @@ def leer_arboles(pairs, carpeta, registro):
                 for e in json.loads(ruta.read_text(encoding="utf-8"))]
 
     pairs.list_repo_tree = arbol_guardado
+
+
+def pares_demasiados(salida):
+    """(repo, sha A, sha B) de los pares que el manifiesto de la descarga marca demasiados_archivos."""
+    from integracion import descarga, manifiesto
+    return {(e.get("repo"), e.get("version_a") or e.get("sha_A"), e.get("version_b") or e.get("sha_B"))
+            for e in manifiesto.cargar(salida).get("pares", {}).values()
+            if e.get("estado_descarga") == descarga.DEMASIADOS}
+
+
+def no_comparar_demasiados(pairs, excluidos, registro=print):
+    """pairs.compare_datasets da download_failed, sin leer nada, en los pares de `excluidos` que Joan iba a comparar
+    (status pending): la misma salida que un par demasiados_archivos que nunca se bajó. Los demás, igual que siempre.
+    compare_revisions la llama por el nombre del módulo, así que basta con sustituirla aquí."""
+    excluidos = set(excluidos)
+    ya = getattr(pairs.compare_datasets, "_demasiados_mlevol", None)
+    if ya is not None:                                  # ya sustituida (otra salida en el mismo proceso)
+        ya.clear()
+        ya.update(excluidos)
+    if not excluidos:
+        return
+    if ya is not None:
+        registro(f"Joan: {len(excluidos)} par(es) demasiados_archivos quedan download_failed sin leer archivos.")
+        return
+    orig = pairs.compare_datasets
+
+    def comparar(repo_id, comparison, old, new, *a, **k):
+        if comparison.status == "pending" and (repo_id, old.revision, new.revision) in comparar._demasiados_mlevol:
+            comparison.status = "download_failed"
+            return comparison
+        return orig(repo_id, comparison, old, new, *a, **k)
+    comparar._demasiados_mlevol = excluidos
+    pairs.compare_datasets = comparar
+    registro(f"Joan: {len(excluidos)} par(es) demasiados_archivos quedan download_failed sin leer archivos "
+             f"(el motivo, en tiempos_descarga.csv y en el manifiesto).")
 
 
 def vigilar_descargas(pairs, registro):

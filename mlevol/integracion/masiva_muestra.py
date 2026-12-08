@@ -153,8 +153,14 @@ def armar_muestra(raiz, n, destino=None, es=None, registro=print):
     manifiesto.guardar(tmp, {**cabecera_man, "version": cabecera_man.get("version", manifiesto.VERSION),
                              "pares": entradas})
 
-    # archivos, con enlaces duros
+    # archivos, con enlaces duros. Los pares demasiados_archivos no se analizan (agente no_aplica; Joan, en el
+    # análisis sin conexión, download_failed sin leer nada: joan.no_comparar_demasiados), así que sus archivos no se
+    # enlazan: ni su agente/cache/<par> ni la caché de HF de un repositorio cuyos pares de la muestra lo son todos
+    # (los reclasificados con --aplicar-tope-a-intentados sí tienen archivos en la raíz; allí se quedan).
     cuenta = {"enlazados": 0, "simbolicos": 0, "copiados": 0}
+    demasiados = {r["par"] for r in tiempos_d if r.get("estado_descarga") == descarga.DEMASIADOS}
+    repos_analizados = {q["repo"] for q in pares if q["par"] not in demasiados}
+    repos_solo_demasiados = {q["repo"] for q in pares} - repos_analizados
     repos = sorted({v["dataset_id"] for v in versiones} | {q["repo"] for q in pares})
     for k in bloques:
         b = carpeta_bloque(raiz, k)
@@ -164,12 +170,12 @@ def armar_muestra(raiz, n, destino=None, es=None, registro=print):
                 enlazar(o, tmp / "descarga" / "joan_arboles" / comun.nombre_repo(repo), cuenta)
         for q in pares:
             o = b / "agente" / "cache" / q["par"]
-            if o.exists():
+            if q["par"] not in demasiados and o.exists():
                 enlazar(o, tmp / "agente" / "cache" / q["par"], cuenta)
     (tmp / "descarga" / "joan_hf_cache").mkdir(parents=True, exist_ok=True)
     for repo in repos:
         o = raiz / "hf_cache" / rutas.carpeta_hf(repo)
-        if o.exists():
+        if repo not in repos_solo_demasiados and o.exists():
             enlazar(o, tmp / "descarga" / "joan_hf_cache" / rutas.carpeta_hf(repo), cuenta)
 
     # embudo real de la muestra, con la función de Joan

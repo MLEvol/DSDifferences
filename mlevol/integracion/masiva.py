@@ -11,7 +11,8 @@ Descarga masiva incremental y reanudable: `python -m mlevol masiva <orden> …` 
              (integracion/descarga.py, tope de 500 MB; un par que pediría más de max_archivos_par archivos queda
              `demasiados_archivos` sin bajarse y uno que tarda más de --max-seg-par, `tiempo_agotado`). Se puede
              parar (archivo PARAR, también a mitad de un par, o Ctrl-C) y reanudar en cualquier momento: los
-             bloques hechos no se repiten y ninguno se salta.
+             bloques hechos no se repiten y ninguno se salta. --aplicar-tope-a-intentados: los pares ya intentados
+             (bajados con un código sin el tope) que pasan de max_archivos_par se reclasifican demasiados_archivos.
   estado     prefijo alcanzado, elegibles, pares, descargas, errores, peticiones, disco y estimación del tiempo.
   prever     archivos y bytes que pide cada par (Joan y agente), con los árboles guardados: solo lectura, sin red.
   muestra    carpeta de medición con el prefijo de N datasets (integracion/masiva_muestra.py), para
@@ -50,7 +51,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from types import SimpleNamespace
 
-from integracion import comun, rutas
+from integracion import comun, manifiesto, rutas
 from integracion.reglas_joan import pares_de_versiones
 
 VERSION_FORMATO = 1
@@ -622,32 +623,182 @@ def previsiones(raiz, prever, bloques, solo_intentados=False):
     return out
 
 
-def comprobar_max_archivos(raiz, tope, prever, n_total, registro=print):
+def comprobar_max_archivos(raiz, tope, prever, n_total, registro=print, aplicar=False):
     """Antes de añadir max_archivos_par a un config.json que no lo tiene: ningún par YA INTENTADO (en cualquier
-    bloque) puede pasar del tope, porque con él no se habría bajado y lo hecho cambiaría. Si alguno pasa, o no se
-    puede prever (sin árbol) y no fue un error de la descarga (que no bajó nada), ErrorMasiva(CONFIG).
+    bloque) puede pasar del tope, porque con él no se habría bajado y lo hecho cambiaría. Si alguno pasa, ErrorMasiva
+    (CONFIG), salvo con `aplicar` (--aplicar-tope-a-intentados): entonces esos pares se reclasifican
+    demasiados_archivos (reclasificar_intentados), para que todos los pares sigan la misma regla. Un par ya intentado
+    que no se puede prever (sin árbol) y no fue un error de la descarga (que no bajó nada) da siempre CONFIG.
 
     :return: lo que se anota en config.json (parametros_agregados.max_archivos_par)."""
     filas = previsiones(raiz, prever, range(n_total), solo_intentados=True)
-    malos = [f for f in filas if ("error" in f and f["estado_descarga"] != "error")
-             or (tope and "error" not in f and f["archivos_total"] > tope)]
-    if malos:
+    sin_prevision, grandes = clasificar_intentados(filas, tope)
+    if sin_prevision or (grandes and not aplicar):
+        malos = sin_prevision + ([] if aplicar else grandes)
         texto = "; ".join(f"{f['par']} ({f.get('error') or str(f['archivos_total']) + ' archivos'})"
                           for f in malos[:10])
         raise ErrorMasiva(CONFIG, f"No se puede añadir max_archivos_par={tope} a config.json: {len(malos)} par(es) ya "
                                   f"intentado(s) lo pasarían o no se pueden prever ({texto}). Con ese valor cambiaría "
-                                  f"lo ya hecho: decide otro valor (--max-archivos-par) o empieza otra --raiz.")
-    con_plan = [f for f in filas if "error" not in f]
+                                  f"lo ya hecho: decide otro valor (--max-archivos-par), empieza otra --raiz o, para "
+                                  f"aplicar el tope también a los ya intentados (quedan demasiados_archivos; "
+                                  f"docs/descarga_masiva.md, 7.2), relanza con --aplicar-tope-a-intentados."
+                                  if not sin_prevision else
+                                  f"No se puede añadir max_archivos_par={tope} a config.json: {len(malos)} par(es) ya "
+                                  f"intentado(s) no se pueden prever ({texto}). Sin su árbol no se sabe si pasan del "
+                                  f"tope.")
+    nuevos = reclasificar_intentados(raiz, tope, grandes, registro) if grandes else []
+    con_plan = [f for f in filas if "error" not in f and not (tope and f["archivos_total"] > tope)]
     mayor = max(con_plan, key=lambda f: f["archivos_total"], default=None)
     datos = {"valor": tope, "fecha": ahora(), "commit": info_codigo()["commit"],
-             "pares_comprobados": len(filas), "pares_sin_prevision_por_error_de_descarga": len(filas) - len(con_plan),
+             "pares_comprobados": len(filas),
+             "pares_sin_prevision_por_error_de_descarga": sum(1 for f in filas if "error" in f),
              "max_archivos_previstos": mayor["archivos_total"] if mayor else None,
              "par_max": mayor["par"] if mayor else None, "bloques": sorted({f["bloque"] for f in filas}),
-             "nota": "ningún par ya intentado pasa del tope: lo hecho antes no cambia"}
+             "nota": "ningún par ya intentado pasa del tope: lo hecho antes no cambia" if not nuevos else
+                     "los pares ya intentados que pasan del tope se reclasificaron demasiados_archivos "
+                     "(--aplicar-tope-a-intentados); los demás no cambian"}
+    if nuevos:
+        datos["aplicado_a_intentados"] = [{"fecha": datos["fecha"], "commit": datos["commit"], "pares": nuevos}]
+        datos["reclasificados"] = lista_reclasificados(raiz, n_total)
     registro(f"config.json: se añade max_archivos_par={tope}. Comprobados {len(filas)} pares ya intentados (bloques "
-             f"{datos['bloques']}): el que más pide es {datos['par_max']} con {datos['max_archivos_previstos']} "
-             f"archivos; ninguno pasa del tope, así que lo ya hecho no cambia.")
+             f"{datos['bloques']}): el que más pide " + ("sin pasar del tope " if nuevos else "")
+             + f"es {datos['par_max']} con {datos['max_archivos_previstos']} archivos; "
+             + (f"{len(nuevos)} pasaban del tope y se reclasificaron demasiados_archivos." if nuevos else
+                "ninguno pasa del tope, así que lo ya hecho no cambia."))
     return {"max_archivos_par": datos}
+
+
+def clasificar_intentados(filas, tope):
+    """De las previsiones de los pares ya intentados: (sin previsión y sin error de descarga, que pasan del tope y
+    aún no están demasiados_archivos)."""
+    from integracion import descarga
+    sin_prevision = [f for f in filas if "error" in f and f["estado_descarga"] != "error"]
+    grandes = [f for f in filas if "error" not in f and tope and f["archivos_total"] > tope
+               and f["estado_descarga"] != descarga.DEMASIADOS]
+    return sin_prevision, grandes
+
+
+def reclasificar_intentados(raiz, tope, grandes, registro=print):
+    """--aplicar-tope-a-intentados: los pares ya intentados que pasan del tope quedan como si se hubieran previsto
+    antes de bajarlos (descarga.ControlPar._demasiados), con el estado que tenían guardado aparte:
+      - tiempos_descarga.csv: estado_descarga = demasiados_archivos, estado_joan (demasiados_archivos si iba a
+        comparar), estado_agente = no_aplica, archivos previstos y *_original; los bytes y los segundos medidos se
+        quedan (ese tiempo sí se gastó);
+      - manifiesto.json: lo mismo, agente.aplica = false, joan.archivos vacío y lo de antes en `original`;
+      - HECHO.json del bloque (si está terminado): recuentos de la descarga recalculados y `reclasificados`.
+    Los archivos (hf_cache/ y agente/cache/<par>) NO se borran. Cada archivo se escribe de una vez; config.json lo
+    escribe quien llama, el último: si se corta a mitad, al relanzar con la opción se termina.
+
+    :param grandes: filas de previsiones() de los pares a reclasificar.
+    :return: lista de los pares reclasificados ahora (bloque, par, repo, archivos previstos, estados originales)."""
+    from integracion import descarga
+    fecha = ahora()
+    por_bloque = {}
+    for f in grandes:
+        por_bloque.setdefault(f["bloque"], {})[f["par"]] = f
+    hechos = []
+    for k, planes in sorted(por_bloque.items()):
+        b = carpeta_bloque(raiz, k)
+        ruta_t = b / "descarga" / "tiempos_descarga.csv"
+        campos = descarga.migrar_tiempos(ruta_t)
+        filas = leer_csv(ruta_t)
+        for r in filas:
+            f = planes.get(r["par"])
+            if f is None or r.get("estado_descarga") == descarga.DEMASIADOS:
+                continue
+            ej = descarga.DEMASIADOS if f["estado_inicial"] == "pending" else f["estado_inicial"]
+            for c in ("estado_descarga", "estado_joan", "estado_agente"):
+                r[c + "_original"] = r.get(c, "")
+            nota = (f"reclasificado demasiados_archivos el {fecha} (--aplicar-tope-a-intentados): "
+                    f"{f['archivos_total']} archivos previstos (Joan {f['archivos_joan']}, agente "
+                    f"{f['archivos_agente']}) > {tope} (max_archivos_par); antes {r.get('estado_descarga') or '—'}")
+            r.update(estado_descarga=descarga.DEMASIADOS, estado_joan=ej, estado_agente="no_aplica",
+                     archivos_previstos_joan=f["archivos_joan"], bytes_previstos_joan=f["bytes_joan"],
+                     archivos_previstos_agente=f["archivos_agente"], bytes_previstos_agente=f["bytes_agente"],
+                     archivos_previstos=f["archivos_total"],
+                     error=((r["error"] + " | ") if r.get("error") else "") + nota)
+            hechos.append({"bloque": k, "par": r["par"], "repo": r["repo"], "archivos_previstos": f["archivos_total"],
+                           "estado_descarga_original": r["estado_descarga_original"],
+                           "estado_joan_original": r["estado_joan_original"],
+                           "estado_agente_original": r["estado_agente_original"],
+                           "segundos": round(float(r.get("seg_joan") or 0) + float(r.get("seg_agente") or 0), 1)})
+        tmp = ruta_t.with_name(ruta_t.name + ".tmp")
+        comun.escribir_csv(tmp, filas, campos)
+        os.replace(tmp, ruta_t)
+        man = manifiesto.cargar(b)
+        for par, f in planes.items():
+            e = man.get("pares", {}).get(par)
+            if e is None or e.get("estado_descarga") == descarga.DEMASIADOS:
+                continue
+            ej = descarga.DEMASIADOS if f["estado_inicial"] == "pending" else f["estado_inicial"]
+            e["original"] = {c: e.get(c) for c in ("estado_descarga", "estado_joan", "estado_agente", "agente",
+                                                    "error")}
+            e["original"]["joan_archivos"] = (e.get("joan") or {}).get("archivos", [])
+            if "joan" in e:
+                e["joan"]["archivos"] = []                 # como un par que nunca se bajó: Joan no lee nada
+            e.update(estado_descarga=descarga.DEMASIADOS, estado_joan=ej, estado_agente="no_aplica",
+                     agente={"aplica": False, "motivo": descarga.DEMASIADOS, "reclasificado": fecha},
+                     previsto={c: f[c] for c in ("archivos_joan", "bytes_joan", "archivos_agente", "bytes_agente",
+                                                 "archivos_total")},
+                     error=f"reclasificado demasiados_archivos el {fecha}: {f['archivos_total']} archivos previstos "
+                           f"> {tope} (max_archivos_par)")
+        manifiesto.guardar(b, man)
+        h = leer_json(b / "HECHO.json")
+        if h is not None:
+            desc = resumen_descarga(b)
+            h["descarga"] = desc
+            h["segundos_total"] = round(float(h.get("segundos_fase01") or 0) + desc["segundos"], 1)
+            h["reclasificados"] = sorted(set(h.get("reclasificados") or []) | set(planes))
+            h["recalculado"] = fecha
+            escribir_json(b / "HECHO.json", h)
+    for x in hechos:
+        registro(f"  reclasificado: bloque {x['bloque']}, {x['par']} {x['repo']}: {x['archivos_previstos']} archivos "
+                 f"previstos > {tope}; antes {x['estado_descarga_original']} (sus archivos se quedan en hf_cache)")
+    return hechos
+
+
+def lista_reclasificados(raiz, n_total):
+    """Todos los pares reclasificados (los que tienen estado_descarga_original en tiempos_descarga.csv)."""
+    out = []
+    for k in range(n_total):
+        b = carpeta_bloque(raiz, k)
+        if not b.exists():
+            break
+        for r in leer_csv(b / "descarga" / "tiempos_descarga.csv"):
+            if r.get("estado_descarga_original"):
+                out.append({"bloque": k, "par": r["par"], "repo": r["repo"],
+                            "archivos_previstos": ent(r.get("archivos_previstos")),
+                            "estado_descarga_original": r["estado_descarga_original"],
+                            "estado_joan_original": r.get("estado_joan_original", ""),
+                            "estado_agente_original": r.get("estado_agente_original", ""),
+                            "segundos": round(float(r.get("seg_joan") or 0) + float(r.get("seg_agente") or 0), 1)})
+    return out
+
+
+def aplicar_tope_a_intentados(raiz, tope, prever, n_total, registro=print):
+    """--aplicar-tope-a-intentados con max_archivos_par ya en config.json (p. ej. un proceso con el código de antes
+    bajó otro par grande antes de pararlo): reclasifica los que falten y lo anota en config.json, lo último.
+    Idempotente: si no queda ninguno, no escribe nada."""
+    filas = previsiones(raiz, prever, range(n_total), solo_intentados=True)
+    sin_prevision, grandes = clasificar_intentados(filas, tope)
+    if sin_prevision:
+        registro(f"AVISO: {len(sin_prevision)} par(es) ya intentado(s) sin previsión (falta el árbol): "
+                 + "; ".join(f"{f['par']} ({f['error']})" for f in sin_prevision[:10]) + ". No se reclasifican.")
+    if not grandes:
+        registro(f"--aplicar-tope-a-intentados: comprobados {len(filas)} pares ya intentados; ninguno pendiente de "
+                 f"reclasificar (tope {tope}).")
+        return []
+    nuevos = reclasificar_intentados(raiz, tope, grandes, registro)
+    ruta = Path(raiz) / "config.json"
+    cfg = leer_json(ruta)
+    ag = cfg.setdefault("parametros_agregados", {}).setdefault("max_archivos_par", {"valor": tope})
+    ag.setdefault("aplicado_a_intentados", []).append({"fecha": ahora(), "commit": info_codigo()["commit"],
+                                                       "pares": nuevos})
+    ag["reclasificados"] = lista_reclasificados(raiz, n_total)
+    escribir_json(ruta, cfg)
+    registro(f"--aplicar-tope-a-intentados: {len(nuevos)} par(es) reclasificado(s) demasiados_archivos; anotado en "
+             f"config.json (parametros_agregados.max_archivos_par).")
+    return nuevos
 
 
 # ================================================================================
@@ -781,14 +932,21 @@ def procesar(raiz, op, J, crear_descargador, hf_cache=None, registro=print, prev
         setattr(op, k, metodo[k])
     total, tam = info["n"], op.tamano_bloque
 
+    aplicar = bool(getattr(op, "aplicar_tope_a_intentados", False))
+    comprobado = []
+
     def comprobar_nuevos(claves):
         agregados = {}
         if "max_archivos_par" in claves:
             agregados.update(comprobar_max_archivos(raiz, metodo["max_archivos_par"],
                                                     prever or prevision_por_defecto(op), n_bloques(total, tam),
-                                                    registro))
+                                                    registro, aplicar=aplicar))
+            comprobado.append(True)
         return agregados
     fijar_config(raiz, metodo, comprobar_nuevos)
+    if aplicar and not comprobado:
+        aplicar_tope_a_intentados(raiz, metodo["max_archivos_par"], prever or prevision_por_defecto(op),
+                                  n_bloques(total, tam), registro)
     control = Control(raiz)
     if control.parar():
         control.ruta_parar.unlink()
@@ -926,6 +1084,7 @@ def calcular_estado(raiz, objetivos=(20000, 100000), medir=False):
          "commits": sorted({(b.get("ejecucion") or {}).get("commit", "") for b in hechos} - {""}),
          "max_archivos_par": cfg.get("max_archivos_par"),
          "max_archivos_par_agregado": (cfg.get("parametros_agregados") or {}).get("max_archivos_par")}
+    e["reclasificados"] = len((e["max_archivos_par_agregado"] or {}).get("reclasificados") or [])
     e["codigo_joan_por_commit"] = codigo_joan(e["commits"]) if len(e["commits"]) > 1 else {}
     from integracion import fallos
     rotas = {}
@@ -974,8 +1133,20 @@ def calcular_estado(raiz, objetivos=(20000, 100000), medir=False):
         fines = sorted(float(r["fin_unix"]) for r in en_curso["filas"])
         ritmo["fase0_en_curso_s_por_dataset"] = (fines[-1] - fines[0]) / (len(fines) - 1)
         ritmo["fuente"] = "bloque en curso (solo Fase 0, sin descargas: se quedará corto)"
+    # sin el tiempo de los pares reclasificados (bajados antes del tope; no se repetirá): para la previsión
+    seg_recl = {}
+    for x in (e["max_archivos_par_agregado"] or {}).get("reclasificados") or []:
+        seg_recl[x["bloque"]] = seg_recl.get(x["bloque"], 0.0) + float(x.get("segundos") or 0)
+    if seg_recl and hechos:
+        def sin_recl(bloques):
+            n = sum(int(b.get("n_datasets") or 0) for b in bloques)
+            seg = sum(float(b.get("segundos_total") or 0) - seg_recl.get(b.get("bloque"), 0.0) for b in bloques)
+            return seg / n if n else None
+        ritmo["global_sin_reclasificados_s_por_dataset"] = sin_recl(hechos)
+        ritmo["recientes_sin_reclasificados_s_por_dataset"] = sin_recl(hechos[-10:])
     e["ritmo"] = ritmo
-    s_ds = ritmo["recientes_s_por_dataset"] or ritmo["global_s_por_dataset"] \
+    s_ds = ritmo.get("recientes_sin_reclasificados_s_por_dataset") or ritmo["recientes_s_por_dataset"] \
+        or ritmo["global_s_por_dataset"] \
         or (ritmo["fase01_s_por_dataset"] if solo_f01 else None) or ritmo.get("fase0_en_curso_s_por_dataset")
     bpd = usados / pref if pref else None
     previsiones = []
@@ -1007,7 +1178,9 @@ def texto_estado(e):
           f"base del código: {e['elegibles_umbral_base']})",
           f"  Pares: {e['pares']}; intentados {e['pares_intentados']}; descargados completos {e['pares_descargados']}; "
           f"incompletos {e['pares_incompletos']}; too_large {e['too_large']}; demasiados_archivos "
-          f"{e['demasiados_archivos']} (tope {e['max_archivos_par'] or '—'}); tiempo_agotado {e['tiempo_agotado']}; "
+          f"{e['demasiados_archivos']} (tope {e['max_archivos_par'] or '—'}"
+          + (f"; {e['reclasificados']} reclasificados al aplicar el tope a los ya intentados" if e["reclasificados"]
+             else "") + f"); tiempo_agotado {e['tiempo_agotado']}; "
           f"error de descarga {e['pares_error_descarga']}",
           f"  Errores: Fase 0 {e['errores_fase0']}, restringidos {e['access_restricted']}, Fase 1 "
           f"{e['fallos_fase1']}, sin fila {e['sin_fila']}",
@@ -1022,6 +1195,10 @@ def texto_estado(e):
              f"{r['peticiones_por_minuto'] or '—'} peticiones/min"
              + (f"; bloque en curso {s(r['fase0_en_curso_s_por_dataset'])}" if "fase0_en_curso_s_por_dataset" in r
                 else ""))
+    if "recientes_sin_reclasificados_s_por_dataset" in r:
+        L.append(f"  Ritmo sin los pares reclasificados (su tiempo no se repetirá; es el que usa la previsión): global "
+                 f"{s(r['global_sin_reclasificados_s_por_dataset'])}, últimos 10 bloques "
+                 f"{s(r['recientes_sin_reclasificados_s_por_dataset'])}")
     pe = e["peticiones"]
 
     def pm(x):
@@ -1286,8 +1463,8 @@ def argumentos(argv=None):
     e.add_argument("--hilos", type=int, default=2, help="hilos de la Fase 0")
     e.add_argument("--pausa-seg", type=float, default=0.1, help="pausa tras cada dataset (por hilo) y tras cada par")
     e.add_argument("--max-peticiones-min", type=float, default=180.0,
-                   help="como mucho estas peticiones por minuto a la API (todas las de Joan y las de la descarga "
-                        "que pasan por _hf); 0 = sin límite")
+                   help="como mucho estas llamadas por minuto a Hugging Face (todas las de Joan y todas las del "
+                        "agente, cada intento); 0 = sin límite")
     e.add_argument("--espera-reintento-seg", type=float, default=600.0,
                    help="espera antes de reintentar, al final de cada bloque, los errores de límite o de red")
     e.add_argument("--max-seg-par", type=float, default=3600.0,
@@ -1299,6 +1476,10 @@ def argumentos(argv=None):
     e.add_argument("--max-bloques", type=int, default=None, help="como mucho estos bloques en esta ejecución")
     e.add_argument("--max-pares", type=int, default=None, help="parar tras intentar N pares en esta ejecución")
     e.add_argument("--forzar-cerrojo", action="store_true", help="quitar un EN_CURSO.lock que quedó de un corte")
+    e.add_argument("--aplicar-tope-a-intentados", action="store_true",
+                   help="aplicar max_archivos_par también a los pares YA intentados (bajados con un código sin el "
+                        "tope): los que pasan quedan demasiados_archivos, con su estado original aparte; sus archivos "
+                        "no se borran (docs/descarga_masiva.md, 7.2)")
     es_ = con_raiz(sub.add_parser("estado", help="avance, errores, disco y estimación (solo lectura)"))
     es_.add_argument("--objetivos", default="20000,100000", help="prefijos para los que estimar tiempo y disco")
     es_.add_argument("--medir", action="store_true", help="medir el disco recorriendo la carpeta (más lento)")
@@ -1333,6 +1514,7 @@ def orden_prever(raiz, args, registro=print):
                                                           cfg.get("incluir_grandes", False)), bloques)
     for f in filas:
         f["pasa_del_tope"] = bool(tope) and "error" not in f and f["archivos_total"] > tope
+        f["se_reclasificaria"] = f["pasa_del_tope"] and f["estado_descarga"] not in ("", descarga.DEMASIADOS)
     if args.solo_grandes:
         filas = [f for f in filas if f["pasa_del_tope"]]
     if args.json:
@@ -1351,6 +1533,10 @@ def orden_prever(raiz, args, registro=print):
                  f"{f['archivos_agente']:>7} {f['bytes_agente'] / 1e6:>8.1f} {f['archivos_total']:>7}"
                  f"{' > ' if f['pasa_del_tope'] else '   '}{(f['estado_descarga'] or 'pendiente'):<20} {f['repo']}")
     registro(f"{len(filas)} pares; {sum(f.get('pasa_del_tope', False) for f in filas)} pasan del tope (>).")
+    recl = [f["par"] for f in filas if f.get("se_reclasificaria")]
+    if recl:
+        registro(f"Ya intentados que pasan del tope (con --aplicar-tope-a-intentados quedarían demasiados_archivos; "
+                 f"sin ella, procesar se niega con código 5): {', '.join(recl)}")
     return OK
 
 
@@ -1406,6 +1592,7 @@ def main(argv=None):
                              max_peticiones_min=args.max_peticiones_min,
                              espera_reintento_seg=args.espera_reintento_seg, min_libre_gb=args.min_libre_gb,
                              max_seg_par=args.max_seg_par,
+                             aplicar_tope_a_intentados=args.aplicar_tope_a_intentados,
                              nice=args.nice, hasta=args.hasta, max_bloques=args.max_bloques, max_pares=args.max_pares)
         fijar_config(raiz, metodo)                         # antes de cargar nada: si cambia, para ya
         J = preparar_joan(op)

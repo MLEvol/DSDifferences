@@ -175,6 +175,61 @@ class TestTopeDeArchivos(unittest.TestCase):
         finally:
             I.borrar(carpeta)
 
+    def test_reclasificado_sin_conexion_joan_download_failed(self):
+        """Un par bajado entero (Joan tiene sus archivos en la caché) y después reclasificado demasiados_archivos
+        (masiva --aplicar-tope-a-intentados): en el análisis sin conexión Joan da download_failed sin leer nada, como a
+        un par que nunca se bajó, y el agente no_aplica; 0 intentos de conexión."""
+        from integracion import masiva
+        from integracion.descarga import prever_par
+        carpeta = I.carpeta_corta()
+        try:
+            spec, pares = preparar_repo(carpeta, {SHA_A: self.A, SHA_B: self.B})
+            raiz = carpeta / "raiz"
+            salida = masiva.carpeta_bloque(raiz, 0)                   # la carpeta de una descarga = la de un bloque
+            p = I.python("mlevol/tests/_hub_simulado.py", spec, "--pares", pares, "--salida", salida,
+                         "--min-libre-gb", "0", env=I.entorno(sin_token=True))
+            self.assertEqual(p.returncode, 0, I.salida_de(p))
+            hub = json.loads((salida / "hub_simulado.json").read_text(encoding="utf-8"))
+            self.assertGreater(hub["hf_hub_download_cache"], 0)       # Joan sí bajó sus archivos
+            plan = prever_par(arbol(self.A), arbol(self.B), ("csv",), 500 * 1024 ** 2)
+            fila = {"bloque": 0, "par": "S01", "repo": "prueba/simulado", "estado_descarga": "completa",
+                    "estado_inicial": plan["estado"],
+                    **{k: plan[k] for k in ("archivos_joan", "bytes_joan", "archivos_agente", "bytes_agente",
+                                            "archivos_total")}}
+            hechos = masiva.reclasificar_intentados(raiz, 2, [fila], registro=lambda *a: None)
+            self.assertEqual([x["par"] for x in hechos], ["S01"])
+
+            q = I.mlevol("--sin-conexion", "--salida", salida, "--backend", "ninguno", env=I.entorno(sin_token=True))
+            self.assertEqual(q.returncode, 0, I.salida_de(q))
+            f = I.leer_csv(salida / "informe_comun_sin_conexion.csv")[0]
+            self.assertEqual(f["estado_joan"], "download_failed", f)
+            self.assertTrue(f["estado_agente"].startswith("no_aplica"), f)
+            self.assertEqual(f["estado_descarga"], "demasiados_archivos", f)
+            self.assertEqual(f["intentos_conexion"], "0", f)
+            estados = [r["status"] for r in I.leer_csv(next((salida / "joan").glob("run_*/comparison_status.csv")))]
+            self.assertEqual(estados, ["download_failed"])
+        finally:
+            I.borrar(carpeta)
+
+    def test_no_comparar_demasiados_no_acumula(self):
+        """Dos análisis en el mismo proceso con salidas distintas: los excluidos son los de la última."""
+        from types import SimpleNamespace as N
+        from integracion import joan
+        leidos = []
+        pairs = N(compare_datasets=lambda repo, c, old, new, *a, **k: leidos.append(repo) or c)
+        cmp_ = lambda: N(status="pending")                                     # noqa: E731
+        joan.no_comparar_demasiados(pairs, {("o/x", "a", "b")}, registro=lambda *a: None)
+        self.assertEqual(pairs.compare_datasets("o/x", cmp_(), N(revision="a"), N(revision="b")).status,
+                         "download_failed")
+        self.assertEqual(leidos, [])
+        joan.no_comparar_demasiados(pairs, set(), registro=lambda *a: None)
+        self.assertEqual(pairs.compare_datasets("o/x", cmp_(), N(revision="a"), N(revision="b")).status, "pending")
+        self.assertEqual(leidos, ["o/x"])
+        hecho = N(status="identical_content")                                  # solo los que Joan iba a comparar
+        joan.no_comparar_demasiados(pairs, {("o/x", "a", "b")}, registro=lambda *a: None)
+        self.assertEqual(pairs.compare_datasets("o/x", hecho, N(revision="a"), N(revision="b")).status,
+                         "identical_content")
+
     def test_par_cortado_atraviesa_bajar_joan(self):
         """ParCortado no se queda en el `except Exception` del bucle de Joan (no sale download_failed)."""
         from integracion import comun, descarga

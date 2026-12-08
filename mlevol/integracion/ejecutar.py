@@ -129,6 +129,7 @@ def fase_2_joan(J, salida, versions_csv, formatos, max_mb, sin_conexion, registr
     es, pairs = J.es, J.pairs
     arboles = salida / "descarga" / "joan_arboles"
     joan.marcar_par(pairs, registro)
+    joan.no_comparar_demasiados(pairs, joan.pares_demasiados(salida), print)
     if sin_conexion:
         joan.leer_arboles(pairs, arboles, registro)
         joan.vigilar_descargas(pairs, registro)

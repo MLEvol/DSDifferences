@@ -56,7 +56,10 @@ CAMPOS = ["par", "repo", "version_a", "version_b",
           "estado_descarga", "ruta_mas_larga", "error", "fecha", "maquina",
           # (8-dic) previsión con los árboles, antes de bajar nada, y peticiones del limitador durante el par
           "archivos_previstos_joan", "bytes_previstos_joan", "archivos_previstos_agente", "bytes_previstos_agente",
-          "archivos_previstos", "peticiones"]
+          "archivos_previstos", "peticiones",
+          # (9-dic) pares ya intentados que se reclasificaron demasiados_archivos (masiva --aplicar-tope-a-intentados):
+          # el estado que tenían antes; vacías en los demás
+          "estado_descarga_original", "estado_joan_original", "estado_agente_original"]
 JOAN_HECHO = {"descargado", "too_large", "identical_content", "no_data", "absent_old", "absent_new"}
 AGENTE_HECHO = {"ok", "no_aplica"}
 DEMASIADOS, TIEMPO = "demasiados_archivos", "tiempo_agotado"
@@ -195,6 +198,7 @@ class ControlPar:
     max_archivos = None                 # tope de archivos previstos por par (None: sin tope)
     vigilante = None                    # Vigilante del par en curso (None: sin tope de tiempo ni PARAR)
     contar_peticiones = None            # función que da el contador de peticiones (el del limitador)
+    con_fila = None                     # pares con fila en tiempos_descarga.csv (ejecutar_descarga); None: no se sabe
 
     def vigilar(self, fase=None):
         v = self.vigilante
@@ -207,12 +211,21 @@ class ControlPar:
         return Path(self.carpeta_agente(par)) / MARCA_EN_CURSO
 
     def quitar_restos(self, par):
-        """Si quedó la marca de un intento cortado (Ctrl-C, corte de luz), lo del agente de ese par se borra: así
-        ningún archivo a medias pasa por bueno al repetirlo."""
+        """Lo del agente de un intento cortado (Ctrl-C, corte de luz) se borra, para que ningún archivo a medias pase
+        por bueno al repetirlo. Es un intento cortado si quedó la marca .EN_CURSO o, sin marca, si la carpeta existe
+        y el par no tiene ninguna fila en tiempos_descarga.csv: el código de antes del 8-dic no ponía la marca, y un
+        par sin fila nunca terminó (un par que se reintenta tras un error sí tiene fila y conserva lo que bajó).
+
+        :return: None si no había restos; si no, el texto para la columna error."""
+        carpeta = Path(self.carpeta_agente(par))
         if self._marca(par).exists():
-            shutil.rmtree(self.carpeta_agente(par), ignore_errors=True)
-            return True
-        return False
+            motivo = "se borraron los restos del agente de un intento cortado"
+        elif self.con_fila is not None and par not in self.con_fila and carpeta.exists():
+            motivo = "se borraron los restos del agente de un intento cortado (sin marca .EN_CURSO: código anterior)"
+        else:
+            return None
+        shutil.rmtree(carpeta, ignore_errors=True)
+        return motivo
 
     def _desmarcar(self, par):
         marca = self._marca(par)
@@ -236,8 +249,9 @@ class ControlPar:
         par = q["par"]
         fila = self._fila_nueva(q, entrada)
         p0 = self.contar_peticiones() if self.contar_peticiones else None
-        if self.quitar_restos(par):
-            fila["error"] = "se borraron los restos del agente de un intento cortado"
+        restos = self.quitar_restos(par)
+        if restos:
+            fila["error"] = restos
         self._marca(par).parent.mkdir(parents=True, exist_ok=True)
         self._marca(par).write_text(fila["fecha"], encoding="utf-8")
         try:
@@ -745,6 +759,7 @@ def ejecutar_descarga(desc, pares, rehacer=False, max_pares=None, pausa_seg=0.0,
     campos_t = migrar_tiempos(ruta_t)
     for r in comun.leer_csv(ruta_t):
         previas[r["par"]] = r
+    desc.con_fila = set(previas)                         # sin fila y con carpeta del agente: restos de un corte
     man = manifiesto.cargar(salida)
     man["formatos"], man["max_dataset_mb"] = list(desc.formatos), desc.max_mb
     man["incluir_grandes"] = desc.incluir_grandes
