@@ -1,0 +1,48 @@
+{
+  "_about": "Meaning of the result of mlevol.un_par.comparar_par (tool mls_dsdifferences). Version A is the old one and version B the new one. Names and dimensions of the codes come from mlevol/taxonomia.json (arbol_v01, taxonomy v0.1).",
+  "header": {
+    "version_a": "Name of version A (by default, the name of its zip file or folder).",
+    "version_b": "Name of version B (by default, the name of its zip file or folder).",
+    "comparison_status": "Result of the comparison of the tables of the two versions. One of the values in comparison_status_values. Only with 'ok' are there differences of tables (Schema, Instances); the differences of metadata (Related Information, Storage) are listed whatever the status.",
+    "n_files_a": "Number of tabular data files of version A (CSV, TSV, Parquet, JSON Lines and JSON tables; documents such as croissant.json and metadata files are not counted).",
+    "n_files_b": "Number of tabular data files of version B.",
+    "n_rows_a": "Number of rows of version A once all its data files are read as one table; null if they were not read (identical content, no data files, too large, read error...).",
+    "n_rows_b": "Number of rows of version B; null if they were not read.",
+    "n_columns_a": "Number of columns of version A; null if they were not read.",
+    "n_columns_b": "Number of columns of version B; null if they were not read.",
+    "n_differences": "Number of rows in differences.",
+    "fork_version": "Version of the code that made the comparison: the environment variable DSD_VERSION if it is set; otherwise the output of git describe --tags --always --dirty; otherwise 'unknown'."
+  },
+  "comparison_status_values": {
+    "ok": "Both versions have tabular data and they were compared: the differences of tables are listed.",
+    "identical_content": "Both versions have the same data files with the same content: there are no differences of tables.",
+    "too_large": "The data files of the two versions together are larger than the limit (500 MB): the tables were not compared.",
+    "mixed_columns": "The data files of a version do not have the same columns, so they cannot be read as one table: the tables were not compared.",
+    "parse_failed": "A data file could not be read (for example, a malformed CSV): the tables were not compared.",
+    "no_data": "Neither version has tabular data files: there is nothing to compare in the tables.",
+    "absent_old": "Version A has no tabular data files (only version B has them): the tables were not compared.",
+    "absent_new": "Version B has no tabular data files (only version A has them): the tables were not compared.",
+    "download_failed": "A data file could not be opened for another reason: the tables were not compared. (The name comes from the online mode, where the files are downloaded; here nothing is downloaded.)"
+  },
+  "differences": {
+    "_about": "Only the differences that count in the taxonomy v0.1, sorted by code (order of the taxonomy) and then by column_or_file. Every row has exactly these 7 columns, in this order.",
+    "code": "Code of the difference in the taxonomy v0.1, for example C221 or C710.",
+    "difference": "Name of the code in the taxonomy v0.1, for example 'Extra column' or 'Horizontal'. C000 is 'Context (External)' and C100 is 'Semantics (Internal)'.",
+    "perspective": "Dimension of the code in the taxonomy v0.1: 'Related Information' (C000, C100), 'Schema' (C200, C300), 'Instances' (C400, C500) or 'Storage' (C600, C700).",
+    "column_or_file": "Column of the table (differences of tables) or file (differences of metadata) where the difference is. Empty when it concerns the whole table or the whole list of files.",
+    "value_a": "Value in version A, when there is one: old name of a renamed column, removed column, previous licence, previous formats...",
+    "value_b": "Value in version B, when there is one: new name of a renamed column, added column, new licence, new formats...",
+    "detail": "Short explanation of the difference, in English."
+  },
+  "perspective_values": {
+    "Related Information": "Information about the dataset that is not in its data files: licence, citation, source, languages, declared splits... (C000, C100).",
+    "Schema": "Columns of the table and their characteristics (C200, C300).",
+    "Instances": "Rows of the table and their values (C400, C500).",
+    "Storage": "How the data are stored: file names and folders, file format, fragmentation into files (C600, C700)."
+  },
+  "not_included": {
+    "history": "Commit dates, commits and contributors (they need the commit history; a zip has none). Downloads and likes neither.",
+    "free_text": "Changes in the free text of the README or other documents that only a language model can classify as C000 or C100: without a model they stay undecided ('C000/C100') and are not listed.",
+    "derived": "Differences that the taxonomy v0.1 does not count because they only reflect another difference (real size of the files, declared size or columns in dataset_info, LeRobot counters...)."
+  }
+}
