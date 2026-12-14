@@ -19,7 +19,8 @@ servidores.
   (`mlevol/.gitignore`) y se crea a mano desde la plantilla `mlevol/servidor/valores_servidor.ejemplo.sh`: uno en la
   laptop y otro en el servidor de GPU. **En el repositorio no va ningún valor real**: ni direcciones, usuarios o
   rutas de los servidores, ni nombres de carpetas o grupos, ni notas de la red, del disco o de versiones. Antes de
-  cada commit se ejecuta `bash mlevol/servidor/buscar_valores.sh`, que lo comprueba.
+  cada commit se ejecuta `bash mlevol/servidor/buscar_valores.sh`, que lo comprueba (ver «El escáner de valores»,
+  abajo).
 - **La contraseña del servidor de GPU.** Se escribe a mano cada vez que la pida `ssh` o `scp`; no se guarda en
   ningún sitio.
 - **La rama subida a GitHub** (`git push origin mlevol/integracion`), para clonarla en el servidor.
@@ -33,6 +34,31 @@ servidores.
 | `DATASETS_DESTINO` | tu subcarpeta de la carpeta de datasets del grupo: allí van las descargas (`mediciones/`) |
 | `MODELOS_OLLAMA` | la carpeta compartida de modelos de Ollama: **solo lectura**, no se borra ni se mueve nada |
 | `RESULTADOS_LOCAL`, `COPIA_INTERFAZ`, `VENV_INTERFAZ` | solo en la máquina de la interfaz (ver «La interfaz») |
+
+### El escáner de valores (`buscar_valores.sh`, 14-dic)
+
+```bash
+bash mlevol/servidor/buscar_valores.sh [ruta de valores_servidor.sh]                  # todo el repositorio
+bash mlevol/servidor/buscar_valores.sh --solo-nuevos [<ref>] [ruta de valores_servidor.sh]   # antes de cada commit
+bash mlevol/servidor/buscar_valores.sh -h                                             # ayuda completa
+```
+
+Se ejecuta desde cualquier carpeta del repositorio que se quiere revisar (también sirve para otros repositorios: se
+llama al script por su ruta y se le pasa la ruta del archivo de valores). Nunca escribe un valor: solo el nombre de la
+variable y `archivo:línea`.
+
+- **Salida 1** solo si un **valor completo** (o una parte de `usuario@servidor`, o `$USERNAME`/`$USER`) está en un
+  archivo no excluido. **Salida 0** en otro caso, aunque haya avisos. **Salida 2**: error de uso.
+- **AVISOS**: coincidencias de un solo segmento de una ruta («parte N de la ruta»: un nombre de carpeta). Se revisan
+  a mano y no cambian la salida. No se avisa por segmentos de menos de `BUSCAR_VALORES_MIN_SEGMENTO` caracteres (4)
+  ni por palabras corrientes (`home`, `data`, `datos`, `tmp`, `temp`, `results`, `resultados`, `venv`, `users`,
+  `documents`…; `BUSCAR_VALORES_PALABRAS` añade más).
+- **IGNORADO**: coincidencias en archivos excluidos, por motivo y con cuántas son. Se excluyen `data/run_*/` (datos de
+  Joan), los archivos **idénticos a `upstream/main`** (sin red, con lo que ya trajo `git fetch upstream`;
+  `BUSCAR_VALORES_UPSTREAM` cambia la referencia y vacío lo desactiva), los patrones de `BUSCAR_VALORES_EXCLUIR` y los
+  del archivo opcional `.buscar_valores_excluir` de la raíz (un patrón por línea; `carpeta/` = todo lo de dentro).
+- **`--solo-nuevos [<ref>]`**: solo los archivos cambiados respecto a `<ref>` (por defecto `origin/<rama actual>`),
+  incluido lo no confirmado, más los no rastreados. Si `<ref>` no existe, sale con 2.
 
 Situación de partida en el servidor (Linux, sin sudo; qwen2.5:7b compartido; Ollama con otra versión que la de la
 laptop). En `$DATOS_VIEJOS` hay:

@@ -9,7 +9,9 @@
 > `mlevol/docs/ejecucion_real_servidor.md`). Los valores reales van solo en `mlevol/servidor/valores_servidor.sh`,
 > que no está en Git (`mlevol/.gitignore`) y que cada uno crea a mano a partir de la plantilla
 > `mlevol/servidor/valores_servidor.ejemplo.sh`; se carga con `source mlevol/servidor/valores_servidor.sh`.
-> `bash mlevol/servidor/buscar_valores.sh` comprueba que ningún valor real se ha colado en el repositorio.
+> `bash mlevol/servidor/buscar_valores.sh` comprueba que ningún valor real se ha colado en el repositorio (exclusiones,
+> avisos de segmentos y `--solo-nuevos`: ver `bash mlevol/servidor/buscar_valores.sh -h` y
+> `mlevol/docs/ejecucion_real_servidor.md`).
 
 > **Descarga masiva (7-dic).** Para procesar todos los datasets de Hugging Face por bloques (Fase 0/1 de Joan y
 > descarga en el servidor de descarga, reanudable, muestras de cualquier tamaño), ver
