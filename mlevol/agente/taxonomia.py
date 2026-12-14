@@ -7,6 +7,8 @@ decisiones del 4-dic (docs/decisiones/04dic-taxonomia-v01.md):
   - P2: las diferencias derivadas no cuentan (tamaños, contadores, columnas declaradas…);
   - regla única de derivadas para lo DECLARADO en la tarjeta (split, configs, formato o separador declarados y rutas de
     LeRobot): C100 solo si los archivos no cambian; si lo declarado refleja un cambio real que ya sale, no cuenta.
+Decisión del 8-dic (docs/decisiones/08dic-fecha-y-commits-no-son-c000.md): la fecha de la versión y los commits son
+datos del par (papel "dato_par"), sin código y sin contar.
 """
 
 from agente.config import CITA, COD, EXT_TABLA, FRAGMENTOS, REORG, TAXONOMIA, TEMPORAL_SUB
@@ -158,6 +160,9 @@ def codigo_v01(c, fisicos=()):
         return CODIGO_FILAS, T["nodo_fragmentos"], c.get("interes_c100") or MOTIVO["joan_filas"]
     if papel == "no_cuenta_P2":
         return SIN_CODIGO, f"no cuenta › {e}", MOTIVO["P2"]
+    if papel == "dato_par":
+        # (8-dic, Alberto) fecha de la versión y commits: datos del par, no diferencias (no son C000)
+        return SIN_CODIGO, f"dato del par › {e}", MOTIVO["dato_par"]
     return SIN_CODIGO, f"no cuenta › {e}", MOTIVO["P2"]
 
 

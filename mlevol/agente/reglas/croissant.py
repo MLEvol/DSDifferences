@@ -1,4 +1,9 @@
-"""Croissant (4-dic, fila 5 del Excel, P01): la versión y las fechas declaradas son C000 (fecha y versión del dataset).
+"""Croissant (4-dic, fila 5 del Excel, P01): la versión declarada es C000.
+
+Fechas declaradas (8-dic): `datePublished`, `dateModified` y `dateCreated` solo dicen cuándo se publicó la versión, así
+que siguen el criterio de la fecha del commit (decisión de Alberto del 8-dic): elemento `fecha_declarada`, dato del par,
+sin código y sin contar. Es una extensión de esa decisión, pendiente de confirmar con Alberto
+(docs/decisiones/08dic-fecha-y-commits-no-son-c000.md). `version` sigue siendo C000 (`version_declarada`).
 
 Campos RAI (4-dic, fila 8, P01): `rai:dataCollection*`, `rai:dataUseCases`, `rai:dataBiases`, `rai:dataLimitations`,
 `rai:personalSensitiveInformation` y el resto de `rai:*` (anotación, mantenimiento, impacto…) describen la metodología
@@ -17,6 +22,7 @@ from agente.recoleccion.metadatos import textos_meta
 from agente.reglas.base import Contexto, Regla
 
 CAMPOS = ("version", "dateModified", "datePublished", "dateCreated")
+FECHAS = ("dateModified", "datePublished", "dateCreated")    # (8-dic) dato del par, no cuentan
 PREFIJO_RAI = "rai:"
 
 
@@ -47,7 +53,8 @@ def _corto(v, n=60):
 
 
 def regla_croissant(par, hA, hB):
-    """Por archivo croissant: un cambio si cambian la versión o las fechas declaradas y otro si cambian sus campos RAI."""
+    """Por archivo croissant: un cambio si cambia la versión declarada (C000), otro si cambian las fechas declaradas
+    (dato del par, 8-dic) y otro si cambian sus campos RAI (C000)."""
     tA, tB = textos_meta(par, "A", hA), textos_meta(par, "B", hB)
     out = []
     for ruta in sorted(r for r in set(tA) | set(tB) if es_croissant(r)):
@@ -56,13 +63,17 @@ def regla_croissant(par, hA, hB):
             continue
         a, b = a or {}, b or {}
         claves = [k for k in CAMPOS if a.get(k) != b.get(k)]
-        if claves:
-            out.append({"elemento": "version_declarada",
-                        "descripcion": f"Cambian la versión o las fechas declaradas en {ruta}: " +
-                                       ", ".join(f"{k} {a.get(k) or '—'} → {b.get(k) or '—'}" for k in claves),
-                        "valor_A": "; ".join(f"{k}: {a.get(k)}" for k in claves),
-                        "valor_B": "; ".join(f"{k}: {b.get(k)}" for k in claves),
-                        "evidencia": f"{ruta}: {', '.join(claves)}", "archivo": ruta, "origen": "regla"})
+        version = [k for k in claves if k not in FECHAS]
+        fechas = [k for k in claves if k in FECHAS]
+        for elemento, ks, que in (("version_declarada", version, "la versión declarada"),
+                                  ("fecha_declarada", fechas, "las fechas declaradas")):
+            if ks:
+                out.append({"elemento": elemento,
+                            "descripcion": f"Cambian {que} en {ruta}: " +
+                                           ", ".join(f"{k} {a.get(k) or '—'} → {b.get(k) or '—'}" for k in ks),
+                            "valor_A": "; ".join(f"{k}: {a.get(k)}" for k in ks),
+                            "valor_B": "; ".join(f"{k}: {b.get(k)}" for k in ks),
+                            "evidencia": f"{ruta}: {', '.join(ks)}", "archivo": ruta, "origen": "regla"})
         ra, rb = _rai(tA.get(ruta)) or {}, _rai(tB.get(ruta)) or {}
         rai = sorted(k for k in set(ra) | set(rb) if _corto(ra.get(k), 10**9) != _corto(rb.get(k), 10**9))
         if rai:
@@ -76,7 +87,7 @@ def regla_croissant(par, hA, hB):
 
 
 class ReglaCroissant(Regla):
-    """Versión, fechas y campos RAI del croissant -> C000 (4-dic), sin pasar por el modelo."""
+    """Versión y campos RAI del croissant -> C000 (4-dic); fechas -> dato del par (8-dic). Sin pasar por el modelo."""
     nombre = "croissant"
 
     def aplicar(self, ctx: Contexto) -> Contexto:

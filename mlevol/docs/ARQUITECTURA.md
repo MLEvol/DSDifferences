@@ -91,7 +91,7 @@ El orden está en `pipeline.REGLAS`, con un comentario por regla que dice por qu
 | 20 | Source sin modelo: dominio de alojamiento (F1) y modelo generador (F3) | `fuente.py` | 23-nov, P01 y P04 (va después de documentos y cita) |
 | 21 | Reorganización (grupo D: C610 renombrar, C710 repartir; no tabular: no cuenta) | `reorganizacion.py` | 4-dic, v0.1 |
 | 22 | Fragmentación (diagrama MultiFile) | `fragmentacion.py` | 20-nov; 21-nov P03, P09, N05 |
-| 23 | Fecha, commits y contribuidores | `historial.py` | 18-nov |
+| 23 | Contribuidores (C000); fecha y commits pasan a `datos_par`, no cuentan | `historial.py` | 18-nov; 8-dic |
 | 24 | Tamaño real (no cuenta: P2) | `tamano_real.py` | 20-nov |
 | 25 | Texto libre → C000 o C100 (4ª pregunta al modelo) | `clasificar.py` | 4-dic, v0.1 |
 | 26 | Orden, descripción por defecto, código v0.1 y regla de derivadas | `finalizar.py` | 21-nov, N03; 4-dic |

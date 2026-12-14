@@ -33,7 +33,8 @@ ESPERADO_PRUEBA_SEP = {      # (4-dic) taxonomía v0.1; sin modelo, el texto lib
     "J0002": {"estado_joan": "ok", "codigos_joan": "", "codigos_agente": "C000;C000/C100;C100"},
     "J0003": {"estado_joan": "ok", "codigos_joan": "", "codigos_agente": "C000;C000/C100;C100;C610;C710"},
     # J0004: su único texto libre es dataset_infos.json, que no cuenta (P2, decisión del 4-dic sobre P13)
-    "J0004": {"estado_joan": "absent_new", "codigos_joan": "", "codigos_agente": "C000;C621"},
+    # (8-dic) su único C000 eran los commits, que ya no cuentan (son datos del par)
+    "J0004": {"estado_joan": "absent_new", "codigos_joan": "", "codigos_agente": "C621"},
 }
 
 

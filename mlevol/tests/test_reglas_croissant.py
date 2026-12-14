@@ -1,4 +1,4 @@
-"""Croissant (4-dic, fila 5): versión y fechas declaradas -> C000."""
+"""Croissant (4-dic, fila 5): versión declarada -> C000; (8-dic) fechas declaradas -> dato del par, no cuentan."""
 
 import json
 import unittest
@@ -7,7 +7,7 @@ from _ayuda import ConCacheTemporal, hechos
 
 from agente import config
 from agente.reglas.croissant import regla_croissant
-from agente.taxonomia import clasificar
+from agente.taxonomia import clasificar, cuenta
 
 
 class TestCroissant(ConCacheTemporal):
@@ -21,14 +21,38 @@ class TestCroissant(ConCacheTemporal):
         return hs
 
     def test_p01_version_y_fecha(self):
+        """P01: cambian la versión (C000) y dateModified (8-dic: dato del par, no cuenta). Dos cambios."""
         a = {"version": "1.0.0", "datePublished": "2026-05-07", "distribution": [1]}
         b = {"version": "1.1.0", "datePublished": "2026-05-07", "dateModified": "2026-09-28", "distribution": [1, 2]}
         cambios = regla_croissant("C", *self.par(a, b))
-        self.assertEqual(len(cambios), 1)
+        self.assertEqual([c["elemento"] for c in cambios], ["version_declarada", "fecha_declarada"])
         self.assertIn("version 1.0.0 → 1.1.0", cambios[0]["descripcion"])
-        self.assertIn("dateModified — → 2026-09-28", cambios[0]["descripcion"])
+        self.assertNotIn("dateModified", cambios[0]["descripcion"])
+        self.assertIn("dateModified — → 2026-09-28", cambios[1]["descripcion"])
+        clasificar(cambios)
+        self.assertEqual([c["codigo"] for c in cambios], ["C000", "—"])
+        self.assertEqual([cuenta(c) for c in cambios], [True, False])
+
+    def test_solo_version_declarada_es_c000(self):
+        """(8-dic) La versión declarada por los autores sigue siendo C000: 1.0.0 -> 1.1.0 con las mismas fechas."""
+        a = {"version": "1.0.0", "datePublished": "2026-05-07"}
+        cambios = regla_croissant("C", *self.par(a, dict(a, version="1.1.0")))
+        self.assertEqual([c["elemento"] for c in cambios], ["version_declarada"])
         clasificar(cambios)
         self.assertEqual(cambios[0]["codigo"], "C000")
+        self.assertTrue(cuenta(cambios[0]))
+
+    def test_solo_fechas_no_es_c000(self):
+        """(8-dic) Si solo cambian las fechas declaradas, es un dato del par: sin código y sin contar."""
+        a = {"version": "1.0.0", "datePublished": "2026-05-07", "dateModified": "2026-05-07"}
+        b = dict(a, dateModified="2026-09-28", dateCreated="2026-09-01")
+        cambios = regla_croissant("C", *self.par(a, b))
+        self.assertEqual([c["elemento"] for c in cambios], ["fecha_declarada"])
+        self.assertIn("dateModified 2026-05-07 → 2026-09-28", cambios[0]["descripcion"])
+        clasificar(cambios)
+        self.assertEqual(cambios[0]["codigo"], "—")
+        self.assertFalse(cuenta(cambios[0]))
+        self.assertIn("8-dic", cambios[0]["interes"])
 
     def test_sin_cambio_de_version(self):
         """Solo cambian las distribuciones (P01: tablas nuevas): eso no es una versión declarada nueva."""

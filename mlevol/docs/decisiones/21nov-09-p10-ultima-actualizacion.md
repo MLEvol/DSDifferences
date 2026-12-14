@@ -11,4 +11,6 @@
 **En el código y los datos:**
 - `referencia_c100.csv`: fila 91, grupo B, subtipo B1.
 - `agente/reglas/historial.py` · `regla_historial`: la fecha de cada versión sale del commit (`fecha_version`).
+  **Desde el 8-dic** esa fecha ya no es C000: es un dato del par ([08dic-fecha-y-commits-no-son-c000.md](08dic-fecha-y-commits-no-son-c000.md)).
+  La fecha del README de P10 (fila 91) la sigue detectando el modelo como texto libre (C000): queda pendiente.
 - `agente/reglas/sin_sosten.py`: un temporal solo del modelo sin fecha en la cita se descarta.

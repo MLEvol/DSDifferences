@@ -9,6 +9,7 @@ Interpretaciones ya implementadas en el agente. Las 10 del 21-nov salen de `resu
 | Archivo | Decisión |
 |---|---|
 | [04dic-taxonomia-v01.md](04dic-taxonomia-v01.md) | **Taxonomía v0.1**: códigos, P1/P2/P4 y regla única de derivadas para lo declarado |
+| [08dic-fecha-y-commits-no-son-c000.md](08dic-fecha-y-commits-no-son-c000.md) | **Fecha de la versión y commits**: datos del par, no C000 (Alberto, 8-dic); fechas del croissant, pendiente de confirmar |
 | [21nov-01-que-es-c110.md](21nov-01-que-es-c110.md) | C110 = los mismos datos repartidos de otra forma |
 | [21nov-02-archivos-anadidos-no-son-c110.md](21nov-02-archivos-anadidos-no-son-c110.md) | Archivos añadidos o quitados con las mismas columnas: filas nuevas o eliminadas (C421/C422) |
 | [21nov-03-grupo-c-no-sale.md](21nov-03-grupo-c-no-sale.md) | El grupo C no sale como C100 |

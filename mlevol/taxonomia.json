@@ -1,5 +1,5 @@
 {
- "_descripcion": "ÚNICO sitio de los códigos de la taxonomía que usan el agente (agente/config.py, agente/taxonomia.py, reglas, informes y evaluación), el informe común (integracion/informe.py) y el exportador al formato de Joan (integracion/formato_joan.py). 'arbol_v01' es el árbol del documento v0.1 (nombre del documento; 'corto' es el nombre corto provisional, solo en C000 y C100). 'codigos' da el código de cada papel que usa el agente; 'elementos' dice qué papel tiene cada elemento que detecta el agente (criterios_taxonomia_v01.md y decisiones del 4-dic). En los textos, {externa}, {interna}, {horizontal}… se sustituyen por los códigos de 'codigos'. Los códigos de Joan (C210…C530) son las hojas C2xx–C5xx de este árbol; sus nombres en catalán salen de su diffengine/output.py (CODE_DESCRIPTIONS).",
+ "_descripcion": "ÚNICO sitio de los códigos de la taxonomía que usan el agente (agente/config.py, agente/taxonomia.py, reglas, informes y evaluación), el informe común (integracion/informe.py) y el exportador al formato de Joan (integracion/formato_joan.py). 'arbol_v01' es el árbol del documento v0.1 (nombre del documento; 'corto' es el nombre corto provisional, solo en C000 y C100). 'codigos' da el código de cada papel que usa el agente; 'elementos' dice qué papel tiene cada elemento que detecta el agente (criterios_taxonomia_v01.md y decisiones del 4-dic; 'dato_par': dato informativo del par, sin código y sin contar, decisión del 8-dic). En los textos, {externa}, {interna}, {horizontal}… se sustituyen por los códigos de 'codigos'. Los códigos de Joan (C210…C530) son las hojas C2xx–C5xx de este árbol; sus nombres en catalán salen de su diffengine/output.py (CODE_DESCRIPTIONS).",
  "esquema": "taxonomía v0.1 (diciembre 2026)",
  "documento": "Dataset Version Differences Taxonomy (v0.1, December 2026), A. Abelló, C. Gómez, L. López y C. Ayala",
  "arbol_v01": [
@@ -224,8 +224,8 @@
   "fuente": "externa",
   "procedencia": "externa",
   "cita": "externa",
-  "fecha_version": "externa",
-  "commits": "externa",
+  "fecha_version": "dato_par",
+  "commits": "dato_par",
   "contribuidores": "externa",
   "tarea": "externa",
   "etiquetas_libres": "externa",
@@ -249,6 +249,7 @@
   "esquema_declarado": "no_cuenta_P2",
   "lerobot_contadores": "no_cuenta_P2",
   "version_declarada": "externa",
+  "fecha_declarada": "dato_par",
   "rai_croissant": "externa"
  },
  "motivos": {
@@ -260,10 +261,11 @@
   "sin_decidir": "sí (sin decidir entre {externa} y {interna}: sin modelo)",
   "pendiente_modelo": "pendiente (reorganización que solo ve el modelo)",
   "lerobot_meta": "no (metadatos de LeRobot en meta/, no datos del dataset: su formato lo explica el cambio de codebase_version, {interna})",
+  "dato_par": "no (dato del par, no es una diferencia: fecha de la versión, commits o fechas de publicación declaradas; decisión del 8-dic)",
   "dataset_info_P2": "no (derivada, P2: dataset_info declara tamaños, filas y columnas de los datos, igual que dataset_info en la cabecera)"
  },
  "como": {
-  "C000": "reglas (cabecera YAML, cita, historial de commits, fuente) y modelo; texto libre con la 4ª pregunta al modelo",
+  "C000": "reglas (cabecera YAML, cita, contribuidores del historial de commits, fuente, croissant) y modelo; texto libre con la 4ª pregunta al modelo",
   "C100": "reglas (cabecera YAML, temporal, modalidad, LeRobot, split y separador declarados) y modelo; texto libre con la 4ª pregunta al modelo",
   "C000/C100": "texto libre sin modelo: cuenta como información relacionada, sin decidir entre C000 y C100",
   "C610": "lista de archivos: archivos tabulares que cambian de nombre o de carpeta con el mismo contenido (mismo hash)",

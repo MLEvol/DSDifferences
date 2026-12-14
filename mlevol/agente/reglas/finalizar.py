@@ -11,7 +11,7 @@ class Finalizar(Regla):
 
     def aplicar(self, ctx: Contexto) -> Contexto:
         cambios = ctx.cambios
-        orden = {e: i for i, e in enumerate(ELEMENTOS + [REORG, FRAGMENTOS] + ETIQUETAS + LEROBOT + [CITA, "version_declarada", "rai_croissant"]
+        orden = {e: i for i, e in enumerate(ELEMENTOS + [REORG, FRAGMENTOS] + ETIQUETAS + LEROBOT + [CITA, "version_declarada", "fecha_declarada", "rai_croissant"]
                                             + OTROS_ANALISIS + [OTROS])}
         cambios.sort(key=lambda c: orden.get(c["elemento"], 99))
         for c in cambios:

@@ -253,7 +253,7 @@ class TestMixtoEnMlevol(unittest.TestCase):
                 # (4-dic) igual que con ninguno (en J0002 B tiene los metadatos de A: no hay texto libre que clasificar)
                 self.assertEqual(f["codigos_agente"], filas0[par]["codigos_agente"])
         self.assertEqual(filas["J0002"]["texto_metadatos_cambia"], "no")
-        self.assertEqual(filas["J0002"]["codigos_agente"], "C000")
+        self.assertEqual(filas["J0002"]["codigos_agente"], "")          # (8-dic) su C000 eran los commits: ya no cuentan
         self.assertTrue(con_modelo)                                                    # las dos ramas
         # 3 preguntas por par con modelo + la 4ª (clasificar el texto libre, v0.1) en los que tienen otros_metadatos
         cuartas = [p for p in con_modelo if (s3 / "agente" / "resultados" / f"{p}_llm" / "4_clasificacion.json").exists()]

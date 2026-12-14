@@ -34,7 +34,7 @@ from agente.reglas.formato_separador import FormatoSeparadorMedidos
 from agente.reglas.fragmentacion import ReglaFragmentacion
 from agente.reglas.fuente import ReglaFuente
 from agente.reglas.fuera_c100 import FueraC100
-from agente.reglas.historial import ReglaHistorial
+from agente.reglas.historial import ReglaHistorial, datos_par
 from agente.reglas.inventario import cambios_inventario
 from agente.reglas.lerobot import ReglaLeRobot
 from agente.reglas.licencia import LicenciaIgual
@@ -75,7 +75,7 @@ REGLAS = [
     # --- 5. reglas que miran lo que queda --------------------------------------------------------------------
     ReglaLeRobot(),             # (4-dic, v0.1) ANTES de documentos: meta/info.json y meta/stats.json campo a campo; los
                                 # documentos ya citados no se registran otra vez
-    ReglaCroissant(),           # (4-dic, fila 5) versión y fechas del croissant -> C000; antes de documentos
+    ReglaCroissant(),           # (4-dic, fila 5) versión del croissant -> C000; (8-dic) sus fechas no cuentan; antes de documentos
     ReglaDocumentos(),          # (19-nov, P20) DESPUÉS de los filtros: un split o temporal descartado ya no tapa el README
     ReglaCita(),                # (18-nov) después de documentos, como antes
     ReglaFuente(),              # (23-nov, P01/P04) DESPUÉS de documentos y cita: su archivo no tapa los otros cambios
@@ -83,7 +83,7 @@ REGLAS = [
     ReglaReorganizacion(),      # grupo D (C610 renombrar, C710 repartir; no tabular: no cuenta); quita la
                                 # reorganización del modelo de "fuera de C100"
     ReglaFragmentacion(),       # (20-nov) después de la reorganización: se suma a ella (C710/C610)
-    ReglaHistorial(),           # (18-nov) fecha, commits y contribuidores
+    ReglaHistorial(),           # (18-nov) contribuidores; (8-dic) fecha y commits ya no: van en datos_par
     ReglaTamanoReal(),          # (20-nov) tamaño real (no cuenta en la v0.1: derivado, P2)
     ClasificarTextoLibre(),     # (4-dic, v0.1) después de todas las reglas que crean otros_metadatos: 4ª pregunta al
                                 # modelo, C000 o C100 (sin modelo: "C000/C100")
@@ -154,6 +154,8 @@ def analizar(par, fila, backend, modelo, rehacer=False, medidas=None):
         "cambios_fisicos": ctx.fisicos,
         "fragmentacion": ctx.frag_resumen,
         "datos_version": {"A": datos_version(hA, hisA, respA), "B": datos_version(hB, hisB, respB)},
+        # (8-dic) fecha de la versión, días entre A y B y commits: datos del par, no cuentan como diferencia
+        "datos_par": datos_par(hisA, hisB),
     }
     if backend == mixto.BACKEND:          # solo con mixto: los demás backends dan el mismo .json que antes
         resultado["mixto"] = {"texto_metadatos_cambia": cambia, "usa_modelo": con_modelo}

@@ -65,7 +65,8 @@ MAX_RECURSOS = 5
 REORG = "reorganizacion"       # grupo D: los mismos datos repartidos en otros archivos -> C610 (renombrar) o C710 (v0.1)
 FRAGMENTOS = "fragmentos"      # archivos con las mismas columnas que solo se añaden o se quitan (C421/C422, Joan)
 CITA = "cita"                  # cita (C000 en la v0.1: "citation")
-OTROS_ANALISIS = ["fecha_version", "commits", "contribuidores", "tamano_real"]   # historial (C000) y tamaño real (no cuenta)
+OTROS_ANALISIS = ["contribuidores", "tamano_real"]   # contribuidores (C000) y tamaño real (no cuenta)
+# (8-dic) la fecha de la versión y los commits ya no son cambios: son datos del par (reglas/historial.py, datos_par)
 # subtipos de "temporal" (todos C100 en la v0.1: "temporal characteristics such as data collection periods or sampling frequency")
 TEMPORAL_SUB = {"periodo": "periodo de recolección", "frecuencia": "frecuencia de recolección o publicación",
                 "muestreo": "frecuencia de muestreo"}

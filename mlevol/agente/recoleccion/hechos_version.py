@@ -158,10 +158,10 @@ def datos_version(h, his, resp):
         "Format type (C621)": ", ".join(f"{k} ({v})" for k, v in h["formatos"].items()) or "—",
         "Field delimiter (C622)": _txt({nombre_sep(s) for s in h["separadores"].values() if s}),
         "Separador decimal (C323, lo da Joan)": _txt({d for d in h.get("decimales", {}).values() if d}),
-        "Commits hasta la versión (C000)": str(his["commits"]) if his else "—",
+        "Commits hasta la versión (dato del par, no cuenta)": str(his["commits"]) if his else "—",
         "Contributors hasta la versión (C000)": str(len(his.get("autores") or [])) if his else "—",
-        "Fecha de la versión (commit, C000)": str((his or {}).get("fecha_version") or "—")[:10],
-        "Fecha de creación del repositorio (C000)": str(actual.get("fecha_creacion") or (his or {}).get("primer_commit") or "—")[:10],
+        "Fecha de la versión (commit; dato del par, no cuenta)": str((his or {}).get("fecha_version") or "—")[:10],
+        "Fecha de creación del repositorio (dato del par, no cuenta)": str(actual.get("fecha_creacion") or (his or {}).get("primer_commit") or "—")[:10],
         "Tamaño real de los datos (no cuenta: derivado, P2)": _mb(tamano_real(h)),
         "Tamaño declarado (no cuenta: derivado, P2)": _txt(_conj(cab.get("size_categories"))),
         "Downloads / Likes (C000; valor actual, no de la versión)":

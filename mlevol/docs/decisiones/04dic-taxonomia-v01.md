@@ -16,7 +16,7 @@ diagrama MultiFile (01–05) siguen valiendo con los códigos nuevos; la 06 ("fu
 
 | Elemento del agente | v0.1 |
 |---|---|
-| licencia, fuente, procedencia, cita, fecha de la versión, commits, contribuidores, tareas, etiquetas, acceso, nombre (`pretty_name`) | **C000** Context (External) |
+| licencia, fuente, procedencia, cita, fecha de la versión, commits, contribuidores, tareas, etiquetas, acceso, nombre (`pretty_name`) | **C000** Context (External). **Desde el 8-dic** la fecha de la versión y los commits ya no: son datos del par ([08dic-fecha-y-commits-no-son-c000.md](08dic-fecha-y-commits-no-son-c000.md)) |
 | idioma, modalidad, temporal (periodo, frecuencia, muestreo), valores categóricos; LeRobot `fps`, `robot_type`, `features`, `codebase_version` | **C100** Semantics (Internal) |
 | texto libre (README, documentos, campos YAML sueltos, otras claves de `meta/info.json`) | **C000 o C100** según la 4ª pregunta al modelo (definiciones literales del documento). Sin modelo o con una respuesta inválida: **`C000/C100`** (cuenta, sin decidir) |
 | tamaño real, tamaño declarado, columnas declaradas; LeRobot `total_*`, `splits` y `meta/stats.json` | **no cuenta** (P2) |
@@ -75,6 +75,8 @@ cuenta** (P2). Las rutas de LeRobot solo dependen de C610/C710.
    aplica a todo archivo con ese nombre (también P10), aunque el modelo lo clasifique.
 8. **Versión y fechas del croissant** (fila 5, P01; también P02): `version`, `dateModified`, `datePublished` y
    `dateCreated` → C000 (`reglas/croissant.py`, elemento `version_declarada`). El resto del croissant sigue a revisar.
+   **Desde el 14-dic** (extensión de la decisión del 8-dic, pendiente de confirmar con Alberto) las tres fechas van
+   aparte, en `fecha_declarada` (dato del par, no cuenta); `version` sigue siendo C000.
 
 La referencia del test de regresión pasa a `resultados_referencia_v01/`; `resultados_referencia/` se conserva.
 

@@ -1,32 +1,38 @@
-"""Fecha de la versión, commits y contribuidores (Other › Relevant for analysis)."""
+"""Historial de commits: contribuidores (C000) y datos del par (fecha de la versión y commits, no cuentan).
+
+Decisión del 8-dic (Alberto, docs/decisiones/08dic-fecha-y-commits-no-son-c000.md): la fecha de la versión y el número
+de commits NO son C000. Ya no salen como cambios: quedan como datos del par (`datos_par` en el .json y la cabecera del
+.md). Los contribuidores siguen siendo C000 (pregunta abierta para Alberto).
+"""
 
 from agente.util import _txt
 from agente.reglas.base import Contexto, Regla
 
 
-def regla_historial(hisA, hisB):
-    """Cambios de fecha de la versión, commits y contribuidores entre A y B."""
+def datos_par(hisA, hisB):
+    """Datos informativos del par (no cuentan como diferencia): fecha de cada versión, días entre ellas y commits
+    hasta cada versión. None si falta el historial de alguna versión."""
     if not (hisA and hisB):
-        return []
-    a, b = hisA["commits"], hisB["commits"]
-    dias = ""
+        return None
+    fa, fb = (str(x.get("fecha_version") or "")[:10] or None for x in (hisA, hisB))
+    dias = None
     try:
         from datetime import datetime
-        fa, fb = (datetime.fromisoformat(x["fecha_version"][:19]) for x in (hisA, hisB))
-        dias = f"; {(fb - fa).days} días entre las dos versiones"
+        da, db = (datetime.fromisoformat(x["fecha_version"][:19]) for x in (hisA, hisB))
+        dias = (db - da).days
     except Exception:
         pass
+    a, b = hisA.get("commits"), hisB.get("commits")
+    return {"fecha_version_A": fa, "fecha_version_B": fb, "dias_entre": dias,
+            "commits_A": a, "commits_B": b,
+            "commits_entre": b - a if isinstance(a, int) and isinstance(b, int) else None}
+
+
+def regla_historial(hisA, hisB):
+    """Cambios de contribuidores entre A y B (C000). La fecha y los commits no son cambios (8-dic): ver datos_par()."""
+    if not (hisA and hisB):
+        return []
     salida = []
-    if hisA.get("fecha_version") and hisB.get("fecha_version") and hisA["fecha_version"][:10] != hisB["fecha_version"][:10]:
-        salida.append({"elemento": "fecha_version",
-                       "descripcion": f"Fecha de creación de la versión: {hisA['fecha_version'][:10]} → {hisB['fecha_version'][:10]}",
-                       "valor_A": hisA["fecha_version"][:10], "valor_B": hisB["fecha_version"][:10],
-                       "evidencia": "fecha del commit de cada versión", "archivo": "(historial)", "origen": "regla"})
-    salida += [{"elemento": "commits",
-               "descripcion": f"Commits hasta cada versión: {a} → {b} ({b - a:+d} entre A y B){dias}",
-               "valor_A": f"{a} (versión del {str(hisA.get('fecha_version') or '—')[:10]})",
-               "valor_B": f"{b} (versión del {str(hisB.get('fecha_version') or '—')[:10]})",
-               "evidencia": "historial de commits de Hugging Face", "archivo": "(historial)", "origen": "regla"}]
     aa, ab = set(hisA.get("autores") or []), set(hisB.get("autores") or [])
     if aa != ab:
         salida.append({"elemento": "contribuidores",
@@ -39,10 +45,10 @@ def regla_historial(hisA, hisB):
 
 
 class ReglaHistorial(Regla):
-    """Fecha de la versión, commits y contribuidores (18-nov)."""
+    """Contribuidores (18-nov). La fecha de la versión y los commits son datos del par (8-dic), no cambios."""
     nombre = "historial"
 
     def aplicar(self, ctx: Contexto) -> Contexto:
-        # REGLA (18-nov): fecha de la versión, commits y contribuidores (Other › Relevant for analysis)
+        # REGLA (18-nov; 8-dic): solo los contribuidores son cambio (C000); fecha y commits van en datos_par
         ctx.cambios.extend(regla_historial(ctx.hisA, ctx.hisB))
         return ctx

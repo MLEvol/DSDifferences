@@ -38,10 +38,20 @@ class TestArbol(unittest.TestCase):
 
 class TestCodigoPorElemento(unittest.TestCase):
     def test_c000(self):
-        for e in ("licencia", "fuente", "procedencia", "cita", "fecha_version", "commits", "contribuidores", "tarea",
-                  "etiquetas_libres", "acceso", "nombre"):
+        for e in ("licencia", "fuente", "procedencia", "cita", "contribuidores", "tarea",
+                  "etiquetas_libres", "acceso", "nombre", "version_declarada", "rai_croissant"):
             self.assertEqual(cod(e)[0], "C000", e)
             self.assertTrue(cuenta({"interes": cod(e)[2]}), e)
+
+    def test_fecha_y_commits_son_datos_del_par(self):
+        """(8-dic, Alberto) La fecha de la versión y los commits no son C000: datos del par, sin código, no cuentan.
+        Las fechas declaradas del croissant siguen el mismo criterio (extensión pendiente de confirmar)."""
+        for e in ("fecha_version", "commits", "fecha_declarada"):
+            c, nodo, interes = cod(e)
+            self.assertEqual(c, "—", e)
+            self.assertFalse(cuenta({"interes": interes}), e)
+            self.assertIn("dato del par", nodo)
+            self.assertIn("8-dic", interes)
 
     def test_c100(self):
         for e in ("idioma", "modalidad", "valores_categoricos", "lerobot_descriptivo"):

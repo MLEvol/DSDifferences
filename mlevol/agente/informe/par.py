@@ -11,11 +11,32 @@ def _celda(x, n=160):
     return s if len(s) <= n else s[:n] + "…"
 
 
+def linea_datos_par(dp):
+    """(8-dic) Fecha de cada versión, días y commits: datos del par que no cuentan como diferencia. None si no hay."""
+    if not dp:
+        return None
+    partes = []
+    if dp.get("fecha_version_A") or dp.get("fecha_version_B"):
+        dias = dp.get("dias_entre")
+        partes.append(f"versión A del {dp.get('fecha_version_A') or '—'}, B del {dp.get('fecha_version_B') or '—'}"
+                      + (f" ({dias} días)" if dias is not None else ""))
+    if dp.get("commits_A") is not None or dp.get("commits_B") is not None:
+        entre = dp.get("commits_entre")
+        partes.append(f"commits hasta cada versión {dp.get('commits_A', '—')} → {dp.get('commits_B', '—')}"
+                      + (f" ({entre:+d})" if isinstance(entre, int) else ""))
+    if not partes:
+        return None
+    return "Datos del par (no cuentan como diferencia, decisión del 8-dic): " + "; ".join(partes) + "."
+
+
 def informe_par(r):
     """Texto del informe .md de un par a partir de su resultado (el mismo dict que el .json)."""
     L = [f"# {r['par']} · {r['repo']}", "",
-         f"Versión A: `{r['version_A']}` ({r['sha_A'][:7]}) → versión B: `{r['version_B']}` ({r['sha_B'][:7]})",
-         f"Modelo: {r['modelo'] or 'ninguno (solo inventario)'}", ""]
+         f"Versión A: `{r['version_A']}` ({r['sha_A'][:7]}) → versión B: `{r['version_B']}` ({r['sha_B'][:7]})"]
+    dp = linea_datos_par(r.get("datos_par"))
+    if dp:
+        L.append(dp)
+    L += [f"Modelo: {r['modelo'] or 'ninguno (solo inventario)'}", ""]
     cambios = r["cambios_c100"]
     como = TAXONOMIA["como"]
     # 1. Resumen por código de la taxonomía v0.1

@@ -79,7 +79,9 @@ class TestJoanNoDescargaNada(unittest.TestCase):
             self.assertEqual(f["intentos_conexion"], "0", f)
             if agente_aplica:
                 self.assertEqual(f["estado_agente"], "ok", f)
-                self.assertIn("C000", f["codigos_agente_todos"])
+                # el agente leyó el historial sin conexión. (8-dic) Los commits ya no dan C000: van en datos_par
+                r = json.loads((salida / "agente" / "resultados" / "S01.json").read_text(encoding="utf-8"))
+                self.assertIsNotNone(r.get("datos_par"), r.keys())
             else:
                 self.assertTrue(f["estado_agente"].startswith("no_aplica"), f)
             info = json.loads((salida / "informe_comun_sin_conexion.json").read_text(encoding="utf-8"))
