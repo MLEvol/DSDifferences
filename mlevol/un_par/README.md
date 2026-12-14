@@ -106,6 +106,10 @@ workers of the web server).
 Importing `mlevol.un_par` appends `mlevol/` and `src/` to the **end** of `sys.path` (only if they are not there yet), so
 it does not hide the service's own modules.
 
+The heavy modules (pandas, the table engine, the agent) are imported inside `comparar_par`, so the first comparison of a
+process pays for them. A service can call `precargar()` when it starts: it imports the same modules (listed in
+`MODULOS_PESADOS`), reads no data, writes nothing and opens no connection, and returns the seconds it took.
+
 ## Uploaded zips
 
 ```python
@@ -151,7 +155,7 @@ C421,Extra row,Instances,,30,36,6 new rows were added (30 → 36).
 
 | File | What it does |
 |---|---|
-| `__init__.py` | `comparar_par` (the contract), `diccionario` and `version_fork`. |
+| `__init__.py` | `comparar_par` (the contract), `diccionario`, `precargar` and `version_fork`. |
 | `__main__.py` | The command line. |
 | `zip_seguro.py` | Safe extraction of uploaded zips. |
 | `carpeta.py` | List of files of a version folder (path, size, SHA-256). |

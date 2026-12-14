@@ -7,8 +7,8 @@ Tablas con el motor de Joan (tablas.py) y metadatos con las reglas del agente si
 (ingles.py). Documentación para el servicio: README.md, dictionary_en.json y RULES.md de esta carpeta.
 
 Importar este paquete añade mlevol/ (paquetes `agente` e `integracion`) y src/ (paquete `diffengine` de Joan) al FINAL
-de sys.path, solo si no están ya. Lo pesado (pandas, el agente, el motor) se importa dentro de comparar_par: zip_seguro
-se puede importar sin cargarlo.
+de sys.path, solo si no están ya. Lo pesado (pandas, el agente, el motor) se importa dentro de comparar_par, o antes
+con precargar(): zip_seguro se puede importar sin cargarlo.
 
 Dentro de un proceso las comparaciones van de una en una (un threading.Lock): el agente guarda su caché en variables
 globales de agente.config. Para comparar en paralelo, varios procesos.
@@ -80,6 +80,32 @@ def comparar_par(carpeta_a, carpeta_b, nombre_a=None, nombre_b=None):
                 "n_columns_a": estado["n_columns_from"], "n_columns_b": estado["n_columns_to"],
                 "n_differences": len(filas), "fork_version": version_fork()}
     return {"header": cabecera, "differences": filas}
+
+
+# Lo que comparar_par importa dentro de sus funciones (el motor de tablas, el agente y la integración). Se importa en
+# la primera comparación; precargar() lo adelanta.
+MODULOS_PESADOS = (
+    "mlevol.un_par.carpeta", "mlevol.un_par.ingles", "mlevol.un_par.tablas", "mlevol.un_par.metadatos",
+    "diffengine.config", "diffengine.datafiles", "diffengine.pairs",
+    "agente.config", "agente.util", "agente.taxonomia", "agente.pipeline", "agente.recoleccion.inventario",
+    "agente.recoleccion.hechos_version", "integracion.formato_joan",
+)
+
+
+def precargar():
+    """Importa ya lo que comparar_par importaría en la primera comparación (pandas, el motor, el agente), para que esa
+    primera comparación no espere. Solo importa: no lee datos, no escribe archivos y no abre conexiones.
+
+    Para un servicio, al arrancar. Llamarla otra vez no hace nada (los módulos ya están en sys.modules).
+
+    :return: segundos que tardó.
+    """
+    import importlib
+    import time
+    inicio = time.perf_counter()
+    for nombre in MODULOS_PESADOS:
+        importlib.import_module(nombre)
+    return time.perf_counter() - inicio
 
 
 ARCHIVO_DICCIONARIO = Path(__file__).resolve().parent / "dictionary_en.json"

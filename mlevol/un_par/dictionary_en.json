@@ -3,15 +3,15 @@
   "header": {
     "version_a": "Name of version A (by default, the name of its zip file or folder).",
     "version_b": "Name of version B (by default, the name of its zip file or folder).",
-    "comparison_status": "Result of the comparison of the tables of the two versions. One of the values in comparison_status_values. Only with 'ok' are there differences of tables (Schema, Instances); the differences of metadata (Related Information, Storage) are listed whatever the status.",
+    "comparison_status": "Result of the comparison of the tables of the two versions (see the comparison status values). Only with 'ok' are there differences of tables (Schema, Instances); the differences of metadata (Related Information, Storage) are listed whatever the status.",
     "n_files_a": "Number of tabular data files of version A (CSV, TSV, Parquet, JSON Lines and JSON tables; documents such as croissant.json and metadata files are not counted).",
     "n_files_b": "Number of tabular data files of version B.",
-    "n_rows_a": "Number of rows of version A once all its data files are read as one table; null if they were not read (identical content, no data files, too large, read error...).",
-    "n_rows_b": "Number of rows of version B; null if they were not read.",
-    "n_columns_a": "Number of columns of version A; null if they were not read.",
-    "n_columns_b": "Number of columns of version B; null if they were not read.",
-    "n_differences": "Number of rows in differences.",
-    "fork_version": "Version of the code that made the comparison: the environment variable DSD_VERSION if it is set; otherwise the output of git describe --tags --always --dirty; otherwise 'unknown'."
+    "n_rows_a": "Number of rows of version A once all its data files are read as one table; empty if they were not read (identical content, no data files, too large, read error...).",
+    "n_rows_b": "Number of rows of version B; empty if they were not read.",
+    "n_columns_a": "Number of columns of version A; empty if they were not read.",
+    "n_columns_b": "Number of columns of version B; empty if they were not read.",
+    "n_differences": "Number of differences listed.",
+    "fork_version": "Version of the comparison tool that produced this result."
   },
   "comparison_status_values": {
     "ok": "Both versions have tabular data and they were compared: the differences of tables are listed.",
@@ -22,10 +22,10 @@
     "no_data": "Neither version has tabular data files: there is nothing to compare in the tables.",
     "absent_old": "Version A has no tabular data files (only version B has them): the tables were not compared.",
     "absent_new": "Version B has no tabular data files (only version A has them): the tables were not compared.",
-    "download_failed": "A data file could not be opened for another reason: the tables were not compared. (The name comes from the online mode, where the files are downloaded; here nothing is downloaded.)"
+    "download_failed": "A data file could not be opened: the tables were not compared."
   },
   "differences": {
-    "_about": "Only the differences that count in the taxonomy v0.1, sorted by code (order of the taxonomy) and then by column_or_file. Every row has exactly these 7 columns, in this order.",
+    "_about": "Only the differences that count in the taxonomy v0.1, sorted by code (order of the taxonomy) and then by column or file. Every row has exactly these 7 columns, in this order.",
     "code": "Code of the difference in the taxonomy v0.1, for example C221 or C710.",
     "difference": "Name of the code in the taxonomy v0.1, for example 'Extra column' or 'Horizontal' (see the codes of the taxonomy).",
     "perspective": "Dimension of the code in the taxonomy v0.1: 'Related Information' (C000, C100), 'Schema' (C200, C300), 'Instances' (C400, C500) or 'Storage' (C600, C700).",
@@ -66,7 +66,7 @@
     "C500": "Group of the differences in the values of the rows that are in both versions (C510 to C530).",
     "C510": "Values of a column that existed in version A are missing in version B: the share of missing values grows, or some values were deleted.",
     "C520": "Values of a column that were missing in version A have a value in version B: the share of missing values falls, or missing values were filled in.",
-    "C530": "Values change without becoming or ceasing to be missing: the distribution of the values of a column, or the correlation between two columns, changes in the rows that are in both versions.",
+    "C530": "Values of rows that are in both versions change, without becoming or ceasing to be missing (for example edited cells, or a change in the distribution of a column).",
     "C600": "Group of the differences in how the data files are stored, not in the data (C610 and C620).",
     "C610": "Tabular data files are renamed or moved to another path, with the same content.",
     "C620": "Group of the differences in the format of the data files (C621 and C622).",
@@ -74,7 +74,7 @@
     "C622": "The format stays the same but its configuration changes: the field delimiter of CSV/TSV files, or the compression (for example .csv to .csv.gz).",
     "C700": "Group of the differences in how the table is split into files (C710 and C720).",
     "C710": "The same table is distributed over a different set of files: re-sharding, or many files regrouped into a few (or the reverse).",
-    "C720": "The columns of the table are split differently across files (files with different columns). This tool notes it but does not list it."
+    "C720": "The columns of the table are split differently across files (files with different columns). Not shown in this view."
   },
   "not_included": {
     "history": "Commit dates, commits and contributors (they need the commit history; a zip has none). Downloads and likes neither.",

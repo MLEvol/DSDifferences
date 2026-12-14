@@ -310,6 +310,17 @@ class TestConteosRenombresYDiccionario(unittest.TestCase):
         for interno in ("mlevol", "un_par", "comparar_par", "mls_dsdifferences", "taxonomia.json", "arbol_v01"):
             self.assertNotIn(interno, d["_about"])
         self.assertTrue(d["_about"].startswith("What each part of the comparison result means."))
+        # Textos para el usuario final: sin variables, comandos ni módulos internos (con límites de palabra, para que
+        # "digit" no cuente como "git")
+        internos = re.compile(r"\b(DSD_VERSION|git|mlevol|un_par|comparar_par|diffengine|agente|arbol_v01|"
+                              r"taxonomia\.json|mls_dsdifferences|null)\b")
+        for seccion in ("header", "comparison_status_values", "differences", "perspective_values", "not_included",
+                        "codes"):
+            for clave, texto in d[seccion].items():
+                self.assertIsNone(internos.search(texto), (seccion, clave, texto))
+        self.assertEqual(d["header"]["fork_version"], "Version of the comparison tool that produced this result.")
+        self.assertTrue(definiciones["C720"].endswith("Not shown in this view."))
+        self.assertIn("edited cells", definiciones["C530"])
         # nombres y rutas calculados de arbol_v01, en su orden; no están copiados en el JSON
         self.assertEqual(list(d["taxonomy_v01"]), codigos)
         self.assertEqual(d["taxonomy_v01"]["C223"], {"name": "Renamed column", "parent": "C220", "dimension": "Schema",
@@ -321,6 +332,16 @@ class TestConteosRenombresYDiccionario(unittest.TestCase):
         for n in TAXONOMIA["arbol_v01"]:
             if n.get("corto"):
                 self.assertNotIn(n["corto"], crudo, "nombre corto copiado en dictionary_en.json")
+
+    def test_precargar(self):
+        """precargar() deja importado lo que comparar_par necesita, y otra llamada no hace nada."""
+        from mlevol.un_par import MODULOS_PESADOS, precargar
+        self.assertGreaterEqual(precargar(), 0)
+        for nombre in MODULOS_PESADOS:
+            self.assertIn(nombre, sys.modules)
+        self.assertIn("diffengine.pairs", MODULOS_PESADOS)
+        self.assertIn("agente.pipeline", MODULOS_PESADOS)
+        self.assertLess(precargar(), 1.0)
 
     def test_license_y_no_licence(self):
         """"license" (como la clave de Hugging Face) en todo lo que escribe el modo un_par; `LICENCE` solo como nombre
