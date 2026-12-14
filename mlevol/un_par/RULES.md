@@ -38,7 +38,7 @@ In the order they run. The "Code" column is what the rule gives **without a mode
 | 3 | Declared field delimiter (`separador.regla_separador_extra`) | Changed lines of metadata files | Sentences such as "comma-separated", "sep=';'", "delimited by tabs", "separado por comas", in the lines removed from A and added in B. | **C100** if no file changes (see rule 17); otherwise does not count | README: "comma-separated" → "semicolon-separated" |
 | 4 | Decimal separator (`separador.regla_separador_extra`) | First lines of CSV/TSV | Decimal point or comma of the numbers. | Does not count here (the table engine gives it as C323) | 3.14 → 3,14 |
 | 5 | Temporal (`ReglaTemporal`) | Changed lines of metadata files | Year ranges ("from 2015 to 2023", "2015–2023"); collection or publication frequency (daily, monthly, every 10 minutes… next to words such as *updated*, *released*, *collected*); sampling frequency (30 fps, 50 Hz, 16 kHz, *sampling rate*). One difference per kind. | **C100** | "collected 2015–2020" → "collected 2015–2023" |
-| 6 | Licence (`ReglaCabeceraYaml`) | README YAML header | `license`, `license_name`, `license_link`, normalised ("CC-BY-4.0" = "cc by 4.0", known aliases). | **C000** | mit → apache-2.0 |
+| 6 | License (`ReglaCabeceraYaml`) | README YAML header | `license`, `license_name`, `license_link`, normalised ("CC-BY-4.0" = "cc by 4.0", known aliases). | **C000** | mit → apache-2.0 |
 | 7 | Languages (`ReglaCabeceraYaml`) | README YAML header | `language` (normalised to ISO 639-3: en = eng), `multilinguality`. | **C100** | language: (none) → est |
 | 8 | ML tasks (`ReglaCabeceraYaml`) | README YAML header | `task_categories`, `task_ids`. | **C000** | (none) → text-generation |
 | 9 | Provenance (`ReglaCabeceraYaml`) | README YAML header | `source_datasets`, `annotations_creators`, `language_creators`. | **C000** | source_datasets: extended\|copa |
@@ -75,7 +75,7 @@ the taxonomy and not shown), `AgruparOtrosPorArchivo`, `SplitTemporalSinSosten`,
 
 **C000 — Context (External):**
 
-1. Licence of the README YAML header: `license`, `license_name`, `license_link` (rule 6).
+1. License of the README YAML header: `license`, `license_name`, `license_link` (rule 6).
 2. ML tasks: `task_categories`, `task_ids` (rule 8).
 3. Provenance: `source_datasets`, `annotations_creators`, `language_creators` (rule 9).
 4. Tags: `tags` (rule 10).
@@ -105,7 +105,7 @@ the taxonomy and not shown), `AgruparOtrosPorArchivo`, `SplitTemporalSinSosten`,
   metadata file, other YAML keys (rule 16), other LeRobot keys (rule 18) and the text around a citation (rule 21):
   with a model they are classified as C000 or C100; without one they stay `C000/C100` and **are not shown**. A
   README that only changes its prose therefore gives no row.
-- **What the model would find and the rules confirm:** a licence, format, split, temporal or source change written
+- **What the model would find and the rules confirm:** a license, format, split, temporal or source change written
   only in prose (the model reads it; the rules only read the fields and patterns above).
 - **History** (rule 25): no commit dates, commits or contributors; no downloads or likes.
 
@@ -119,15 +119,25 @@ as one table. The `detail` column explains the sub-type of the engine in English
 | C210 | Columns order | — |
 | C221 | Extra column | derived from other columns / unexplained |
 | C222 | Absent column | mostly empty / duplicate of another column / unexplained |
-| C223 | Renamed column | old name → new name |
+| C223 | Renamed column | old name → new name (`column_or_file` is the old name, as for C222; the new name is in `value_b`) |
 | C311 | Categorical column type | to numerical, to categorical, one-hot |
 | C312 | Allowed categorical column values | recoded, relabelled, anonymised, merged, split, representation, cell edits |
 | C321 | Numerical column type | to categorical, to numerical, real to integer |
 | C322 | Allowed numerical column values | renumbered, noise, cell edits, factor, linear, min-max, standardisation, normalisation, log, square root, reciprocal, exponential, rounding |
 | C323 | Numerical column format | representation (decimal comma, scientific notation) |
 | C410 | Rows order | sorted by a column |
-| C421 | Extra row | new rows / repeated rows |
-| C422 | Absent row | duplicates removed, all rows, rows with missing values, extreme values, a filter, unexplained |
+| C421 | Extra row | new rows / repeated rows, with the rows of each version (see below) |
+| C422 | Absent row | duplicates removed, all rows, rows with missing values, extreme values, a filter, unexplained, with the rows of each version (see below) |
 | C510 | Extra missing value | share of missing values grows / values deleted |
 | C520 | Absent missing value | share of missing values falls / filled in (mean, median, mode, constant) |
 | C530 | Value update not involving missing | distribution of a column / correlation between two columns |
+
+**Renamed columns (C223).** `column_or_file` is the name of the column in version A (the old name), as for a removed
+column (C222); `value_a` repeats it and `value_b` is the new name.
+
+**Rows added or removed (C421, C422).** The engine reads all the data files of a version as one table and does not
+say how many rows each change adds or removes, nor from which file. `value_a` and `value_b` are the total rows of each
+version and `column_or_file` is empty. `detail` gives the number of rows only when it can be known exactly: the engine
+pairs the rows one to one, so with a single C421 and no C422 the added rows are `n_rows_b − n_rows_a` (and the reverse
+for C422), as in `6 new rows were added (30 → 36).`. With rows added and removed in the same pair, or two sub-types of
+the same code, `detail` gives only the totals: `New rows were added (30 → 36).`

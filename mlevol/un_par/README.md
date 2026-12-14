@@ -47,11 +47,11 @@ result = comparar_par("folder_A", "folder_B", nombre_a=None, nombre_b=None)
 | Column | Meaning |
 |---|---|
 | `code` | Code of the difference in the taxonomy v0.1 (`C000`, `C100`, `C221`… `C710`). |
-| `difference` | Name of the code in the taxonomy v0.1 (`Extra column`, `Absent row`, `Horizontal`…). For `C000` and `C100`: `Context (External)` and `Semantics (Internal)`. |
+| `difference` | Name of the code in the taxonomy v0.1 (`Extra column`, `Absent row`, `Horizontal`…), read from `taxonomia.json`; `C000` and `C100` also carry their short name. |
 | `perspective` | Dimension of the code in the taxonomy v0.1: `Related Information`, `Schema`, `Instances` or `Storage`. |
-| `column_or_file` | The column (table differences) or the file (metadata differences) where the difference is. Empty when it concerns the whole table (rows added or removed, order of the rows or columns) or the whole list of files (format, re-sharding). |
-| `value_a` | Value in version A, when there is one (old name of a renamed column, previous licence…). |
-| `value_b` | Value in version B. |
+| `column_or_file` | The column (table differences) or the file (metadata differences) where the difference is. For a renamed column (`C223`) it is the **old name** (the name in version A), as for a removed column (`C222`); the new name is in `value_b`. Empty when it concerns the whole table (rows added or removed, order of the rows or columns) or the whole list of files (format, re-sharding). |
+| `value_a` | Value in version A, when there is one (old name of a renamed column, previous license, total rows of version A for `C421`/`C422`…). |
+| `value_b` | Value in version B (new name of a renamed column, new license, total rows of version B for `C421`/`C422`…). |
 | `detail` | Short explanation in English. |
 
 Only the differences that **count** are listed (the ones the taxonomy v0.1 reports; derived differences such as the
@@ -60,6 +60,33 @@ real size of the files do not count). Rows are sorted by code, in the order of t
 
 The names (`difference`) and dimensions (`perspective`) are read at run time from `mlevol/taxonomia.json`
 (`arbol_v01`); there is no copy of them in this folder.
+
+### Rows added or removed (`C421`, `C422`)
+
+The table engine reads all the data files of a version as **one table**, and its changes do not say how many rows each
+one adds or removes, nor from which file. So:
+
+- `value_a` and `value_b` are the **total rows** of each version (`n_rows_a`, `n_rows_b` of the header), and
+  `column_or_file` is empty (there is no count per file).
+- `detail` gives the **number** of rows added or removed **only when it can be known exactly**: the engine pairs the
+  rows one to one, so with a single `C421` and no `C422` the added rows are exactly `n_rows_b − n_rows_a` (and the
+  reverse for `C422`). Example: `6 new rows were added (30 → 36).`
+- When rows are added and removed in the same pair, or there are two sub-types of the same code (new rows and copies
+  of existing rows, for example), the number of each row is not known and `detail` gives only the totals:
+  `New rows were added (30 → 36).`
+
+## Dictionary
+
+```python
+from mlevol.un_par import diccionario
+
+d = diccionario()      # what GET /api/dsd/dictionary of the service returns
+```
+
+`dictionary_en.json` as it is (the meaning of every header field, status, column and perspective, and in `codes` a
+short definition of every code of the taxonomy v0.1) plus `taxonomy_v01`, computed at run time from `arbol_v01`:
+for every code, its `name`, `parent`, `dimension` and `path` (for example
+`Schema › Column Set › Column › Renamed column`). The names are never copied into the JSON.
 
 ### What is not there
 
@@ -114,25 +141,25 @@ python -m mlevol.un_par --a mlevol/tests/fixtures/un_par/version_a.zip \
 
 ```
 code,difference,perspective,column_or_file,value_a,value_b,detail
-C000,Context (External),Related Information,README.md,mit,apache-2.0,The declared licence changed (README YAML header: license).
+C000,Context (External),Related Information,README.md,mit,apache-2.0,The declared license changed (README YAML header: license).
 C222,Absent column,Schema,legacy_code,legacy_code,,Column 'legacy_code' was removed.
-C223,Renamed column,Schema,town,city,town,Column 'city' was renamed to 'town'.
-C421,Extra row,Instances,,,,New rows were added.
+C223,Renamed column,Schema,city,city,town,Column 'city' was renamed to 'town'.
+C421,Extra row,Instances,,30,36,6 new rows were added (30 → 36).
 ```
 
 ## Files of this folder
 
 | File | What it does |
 |---|---|
-| `__init__.py` | `comparar_par` (the contract) and `version_fork`. |
+| `__init__.py` | `comparar_par` (the contract), `diccionario` and `version_fork`. |
 | `__main__.py` | The command line. |
 | `zip_seguro.py` | Safe extraction of uploaded zips. |
 | `carpeta.py` | List of files of a version folder (path, size, SHA-256). |
 | `tablas.py` | The table engine on two folders (it gives the engine a local file instead of a download). |
 | `metadatos.py` | The agent rules on two folders (it builds the agent's cache in a temporary folder). |
 | `red.py` | Blocks every Hugging Face call during the agent rules. |
-| `ingles.py` | English layer: names from `taxonomia.json`, sentences for the engine subtypes and for the agent rules. |
-| `dictionary_en.json` | Meaning of every header field, status and column. |
+| `ingles.py` | English layer: names and paths from `taxonomia.json`, sentences for the engine subtypes (with the row counts of `C421`/`C422`) and for the agent rules. |
+| `dictionary_en.json` | Meaning of every header field, status, column and perspective, and a short definition of every code (`codes`). |
 | `RULES.md` | Every agent rule: what it reads, what it compares, the code it gives. |
 
 Tests: `mlevol/tests/test_un_par_zip.py`, `test_un_par_sintetico.py` and `test_un_par_equivalencia.py` (same status

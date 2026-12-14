@@ -69,7 +69,8 @@ def comparar_par(carpeta_a, carpeta_b, nombre_a=None, nombre_b=None):
         t = tablas.comparar_tablas(ra, rb, archivos_a, archivos_b)
         m = metadatos.analizar_metadatos(ra, rb, archivos_a, archivos_b, nombre_a, nombre_b)
     estado = t["estado"]
-    filas = [ingles.fila_joan(c) for c in t["cambios"]]
+    conteo = ingles.conteo_filas(t["cambios"], estado["n_rows_from"], estado["n_rows_to"])
+    filas = [ingles.fila_joan(c, conteo) for c in t["cambios"]]
     codigos_joan = {c.code for c in t["cambios"]}
     filas += [ingles.fila_agente(c, m["hA"], m["hB"]) for c in metadatos.cuentan(m["resultado"], codigos_joan)]
     filas = ingles.ordenar(ingles.sin_repetir(filas))
@@ -79,4 +80,21 @@ def comparar_par(carpeta_a, carpeta_b, nombre_a=None, nombre_b=None):
                 "n_columns_a": estado["n_columns_from"], "n_columns_b": estado["n_columns_to"],
                 "n_differences": len(filas), "fork_version": version_fork()}
     return {"header": cabecera, "differences": filas}
+
+
+ARCHIVO_DICCIONARIO = Path(__file__).resolve().parent / "dictionary_en.json"
+
+
+def diccionario():
+    """El diccionario que entrega el servicio (GET /api/dsd/dictionary): dictionary_en.json tal cual (textos y la
+    definición de cada código en `codes`) más `taxonomy_v01`, calculado de arbol_v01 al llamar: nombre, padre,
+    dimensión y ruta de cada código. Los nombres no se copian en el JSON: si cambian en taxonomia.json, cambian aquí.
+
+    :return: dict que se puede pasar a JSON.
+    """
+    import json
+    from . import ingles
+    datos = json.loads(ARCHIVO_DICCIONARIO.read_text(encoding="utf-8"))
+    datos["taxonomy_v01"] = ingles.taxonomia_v01()
+    return datos
 

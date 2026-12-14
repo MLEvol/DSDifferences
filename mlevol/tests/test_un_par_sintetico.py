@@ -1,8 +1,8 @@
 """El par sintético de fixtures/un_par/ (version_a.zip -> version_b.zip) por comparar_par y por la CLI.
 
-A -> B: la columna `city` se llama `town` (C223), se quita `legacy_code` (C222), hay 6 filas nuevas (C421) y la licencia
-de la cabecera YAML del README pasa de mit a apache-2.0 (C000, regla de la cabecera YAML). El tamaño real de los datos
-también cambia, pero no cuenta (derivado): no sale. Además: las 7 columnas exactas, nada en español en `detail`, ningún
+A -> B: la columna `city` se llama `town` (C223, con `city` en column_or_file), se quita `legacy_code` (C222), hay 6
+filas nuevas (C421: 30 -> 36 filas) y la licencia de la cabecera YAML del README pasa de mit a apache-2.0 (C000, regla
+de la cabecera YAML). El tamaño real de los datos también cambia, pero no cuenta (derivado): no sale. Además: las 7 columnas exactas, nada en español en `detail`, ningún
 intento de conexión, y que cada subtipo que puede dar el motor de Joan tiene su frase en inglés.
 """
 import csv
@@ -31,8 +31,8 @@ FIXTURES = I.FIXTURES / "un_par"
 ESPERADAS = [  # (code, difference, perspective, column_or_file, value_a, value_b)
     ("C000", "Context (External)", "Related Information", "README.md", "mit", "apache-2.0"),
     ("C222", "Absent column", "Schema", "legacy_code", "legacy_code", ""),
-    ("C223", "Renamed column", "Schema", "town", "city", "town"),
-    ("C421", "Extra row", "Instances", "", "", ""),
+    ("C223", "Renamed column", "Schema", "city", "city", "town"),          # column_or_file: el nombre en A
+    ("C421", "Extra row", "Instances", "", "30", "36"),                     # filas de A y de B
 ]
 # palabras y letras que delatan una frase en español (las descripciones del agente y de Joan no deben colarse)
 RE_ESPANOL = re.compile(r"[áéíóúñ¿¡]|\b(el|la|los|las|del|de la|cambia|cambian|columna|archivo|filas?|aparece|"
@@ -91,7 +91,8 @@ class TestParSintetico(unittest.TestCase):
             self.assertIsNone(RE_ESPANOL.search(d["detail"]), d["detail"])
         detalles = {d["code"]: d["detail"] for d in self.r["differences"]}
         self.assertEqual(detalles["C223"], "Column 'city' was renamed to 'town'.")
-        self.assertIn("licence", detalles["C000"])
+        self.assertEqual(detalles["C421"], "6 new rows were added (30 → 36).")     # exacto: solo C421
+        self.assertIn("license", detalles["C000"])
 
     def test_sin_red(self):
         self.assertEqual(self.conexiones, [])
@@ -240,6 +241,96 @@ class TestTraduccion(unittest.TestCase):
         self.assertEqual(v("imagen"), "imagen")                     # un valor del usuario no se toca
 
 
+class TestConteosRenombresYDiccionario(unittest.TestCase):
+    """C421/C422 con las filas de cada versión (el número solo si es exacto), C223 con el nombre viejo, el diccionario
+    para el usuario (definición de cada código, ruta y nombres calculados de arbol_v01) y "license"."""
+
+    @staticmethod
+    def cambio(codigo, subtipo=None, col=None, vieja=None):
+        from diffengine.output import Change
+        return Change(codigo, col, vieja, subtipo)
+
+    def test_conteo_exacto_solo_sin_el_codigo_contrario(self):
+        c = self.cambio
+        self.assertEqual(ingles.conteo_filas([c("C421", "new")], 30, 36),
+                         {"a": 30, "b": 36, "exacto": {"C421": 6, "C422": None}})
+        self.assertEqual(ingles.conteo_filas([c("C422", "had_nulls")], 36, 32)["exacto"], {"C421": None, "C422": 4})
+        # añadidas y quitadas a la vez: el número de cada una no se sabe
+        self.assertEqual(ingles.conteo_filas([c("C421", "new"), c("C422", "unexplained")], 30, 36)["exacto"],
+                         {"C421": None, "C422": None})
+        # dos subtipos del mismo código: tampoco
+        self.assertEqual(ingles.conteo_filas([c("C421", "new"), c("C421", "duplicate_of_existing")], 30, 36)["exacto"],
+                         {"C421": None, "C422": None})
+        self.assertIsNone(ingles.conteo_filas([c("C421", "new")], None, 36))           # filas no leídas
+
+    def test_detalle_de_filas(self):
+        d = ingles.detalle_filas
+        self.assertEqual(d("C421", "new", 30, 36, 6), "6 new rows were added (30 → 36).")
+        self.assertEqual(d("C421", "new", 30, 31, 1), "1 new row was added (30 → 31).")
+        self.assertEqual(d("C421", "new", 30, 36), "New rows were added (30 → 36).")
+        self.assertEqual(d("C421", "duplicate_of_existing", 30, 32, 2),
+                         "2 rows were added that repeat existing rows (30 → 32).")
+        self.assertEqual(d("C422", "unexplained", 36, 30, 6), "6 rows were removed (36 → 30).")
+        self.assertEqual(d("C422", "had_nulls", 36, 32, 4),
+                         "4 rows were removed (36 → 32); the removed rows had missing values.")
+        self.assertEqual(d("C422", "predicate", 36, 35, 1),
+                         "1 row was removed (36 → 35); the removed row follows a simple rule (a filter).")
+        self.assertEqual(d("C422", "duplicate_removed", 36, 30), "Repeated rows were removed (36 → 30).")
+        self.assertEqual(d("C422", "all_rows", 30, 0, 30), "All the 30 rows of version A were removed (30 → 0).")
+        for (cod, sub) in ingles.SUBTIPOS_JOAN:          # todos los subtipos de C421/C422, con y sin número
+            if cod in ("C421", "C422"):
+                for n in (None, 1, 3):
+                    texto = d(cod, sub, 10, 13 if cod == "C421" else 7, n)
+                    self.assertRegex(texto, r"\(\d+ → \d+\)")
+                    self.assertIsNone(RE_ESPANOL.search(texto), texto)
+
+    def test_fila_de_filas_y_de_renombre(self):
+        conteo = ingles.conteo_filas([self.cambio("C421", "new")], 30, 36)
+        f = ingles.fila_joan(self.cambio("C421", "new"), conteo)
+        self.assertEqual((f["column_or_file"], f["value_a"], f["value_b"], f["detail"]),
+                         ("", "30", "36", "6 new rows were added (30 → 36)."))
+        f = ingles.fila_joan(self.cambio("C223", None, col="town", vieja="city"), conteo)
+        self.assertEqual((f["column_or_file"], f["value_a"], f["value_b"]), ("city", "city", "town"))
+        self.assertEqual(f["detail"], "Column 'city' was renamed to 'town'.")
+        f = ingles.fila_joan(self.cambio("C421", "new"))                 # sin conteo: como antes
+        self.assertEqual((f["value_a"], f["value_b"], f["detail"]), ("", "", "New rows were added."))
+
+    def test_diccionario_para_el_usuario(self):
+        from agente.config import TAXONOMIA
+        from mlevol.un_par import diccionario
+        d = diccionario()
+        codigos = [n["codigo"] for n in TAXONOMIA["arbol_v01"]]
+        definiciones = {k: v for k, v in d["codes"].items() if k != "_about"}
+        self.assertEqual(set(definiciones), set(codigos))                 # todos los del árbol, ni uno más
+        for cod, texto in definiciones.items():
+            self.assertTrue(texto.strip().endswith("."), cod)
+            self.assertIsNone(RE_ESPANOL.search(texto), (cod, texto))
+        for cod in ("C421", "C422"):
+            self.assertIn("only when it can be known exactly", definiciones[cod])
+        for interno in ("mlevol", "un_par", "comparar_par", "mls_dsdifferences", "taxonomia.json", "arbol_v01"):
+            self.assertNotIn(interno, d["_about"])
+        self.assertTrue(d["_about"].startswith("What each part of the comparison result means."))
+        # nombres y rutas calculados de arbol_v01, en su orden; no están copiados en el JSON
+        self.assertEqual(list(d["taxonomy_v01"]), codigos)
+        self.assertEqual(d["taxonomy_v01"]["C223"], {"name": "Renamed column", "parent": "C220", "dimension": "Schema",
+                                                     "path": "Schema › Column Set › Column › Renamed column"})
+        self.assertEqual(d["taxonomy_v01"]["C000"]["path"], "Related Information › " + ingles.nombre("C000"))
+        for cod in codigos:
+            self.assertEqual(d["taxonomy_v01"][cod]["name"], ingles.nombre(cod))
+        crudo = (I.RAIZ / "mlevol" / "un_par" / "dictionary_en.json").read_text(encoding="utf-8")
+        for n in TAXONOMIA["arbol_v01"]:
+            if n.get("corto"):
+                self.assertNotIn(n["corto"], crudo, "nombre corto copiado en dictionary_en.json")
+
+    def test_license_y_no_licence(self):
+        """"license" (como la clave de Hugging Face) en todo lo que escribe el modo un_par; `LICENCE` solo como nombre
+        de archivo en RULES.md."""
+        carpeta = I.RAIZ / "mlevol" / "un_par"
+        for nombre in ("dictionary_en.json", "README.md", "RULES.md", "ingles.py", "__init__.py"):
+            texto = (carpeta / nombre).read_text(encoding="utf-8").replace("`LICENCE`", "")
+            self.assertNotIn("licence", texto.lower(), nombre)
+
+
 def _readme(lic, lang, tasks, tags, name, gated, splits, names, anio, host, autor):
     """README con cabecera YAML, una frase temporal, una URL de alojamiento y una cita BibTeX."""
     lista = lambda xs: "".join(f"- {x}\n" for x in xs)
@@ -292,7 +383,7 @@ class TestReglasC000C100SinModelo(unittest.TestCase):
             ("C000", "README.md", "task_categories: text-classification",
              "task_categories: summarization, text-classification", "The declared ML tasks changed"
                                                                      + yaml("task_categories")),
-            ("C000", "README.md", "mit", "apache-2.0", "The declared licence changed" + yaml("license")),
+            ("C000", "README.md", "mit", "apache-2.0", "The declared license changed" + yaml("license")),
             ("C000", "README.md", "old-host.org", "new-host.org", "The domain where the dataset is hosted changed."),
             ("C000", "README.md", "tags: reviews", "tags: nlp, reviews", "The free tags of the dataset card changed"
                                                                          + yaml("tags")),

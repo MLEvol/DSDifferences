@@ -48,6 +48,33 @@ def orden(codigo):
     return 10 ** 6
 
 
+SEPARADOR_RUTA = " › "
+
+
+def ruta(codigo):
+    """Ruta del código en el árbol v0.1: dimensión, nombres de los padres y nombre del código.
+
+    "Schema › Column Set › Column › Renamed column"; "Related Information › Context (External)". Los nombres salen de
+    arbol_v01 (con nombre()), así que siguen a taxonomia.json. Un código que no está en el árbol: el propio código.
+    """
+    nodos = {n["codigo"]: n for n in _arbol()}
+    if codigo not in nodos:
+        return codigo
+    partes, actual, vistos = [], codigo, set()
+    while actual and actual in nodos and actual not in vistos:     # `vistos`: por si el árbol tuviera un ciclo
+        vistos.add(actual)
+        partes.append(nombre(actual))
+        actual = nodos[actual].get("padre")
+    return SEPARADOR_RUTA.join([nodos[codigo]["dimension"], *reversed(partes)])
+
+
+def taxonomia_v01():
+    """{código: {name, parent, dimension, path}} de todo arbol_v01, en su orden: lo que el diccionario del servicio
+    añade a dictionary_en.json para que el cliente muestre nombres y rutas sin copiarlos."""
+    return {n["codigo"]: {"name": nombre(n["codigo"]), "parent": n.get("padre"), "dimension": n["dimension"],
+                          "path": ruta(n["codigo"])} for n in _arbol()}
+
+
 def fila(codigo, columna_o_archivo="", valor_a="", valor_b="", detalle=""):
     def s(x):
         return "" if x is None else str(x)
@@ -153,12 +180,93 @@ def detalle_joan(codigo, subtipo, columna, columna_vieja):
     return (f"Difference in column '{c}'{extra}." if c else f"Difference in the table{extra}.")
 
 
-def fila_joan(cambio):
-    """Una fila a partir de un diffengine.output.Change (code, column, old_column, subtype)."""
+# C421/C422 con conteos. El motor lee todos los archivos de datos de una versión como una sola tabla y su Change no
+# lleva cuántas filas añade o quita (ni de qué archivo): value_a y value_b son los totales de filas de cada versión, y
+# el número de filas añadidas o quitadas solo se da cuando se sabe exacto (conteo_filas).
+MOTIVOS_C422 = {   # subtipo -> (plural, singular): lo que tienen en común las filas quitadas
+    "had_nulls": ("the removed rows had missing values", "the removed row had missing values"),
+    "outlier": ("the removed rows had extreme values in a column", "the removed row had an extreme value in a column"),
+    "predicate": ("the removed rows follow a simple rule (a filter)", "the removed row follows a simple rule (a filter)"),
+}
+
+
+def conteo_filas(cambios, n_a, n_b):
+    """Filas de cada versión y, por código, cuántas filas se añadieron (C421) o quitaron (C422) si se sabe exacto.
+
+    El alineamiento de filas del motor es 1 a 1: si en el par hay un solo cambio C421 y ningún C422, cada fila de A
+    tiene pareja en B y las añadidas son exactamente n_b - n_a (y al revés para C422). Con C421 y C422 a la vez, o con
+    dos subtipos del mismo código, el número de cada fila no se puede saber: None.
+
+    :param cambios: los diffengine.output.Change del par.
+    :param n_a: filas de la versión A (cabecera n_rows_a); None si no se leyeron.
+    :param n_b: lo mismo, de B.
+    :return: {"a": n_a, "b": n_b, "exacto": {"C421": n | None, "C422": n | None}}, o None sin los dos totales.
+    """
+    if n_a is None or n_b is None:
+        return None
+    cuenta = {"C421": 0, "C422": 0}
+    for c in cambios:
+        if c.code in cuenta:
+            cuenta[c.code] += 1
+    exacto = {}
+    for cod, contrario, n in (("C421", "C422", n_b - n_a), ("C422", "C421", n_a - n_b)):
+        exacto[cod] = n if cuenta[cod] == 1 and cuenta[contrario] == 0 and n > 0 else None
+    return {"a": n_a, "b": n_b, "exacto": exacto}
+
+
+def _filas(n):
+    return f"{n} row" if n == 1 else f"{n} rows"
+
+
+def _fue(n):
+    return "was" if n == 1 else "were"
+
+
+def detalle_filas(codigo, subtipo, a, b, n=None):
+    """`detail` de C421/C422 con las filas de cada versión, y el número de filas solo si se sabe exacto (n).
+
+    "6 new rows were added (30 → 36)."; sin n: "New rows were added (30 → 36)."
+    """
+    cambio = f"({a} → {b})"
+    if codigo == "C421":
+        if subtipo == "duplicate_of_existing":
+            if n:
+                que = "repeats an existing row" if n == 1 else "repeat existing rows"
+                return f"{_filas(n)} {_fue(n)} added that {que} {cambio}."
+            return f"Rows were added that repeat existing rows {cambio}."
+        if n:
+            return f"{n} new {'row' if n == 1 else 'rows'} {_fue(n)} added {cambio}."
+        return f"New rows were added {cambio}."
+    # C422
+    if subtipo == "all_rows":
+        if a == 1:
+            return f"The only row of version A was removed {cambio}."
+        return f"All the {a} rows of version A were removed {cambio}."
+    if subtipo == "duplicate_removed":
+        if n:
+            return f"{n} repeated {'row' if n == 1 else 'rows'} {_fue(n)} removed {cambio}."
+        return f"Repeated rows were removed {cambio}."
+    base = f"{_filas(n)} {_fue(n)} removed" if n else "Rows were removed"
+    motivo = MOTIVOS_C422.get(subtipo)
+    if motivo:
+        return f"{base} {cambio}; {motivo[1] if n == 1 else motivo[0]}."
+    return f"{base} {cambio}."
+
+
+def fila_joan(cambio, filas=None):
+    """Una fila a partir de un diffengine.output.Change (code, column, old_column, subtype).
+
+    :param filas: conteo_filas(...) del par, para C421/C422: value_a y value_b son las filas de cada versión y
+        `detail` da el número de filas cuando se sabe exacto. Sin él (o sin totales), C421/C422 van sin valores.
+    """
     cod, sub, col, vieja = cambio.code, cambio.subtype, cambio.column, cambio.old_column
+    if cod in ("C421", "C422") and filas:
+        a, b = filas["a"], filas["b"]
+        return fila(cod, "", a, b, detalle_filas(cod, sub, a, b, filas["exacto"].get(cod)))
     columna, va, vb = col or vieja or "", "", ""
     if cod == "C223":
-        va, vb = vieja, col
+        # column_or_file lleva el nombre de la columna en A (como C222); el nombre nuevo va en value_b
+        columna, va, vb = vieja or col or "", vieja, col
     elif cod == "C221":
         vb = col
     elif cod == "C222":
@@ -209,7 +317,7 @@ TEMPORAL = {"periodo": "The data collection period mentioned in the metadata cha
             "frecuencia": "The collection or publication frequency mentioned in the metadata changed.",
             "muestreo": "The sampling frequency mentioned in the metadata changed."}
 CABECERA = {           # frase; si sale de la cabecera YAML del README se añade de qué claves (FUENTE_YAML)
-    "licencia": "The declared licence changed",
+    "licencia": "The declared license changed",
     "idioma": "The declared languages changed",
     "tarea": "The declared ML tasks changed",
     "procedencia": "The declared provenance changed",
