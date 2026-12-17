@@ -10,9 +10,9 @@ codes.
 The tables (columns, rows, values) are compared by the table engine (`src/diffengine`); its codes are summarised at the
 end.
 
-**Codes.** C000 = Context (External), C100 = Semantics (Internal), both in *Related Information*. C610 Storage location,
+**Codes** (names of the taxonomy v0.2). C000 = Context Information, C100 = Content Information, both in *Related Information*. C610 Storage location,
 C621 Format type, C622 Format configuration, C710 Horizontal (fragmentation), all in *Storage*. "Does not count" means
-the taxonomy v0.1 does not report it (it is derived from another difference, P2, or it concerns non-tabular files, P1):
+the taxonomy does not report it (it is derived from another difference, P2, or it concerns non-tabular files, P1):
 it is not shown in the table.
 
 ## What the rules read
@@ -73,7 +73,7 @@ the taxonomy and not shown), `AgruparOtrosPorArchivo`, `SplitTemporalSinSosten`,
 
 ## Which rules give C000 or C100 without a model
 
-**C000 — Context (External):**
+**C000 — Context Information:**
 
 1. License of the README YAML header: `license`, `license_name`, `license_link` (rule 6).
 2. ML tasks: `task_categories`, `task_ids` (rule 8).
@@ -88,7 +88,7 @@ the taxonomy and not shown), `AgruparOtrosPorArchivo`, `SplitTemporalSinSosten`,
 
 (Date of the version, commits and contributors are also C000, but they need the commit history: not available.)
 
-**C100 — Semantics (Internal):**
+**C100 — Content Information:**
 
 1. Languages: `language`, `multilinguality` (rule 7).
 2. Categorical values: `class_label` of the `dataset_info` in the README YAML header (rule 14).

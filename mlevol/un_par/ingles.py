@@ -1,11 +1,11 @@
 """Capa de inglés del modo un_par: convierte los cambios de Joan y del agente en las 7 columnas de la tabla.
 
 Solo la usa este modo: el pipeline existente sigue escribiendo sus descripciones en español.
-  - `difference` y `perspective` se leen al ejecutar de mlevol/taxonomia.json (arbol_v01, a través de
-    agente.config.TAXONOMIA, que respeta MLEVOL_TAXONOMIA): el nombre del documento v0.1 y su dimensión. C000 y C100
-    llevan además el nombre corto: "Context (External)", "Semantics (Internal)" (como taxonomia.nombre_codigo). No hay
-    ninguna copia de los nombres aquí: si cambia el nombre de C100, se cambia en taxonomia.json.
-  - Las filas se ordenan por el orden de arbol_v01 y después por column_or_file.
+  - `difference` y `perspective` se leen al ejecutar de mlevol/taxonomia.json (taxonomia_v02, a través de
+    agente.config.TAXONOMIA, que respeta MLEVOL_TAXONOMIA): el nombre del diagrama de la taxonomía v0.2 y su
+    dimensión. No hay ninguna copia de los nombres aquí: si cambia el nombre de C100, se cambia en taxonomia.json.
+    El agente, el informe común y el exportador siguen con arbol_v01 (v0.1); este modo, con la v0.2.
+  - Las filas se ordenan por el orden del árbol v0.2 (los mismos códigos que la v0.1) y después por column_or_file.
   - `detail` sale de plantillas en inglés: SUBTIPOS_JOAN para los subtipos del motor de Joan y una plantilla por
     elemento (y subtipo) del agente. Nunca se copia la descripción en español del agente.
   - Los valores del agente que llevan palabras en español (separadores, "ninguno", "sí", modalidades, frecuencias)
@@ -20,21 +20,30 @@ COLUMNAS = ["code", "difference", "perspective", "column_or_file", "value_a", "v
 # ---------------------------------------------------------------------------------------------------------------
 
 
-def _arbol():
+def _taxonomia():
     from agente.config import TAXONOMIA
-    return TAXONOMIA["arbol_v01"]
+    return TAXONOMIA["taxonomia_v02"]
+
+
+def _arbol():
+    return _taxonomia()["arbol"]
+
+
+def version():
+    """Versión de la taxonomía que se muestra ("v0.2"), leída de taxonomia.json."""
+    return _taxonomia()["version"]
 
 
 def nombre(codigo):
-    """Nombre del código en el documento v0.1 ("Extra column"; "Context (External)" para C000)."""
+    """Nombre del código en el diagrama de la taxonomía ("Extra column", "Context Information")."""
     for n in _arbol():
         if n["codigo"] == codigo:
-            return f"{n['corto']} ({n['nombre']})" if n.get("corto") else n["nombre"]
+            return n["nombre"]
     return codigo
 
 
 def perspectiva(codigo):
-    """Dimensión del código en el árbol v0.1 (Related Information, Schema, Instances, Storage)."""
+    """Dimensión del código en el árbol (Related Information, Schema, Instances, Storage)."""
     for n in _arbol():
         if n["codigo"] == codigo:
             return n["dimension"]
@@ -52,10 +61,10 @@ SEPARADOR_RUTA = " › "
 
 
 def ruta(codigo):
-    """Ruta del código en el árbol v0.1: dimensión, nombres de los padres y nombre del código.
+    """Ruta del código en el árbol: dimensión, nombres de los padres y nombre del código.
 
-    "Schema › Column Set › Column › Renamed column"; "Related Information › Context (External)". Los nombres salen de
-    arbol_v01 (con nombre()), así que siguen a taxonomia.json. Un código que no está en el árbol: el propio código.
+    "Schema › Columns Set › Columns › Renamed column"; "Related Information › Context Information". Los nombres salen
+    del árbol de taxonomia.json (con nombre()). Un código que no está en el árbol: el propio código.
     """
     nodos = {n["codigo"]: n for n in _arbol()}
     if codigo not in nodos:
@@ -68,11 +77,41 @@ def ruta(codigo):
     return SEPARADOR_RUTA.join([nodos[codigo]["dimension"], *reversed(partes)])
 
 
-def taxonomia_v01():
-    """{código: {name, parent, dimension, path}} de todo arbol_v01, en su orden: lo que el diccionario del servicio
-    añade a dictionary_en.json para que el cliente muestre nombres y rutas sin copiarlos."""
+def arbol_resumen():
+    """{código: {name, parent, dimension, path}} de todo el árbol, en su orden: lo que el diccionario del servicio
+    añade como `taxonomy_tree` para que el cliente muestre nombres y rutas sin copiarlos."""
     return {n["codigo"]: {"name": nombre(n["codigo"]), "parent": n.get("padre"), "dimension": n["dimension"],
                           "path": ruta(n["codigo"])} for n in _arbol()}
+
+
+def _nivel(codigo, nodos):
+    """1 para el primer nivel bajo la dimensión (C000, C200), 2 debajo (C220), 3 debajo de este (C221)…"""
+    nivel, actual, vistos = 0, codigo, set()
+    while actual and actual in nodos and actual not in vistos:
+        vistos.add(actual)
+        nivel += 1
+        actual = nodos[actual].get("padre")
+    return nivel
+
+
+def taxonomia_completa():
+    """La taxonomía que se muestra, en inglés y con claves en inglés (GET /taxonomy del servicio): versión, documento,
+    `about`, dimensiones (nombre y definición) y nodos en el orden del árbol, cada uno con code, name, text_name,
+    parent, dimension, level, is_leaf, path, definition, examples, note y detected_by (solo en las hojas)."""
+    t = _taxonomia()
+    nodos = {n["codigo"]: n for n in t["arbol"]}
+    con_hijos = {n.get("padre") for n in t["arbol"] if n.get("padre")}
+    return {
+        "version": t["version"],
+        "document": t["documento"],
+        "about": t["about"],
+        "dimensions": [{"name": d["nombre"], "definition": d["definicion"]} for d in t["dimensiones"]],
+        "nodes": [{"code": c, "name": nombre(c), "text_name": n.get("nombre_texto"), "parent": n.get("padre"),
+                   "dimension": n["dimension"], "level": _nivel(c, nodos), "is_leaf": c not in con_hijos,
+                   "path": ruta(c), "definition": n.get("definicion"), "examples": n.get("ejemplos"),
+                   "note": n.get("nota"), "detected_by": n.get("detectado_por")}
+                  for c, n in nodos.items()],
+    }
 
 
 def fila(codigo, columna_o_archivo="", valor_a="", valor_b="", detalle=""):

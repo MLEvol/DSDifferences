@@ -111,16 +111,49 @@ def precargar():
 ARCHIVO_DICCIONARIO = Path(__file__).resolve().parent / "dictionary_en.json"
 
 
+def _con_version(valor, version):
+    """Los textos de dictionary_en.json con "{version}" sustituido (recorre dicts y listas)."""
+    if isinstance(valor, str):
+        return valor.replace("{version}", version)
+    if isinstance(valor, dict):
+        return {k: _con_version(v, version) for k, v in valor.items()}
+    if isinstance(valor, list):
+        return [_con_version(v, version) for v in valor]
+    return valor
+
+
 def diccionario():
-    """El diccionario que entrega el servicio (GET /api/dsd/dictionary): dictionary_en.json tal cual (textos y la
-    definición de cada código en `codes`) más `taxonomy_v01`, calculado de arbol_v01 al llamar: nombre, padre,
-    dimensión y ruta de cada código. Los nombres no se copian en el JSON: si cambian en taxonomia.json, cambian aquí.
+    """El diccionario que entrega el servicio (GET /api/dsd/dictionary): los textos de dictionary_en.json (con
+    "{version}" sustituido por la versión de la taxonomía) y, calculado al llamar de la taxonomía de taxonomia.json
+    (taxonomia_v02), lo que es de la taxonomía:
+      - `perspective_values`: la definición oficial de cada dimensión;
+      - `codes`: la definición oficial de cada código que la tiene;
+      - `taxonomy_tree`: nombre, padre, dimensión y ruta de cada código.
+    Ningún nombre ni definición se copia en dictionary_en.json: si cambian en taxonomia.json, cambian aquí.
 
     :return: dict que se puede pasar a JSON.
     """
     import json
     from . import ingles
-    datos = json.loads(ARCHIVO_DICCIONARIO.read_text(encoding="utf-8"))
-    datos["taxonomy_v01"] = ingles.taxonomia_v01()
+    t = ingles.taxonomia_completa()
+    datos = _con_version(json.loads(ARCHIVO_DICCIONARIO.read_text(encoding="utf-8")), t["version"])
+    datos["perspective_values"] = {**datos.get("perspective_values", {}),
+                                   **{d["name"]: d["definition"] for d in t["dimensions"]}}
+    datos["codes"] = {**datos.get("codes", {}),
+                      **{n["code"]: n["definition"] for n in t["nodes"] if n["definition"]}}
+    datos["taxonomy_tree"] = ingles.arbol_resumen()
     return datos
+
+
+def taxonomia():
+    """La taxonomía que se muestra (GET /api/dsd/taxonomy del servicio), tal como está en taxonomia.json
+    (taxonomia_v02), con claves en inglés: version, document, about, dimensions [{name, definition}] y nodes, en el
+    orden del árbol, [{code, name, text_name, parent, dimension, level, is_leaf, path, definition, examples, note,
+    detected_by}]. `note` dice cómo lo muestra esta herramienta (no es texto oficial); `detected_by` (solo en las
+    hojas): tables, metadata, both o not_shown.
+
+    :return: dict que se puede pasar a JSON.
+    """
+    from . import ingles
+    return ingles.taxonomia_completa()
 

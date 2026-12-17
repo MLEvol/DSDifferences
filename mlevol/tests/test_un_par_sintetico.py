@@ -29,7 +29,7 @@ from mlevol.un_par.zip_seguro import extraer_zip  # noqa: E402
 
 FIXTURES = I.FIXTURES / "un_par"
 ESPERADAS = [  # (code, difference, perspective, column_or_file, value_a, value_b)
-    ("C000", "Context (External)", "Related Information", "README.md", "mit", "apache-2.0"),
+    ("C000", "Context Information", "Related Information", "README.md", "mit", "apache-2.0"),
     ("C222", "Absent column", "Schema", "legacy_code", "legacy_code", ""),
     ("C223", "Renamed column", "Schema", "city", "city", "town"),          # column_or_file: el nombre en A
     ("C421", "Extra row", "Instances", "", "30", "36"),                     # filas de A y de B
@@ -198,10 +198,10 @@ class TestTraduccion(unittest.TestCase):
 
     def test_nombres_de_taxonomia_json(self):
         from agente.config import TAXONOMIA
-        for n in TAXONOMIA["arbol_v01"]:
+        for n in TAXONOMIA["taxonomia_v02"]["arbol"]:
             self.assertEqual(ingles.perspectiva(n["codigo"]), n["dimension"])
-            self.assertIn(n["nombre"], ingles.nombre(n["codigo"]))
-        self.assertEqual(ingles.nombre("C100"), "Semantics (Internal)")
+            self.assertEqual(ingles.nombre(n["codigo"]), n["nombre"])
+        self.assertEqual(ingles.nombre("C100"), "Content Information")
         self.assertEqual({ingles.perspectiva(c) for c in ("C000", "C223", "C421", "C710")},
                          {"Related Information", "Schema", "Instances", "Storage"})
 
@@ -243,7 +243,8 @@ class TestTraduccion(unittest.TestCase):
 
 class TestConteosRenombresYDiccionario(unittest.TestCase):
     """C421/C422 con las filas de cada versión (el número solo si es exacto), C223 con el nombre viejo, el diccionario
-    para el usuario (definición de cada código, ruta y nombres calculados de arbol_v01) y "license"."""
+    para el usuario (definición oficial de cada código, ruta y nombres calculados de la taxonomía v0.2) y
+    "license"."""
 
     @staticmethod
     def cambio(codigo, subtipo=None, col=None, vieja=None):
@@ -299,14 +300,21 @@ class TestConteosRenombresYDiccionario(unittest.TestCase):
         from agente.config import TAXONOMIA
         from mlevol.un_par import diccionario
         d = diccionario()
-        codigos = [n["codigo"] for n in TAXONOMIA["arbol_v01"]]
+        arbol = TAXONOMIA["taxonomia_v02"]["arbol"]
+        codigos = [n["codigo"] for n in arbol]
         definiciones = {k: v for k, v in d["codes"].items() if k != "_about"}
-        self.assertEqual(set(definiciones), set(codigos))                 # todos los del árbol, ni uno más
+        # los del árbol que tienen definición propia (C220, C310, C320 y C420 solo están en el diagrama)
+        self.assertEqual(set(definiciones), {n["codigo"] for n in arbol if n["definicion"]})
+        self.assertEqual(set(codigos) - set(definiciones), {"C220", "C310", "C320", "C420"})
         for cod, texto in definiciones.items():
             self.assertTrue(texto.strip().endswith("."), cod)
             self.assertIsNone(RE_ESPANOL.search(texto), (cod, texto))
+        notas = {n["codigo"]: n["nota"] for n in arbol if n.get("nota")}
+        for cod, texto in notas.items():                                  # las notas también son para el usuario
+            self.assertTrue(texto.strip().endswith("."), cod)
+            self.assertIsNone(RE_ESPANOL.search(texto), (cod, texto))
         for cod in ("C421", "C422"):
-            self.assertIn("only when it can be known exactly", definiciones[cod])
+            self.assertIn("only when it can be known exactly", notas[cod])
         for interno in ("mlevol", "un_par", "comparar_par", "mls_dsdifferences", "taxonomia.json", "arbol_v01"):
             self.assertNotIn(interno, d["_about"])
         self.assertTrue(d["_about"].startswith("What each part of the comparison result means."))
@@ -318,20 +326,25 @@ class TestConteosRenombresYDiccionario(unittest.TestCase):
                         "codes"):
             for clave, texto in d[seccion].items():
                 self.assertIsNone(internos.search(texto), (seccion, clave, texto))
+                self.assertNotIn("{", texto, (seccion, clave))           # {version} sustituido
+        for clave, texto in notas.items():
+            self.assertIsNone(internos.search(texto), ("nota", clave, texto))
         self.assertEqual(d["header"]["fork_version"], "Version of the comparison tool that produced this result.")
-        self.assertTrue(definiciones["C720"].endswith("Not shown in this view."))
-        self.assertIn("edited cells", definiciones["C530"])
-        # nombres y rutas calculados de arbol_v01, en su orden; no están copiados en el JSON
-        self.assertEqual(list(d["taxonomy_v01"]), codigos)
-        self.assertEqual(d["taxonomy_v01"]["C223"], {"name": "Renamed column", "parent": "C220", "dimension": "Schema",
-                                                     "path": "Schema › Column Set › Column › Renamed column"})
-        self.assertEqual(d["taxonomy_v01"]["C000"]["path"], "Related Information › " + ingles.nombre("C000"))
+        self.assertEqual(notas["C720"], "Not shown in this view.")       # nota aparte de la definición
+        self.assertFalse(definiciones["C720"].endswith("Not shown in this view."))
+        self.assertIn("edited cells", notas["C530"])
+        self.assertIn("v0.2", d["_about"])
+        # dimensiones: definición oficial, con el nombre de la taxonomía
+        self.assertEqual({k for k in d["perspective_values"] if k != "_about"},
+                         {x["nombre"] for x in TAXONOMIA["taxonomia_v02"]["dimensiones"]})
+        # nombres y rutas calculados del árbol v0.2, en su orden; no están copiados en el JSON
+        self.assertNotIn("taxonomy_v01", d)
+        self.assertEqual(list(d["taxonomy_tree"]), codigos)
+        self.assertEqual(d["taxonomy_tree"]["C223"], {"name": "Renamed column", "parent": "C220", "dimension": "Schema",
+                                                      "path": "Schema › Columns Set › Columns › Renamed column"})
+        self.assertEqual(d["taxonomy_tree"]["C000"]["path"], "Related Information › Context Information")
         for cod in codigos:
-            self.assertEqual(d["taxonomy_v01"][cod]["name"], ingles.nombre(cod))
-        crudo = (I.RAIZ / "mlevol" / "un_par" / "dictionary_en.json").read_text(encoding="utf-8")
-        for n in TAXONOMIA["arbol_v01"]:
-            if n.get("corto"):
-                self.assertNotIn(n["corto"], crudo, "nombre corto copiado en dictionary_en.json")
+            self.assertEqual(d["taxonomy_tree"][cod]["name"], ingles.nombre(cod))
 
     def test_precargar(self):
         """precargar() deja importado lo que comparar_par necesita, y otra llamada no hace nada."""

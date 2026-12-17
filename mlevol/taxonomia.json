@@ -1,5 +1,5 @@
 {
- "_descripcion": "ÚNICO sitio de los códigos de la taxonomía que usan el agente (agente/config.py, agente/taxonomia.py, reglas, informes y evaluación), el informe común (integracion/informe.py) y el exportador al formato de Joan (integracion/formato_joan.py). 'arbol_v01' es el árbol del documento v0.1 (nombre del documento; 'corto' es el nombre corto provisional, solo en C000 y C100). 'codigos' da el código de cada papel que usa el agente; 'elementos' dice qué papel tiene cada elemento que detecta el agente (criterios_taxonomia_v01.md y decisiones del 4-dic). En los textos, {externa}, {interna}, {horizontal}… se sustituyen por los códigos de 'codigos'. Los códigos de Joan (C210…C530) son las hojas C2xx–C5xx de este árbol; sus nombres en catalán salen de su diffengine/output.py (CODE_DESCRIPTIONS).",
+ "_descripcion": "ÚNICO sitio de los códigos de la taxonomía que usan el agente (agente/config.py, agente/taxonomia.py, reglas, informes y evaluación), el informe común (integracion/informe.py) y el exportador al formato de Joan (integracion/formato_joan.py). 'arbol_v01' es el árbol del documento v0.1 (nombre del documento; 'corto' es el nombre corto provisional, solo en C000 y C100). 'codigos' da el código de cada papel que usa el agente; 'elementos' dice qué papel tiene cada elemento que detecta el agente (criterios_taxonomia_v01.md y decisiones del 4-dic). En los textos, {externa}, {interna}, {horizontal}… se sustituyen por los códigos de 'codigos'. Los códigos de Joan (C210…C530) son las hojas C2xx–C5xx de este árbol; sus nombres en catalán salen de su diffengine/output.py (CODE_DESCRIPTIONS). 'taxonomia_v02' es la v0.2 (15-dic) con nombres, definiciones, ejemplos y 'detectado_por': solo la usa mlevol/un_par (lo que ve el usuario de MLSToolbox); el agente, el informe común y el exportador siguen con 'arbol_v01'.",
  "esquema": "taxonomía v0.1 (diciembre 2026)",
  "documento": "Dataset Version Differences Taxonomy (v0.1, December 2026), A. Abelló, C. Gómez, L. López y C. Ayala",
  "arbol_v01": [
@@ -204,6 +204,354 @@
    "dimension": "Storage"
   }
  ],
+ "taxonomia_v02": {
+  "_descripcion": "Taxonomía v0.2 (documento del 15-dic): la que muestra el modo un_par (mlevol/un_par: tabla, diccionario y GET /taxonomy del servicio). Nombres del diagrama ('nombre_texto' es la forma del texto cuando es otra), definición y ejemplos oficiales ('definicion' null: el nodo solo está en el diagrama; C621 y C622 conservan la definición de la v0.1, pendiente de validar). 'nota': cómo lo muestra la herramienta (no es texto oficial). 'detectado_por', solo en las hojas: tables (motor de tablas, src/diffengine/output.py TABULAR_CODES), metadata (reglas del agente que cuentan: codigos externa, interna, ubicacion, formato_tipo, formato_config, horizontal), both o not_shown (codigos vertical). Lo comprueba tests/test_un_par_taxonomia_v02.py.",
+  "version": "v0.2",
+  "documento": "Dataset Version Differences Taxonomy (v0.2, December 2026), A. Abelló, C. Gómez, L. López and C. Ayala",
+  "about": "This taxonomy characterizes tabular dataset version differences that may affect ML pipeline evolution into different categories grouped into four dimensions. However, notice that the taxonomy describes intrinsic datasets properties and their associated information, rather than their use within a specific ML pipeline. Names should be read as happening to the new dataset (e.g., \"Extra column\" means the new dataset has a column which was not present in the old one).",
+  "dimensiones": [
+   {
+    "nombre": "Related Information",
+    "definicion": "Encompasses differences in the related or associated information that describes the dataset, but is not stored or represented by the dataset itself."
+   },
+   {
+    "nombre": "Schema",
+    "definicion": "Encompasses differences in the structure of a dataset."
+   },
+   {
+    "nombre": "Instances",
+    "definicion": "Encompasses differences in the content of rows and the values they hold."
+   },
+   {
+    "nombre": "Storage",
+    "definicion": "Encompasses differences on how data are physically kept and organized."
+   }
+  ],
+  "arbol": [
+   {
+    "codigo": "C000",
+    "nombre": "Context Information",
+    "padre": null,
+    "dimension": "Related Information",
+    "definicion": "Differences in generic information of the dataset, which cannot be properly used to process or interpret its content. It typically refers to its origin or usage by other parties.",
+    "ejemplos": "Authorship, data collection methodology, origin, citation, downloads, licensing.",
+    "nota": "Covers the license, source and hosting, provenance, citation, ML tasks, tags, access conditions, name, and the version, dates and Responsible AI fields declared in a Croissant file.",
+    "detectado_por": "metadata"
+   },
+   {
+    "codigo": "C100",
+    "nombre": "Content Information",
+    "padre": null,
+    "dimension": "Related Information",
+    "definicion": "Differences in information that, despite being found outside the dataset itself (i.e., not under C200 and C300), explains the content of the dataset and/or is relevant to process and interpret its data.",
+    "ejemplos": "Temporal characteristics such as data collection periods or sampling frequency, the order or meaning of categorical values.",
+    "nota": "Covers languages, categorical values (class labels), modality (image, audio, video...), temporal characteristics and descriptive fields of LeRobot. What is only declared (splits, configurations, a field delimiter) counts here only when the data files do not change.",
+    "detectado_por": "metadata"
+   },
+   {
+    "codigo": "C200",
+    "nombre": "Columns Set",
+    "nombre_texto": "Column Set",
+    "padre": null,
+    "dimension": "Schema",
+    "definicion": "Differences affecting the set of columns that constitute a dataset.",
+    "ejemplos": null,
+    "nota": null
+   },
+   {
+    "codigo": "C210",
+    "nombre": "Columns order",
+    "padre": "C200",
+    "dimension": "Schema",
+    "definicion": "Discrepancies in the order in which columns appear.",
+    "ejemplos": null,
+    "nota": null,
+    "detectado_por": "tables"
+   },
+   {
+    "codigo": "C220",
+    "nombre": "Columns",
+    "padre": "C200",
+    "dimension": "Schema",
+    "definicion": null,
+    "ejemplos": null,
+    "nota": null
+   },
+   {
+    "codigo": "C221",
+    "nombre": "Extra column",
+    "padre": "C220",
+    "dimension": "Schema",
+    "definicion": "Extra columns appear.",
+    "ejemplos": null,
+    "nota": null,
+    "detectado_por": "tables"
+   },
+   {
+    "codigo": "C222",
+    "nombre": "Absent column",
+    "padre": "C220",
+    "dimension": "Schema",
+    "definicion": "Some columns are absent.",
+    "ejemplos": null,
+    "nota": null,
+    "detectado_por": "tables"
+   },
+   {
+    "codigo": "C223",
+    "nombre": "Renamed column",
+    "padre": "C220",
+    "dimension": "Schema",
+    "definicion": "Some column is renamed, but all its values remain.",
+    "ejemplos": null,
+    "nota": "column_or_file gives the name in version A and value_b the name in version B.",
+    "detectado_por": "tables"
+   },
+   {
+    "codigo": "C300",
+    "nombre": "Column Characteristics",
+    "padre": null,
+    "dimension": "Schema",
+    "definicion": "Differences affecting the characteristics of individual columns that can be observed in the dataset itself (i.e., not under C100). Columns are classified exclusively as categorical or numerical.",
+    "ejemplos": null,
+    "nota": null
+   },
+   {
+    "codigo": "C310",
+    "nombre": "Categorical",
+    "padre": "C300",
+    "dimension": "Schema",
+    "definicion": null,
+    "ejemplos": null,
+    "nota": null
+   },
+   {
+    "codigo": "C311",
+    "nombre": "Categorical column type",
+    "padre": "C310",
+    "dimension": "Schema",
+    "definicion": "Discrepancies in a categorical column type.",
+    "ejemplos": "Boolean becomes Enumerate, Label encoding becomes One-hot encoding.",
+    "nota": null,
+    "detectado_por": "tables"
+   },
+   {
+    "codigo": "C312",
+    "nombre": "Allowed categorical column values",
+    "padre": "C310",
+    "dimension": "Schema",
+    "definicion": "Discrepancies in the set of allowed categorical values (excluding their meaning and order, if any), which may involve having more or less categories as well as using mappings to anonymize existing values.",
+    "ejemplos": "Male/Female/NonBinary becomes M/F/N, Barcelona/Madrid becomes 0/1, NA becomes NULL, date format \"dd/mm/yy\" becomes \"dd-mm-yyyy\".",
+    "nota": null,
+    "detectado_por": "tables"
+   },
+   {
+    "codigo": "C320",
+    "nombre": "Numerical",
+    "padre": "C300",
+    "dimension": "Schema",
+    "definicion": null,
+    "ejemplos": null,
+    "nota": null
+   },
+   {
+    "codigo": "C321",
+    "nombre": "Numerical column type",
+    "padre": "C320",
+    "dimension": "Schema",
+    "definicion": "Discrepancies in a numerical column type.",
+    "ejemplos": "Real becomes Integer, Integer becomes categorical.",
+    "nota": null,
+    "detectado_por": "tables"
+   },
+   {
+    "codigo": "C322",
+    "nombre": "Allowed numerical column values",
+    "padre": "C320",
+    "dimension": "Schema",
+    "definicion": "Discrepancies in the values allowed in a numerical column, which may involve variations in the scale or distribution.",
+    "ejemplos": "Applying multiplicative factors, logarithmic transformations, normalization techniques (e.g., min-max scaling or standardization), value perturbation for obfuscation purposes.",
+    "nota": null,
+    "detectado_por": "tables"
+   },
+   {
+    "codigo": "C323",
+    "nombre": "Numerical column format",
+    "padre": "C320",
+    "dimension": "Schema",
+    "definicion": "Discrepancies in numerical format, including the representation of missings.",
+    "ejemplos": "Decimal separator (e.g., using a dot or comma), standard notation becomes scientific notation.",
+    "nota": null,
+    "detectado_por": "tables"
+   },
+   {
+    "codigo": "C400",
+    "nombre": "Rows Set",
+    "nombre_texto": "Row set",
+    "padre": null,
+    "dimension": "Instances",
+    "definicion": "Differences affecting the set of rows that constitute a dataset.",
+    "ejemplos": null,
+    "nota": null
+   },
+   {
+    "codigo": "C410",
+    "nombre": "Rows order",
+    "padre": "C400",
+    "dimension": "Instances",
+    "definicion": "Discrepancies in the order in which rows appear.",
+    "ejemplos": null,
+    "nota": null,
+    "detectado_por": "tables"
+   },
+   {
+    "codigo": "C420",
+    "nombre": "Rows",
+    "padre": "C400",
+    "dimension": "Instances",
+    "definicion": null,
+    "ejemplos": null,
+    "nota": null
+   },
+   {
+    "codigo": "C421",
+    "nombre": "Extra row",
+    "padre": "C420",
+    "dimension": "Instances",
+    "definicion": "Extra rows appear.",
+    "ejemplos": null,
+    "nota": "value_a and value_b are the total rows of each version; the detail gives the number of added rows only when it can be known exactly.",
+    "detectado_por": "tables"
+   },
+   {
+    "codigo": "C422",
+    "nombre": "Absent row",
+    "padre": "C420",
+    "dimension": "Instances",
+    "definicion": "Some rows are absent.",
+    "ejemplos": null,
+    "nota": "value_a and value_b are the total rows of each version; the detail gives the number of removed rows only when it can be known exactly.",
+    "detectado_por": "tables"
+   },
+   {
+    "codigo": "C500",
+    "nombre": "Data Value",
+    "nombre_texto": "Data values",
+    "padre": null,
+    "dimension": "Instances",
+    "definicion": "Differences affecting the individual values in a row. Differences induced by a single difference under C300 are not considered here.",
+    "ejemplos": null,
+    "nota": null
+   },
+   {
+    "codigo": "C510",
+    "nombre": "Extra missing value",
+    "padre": "C500",
+    "dimension": "Instances",
+    "definicion": "A missing (a.k.a. NA/NULL) value appears in the place of a non-missing one.",
+    "ejemplos": null,
+    "nota": null,
+    "detectado_por": "tables"
+   },
+   {
+    "codigo": "C520",
+    "nombre": "Absent missing value",
+    "padre": "C500",
+    "dimension": "Instances",
+    "definicion": "A non-missing value appears in the place of a missing one.",
+    "ejemplos": null,
+    "nota": null,
+    "detectado_por": "tables"
+   },
+   {
+    "codigo": "C530",
+    "nombre": "Value update not involving missing",
+    "padre": "C500",
+    "dimension": "Instances",
+    "definicion": "A non-missing value takes the place of another non-missing one.",
+    "ejemplos": null,
+    "nota": "Shown, for example, for edited cells or a change in the distribution of a column.",
+    "detectado_por": "tables"
+   },
+   {
+    "codigo": "C600",
+    "nombre": "Characteristics",
+    "padre": null,
+    "dimension": "Storage",
+    "definicion": "Differences in where and how the dataset is kept.",
+    "ejemplos": null,
+    "nota": null
+   },
+   {
+    "codigo": "C610",
+    "nombre": "Storage location",
+    "padre": "C600",
+    "dimension": "Storage",
+    "definicion": "The datasets are in different directories or repositories.",
+    "ejemplos": "Filename, Path, URL.",
+    "nota": null,
+    "detectado_por": "metadata"
+   },
+   {
+    "codigo": "C620",
+    "nombre": "Storage format",
+    "padre": "C600",
+    "dimension": "Storage",
+    "definicion": "The datasets use different formats or compression techniques.",
+    "ejemplos": "JSON becomes Parquet, a different CSV delimiter is used, encoding is different (e.g., UTF-8 vs ISO-8859-1).",
+    "nota": null
+   },
+   {
+    "codigo": "C621",
+    "nombre": "Format type",
+    "padre": "C620",
+    "dimension": "Storage",
+    "definicion": "The file format of the tabular data files changes, for example from JSON to Parquet.",
+    "ejemplos": null,
+    "nota": null,
+    "detectado_por": "metadata"
+   },
+   {
+    "codigo": "C622",
+    "nombre": "Format configuration",
+    "padre": "C620",
+    "dimension": "Storage",
+    "definicion": "The format stays the same but its configuration changes: the field delimiter of CSV/TSV files, or the compression (for example .csv to .csv.gz).",
+    "ejemplos": null,
+    "nota": null,
+    "detectado_por": "metadata"
+   },
+   {
+    "codigo": "C700",
+    "nombre": "Fragmentation",
+    "padre": null,
+    "dimension": "Storage",
+    "definicion": "Differences in how the dataset is further divided (typically due to excess of volume or to facilitate efficient retrieval). The dataset is conceptually considered as one despite being potentially stored in multiple fragments.",
+    "ejemplos": null,
+    "nota": null
+   },
+   {
+    "codigo": "C710",
+    "nombre": "Horizontal",
+    "padre": "C700",
+    "dimension": "Storage",
+    "definicion": "The datasets follow different physical divisions of rows (i.e., different subsets of rows).",
+    "ejemplos": "One version has all the rows in the same file and the other splits rows into two files, one for train and the other for test.",
+    "nota": "Shown for re-sharding, or for many files regrouped into a few (or the reverse).",
+    "detectado_por": "metadata"
+   },
+   {
+    "codigo": "C720",
+    "nombre": "Vertical",
+    "padre": "C700",
+    "dimension": "Storage",
+    "definicion": "The datasets follow different physical divisions of columns (i.e., different subsets of columns).",
+    "ejemplos": "One version has all the columns in the same file and the other is split into two files, one for the first ten columns and the second for the rest.",
+    "nota": "Not shown in this view.",
+    "detectado_por": "not_shown"
+   }
+  ]
+ },
  "codigos": {
   "externa": "C000",
   "interna": "C100",
