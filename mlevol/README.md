@@ -18,6 +18,8 @@ separado.
 - **Descarga masiva:** `python -m mlevol masiva …` recorre todos los datasets de Hugging Face por bloques, en un
   orden aleatorio fijo, con la Fase 0/1 de Joan y la descarga de pares; reanudable, y cualquier prefijo es una
   muestra aleatoria ([docs/descarga_masiva.md](docs/descarga_masiva.md)).
+- **Códigos para el almacén de Joan:** `python -m mlevol metadatos_joan …` (ver «Códigos de metadatos para las parejas
+  de Joan»).
 
 ## Instalación (un solo venv para las dos)
 
@@ -146,6 +148,34 @@ diferencia: en N08 `ollama` añadía, fuera de C000, un `tablas_nuevas_o_elimina
 lista de archivos de datos (un `.tsv` nuevo); la regla de fragmentación ya lo reporta como `fragmentos`. En N07 el
 mismo cambio pasa de `ambos` a `inventario`.
 
+### Códigos de metadatos para las parejas de Joan (`metadata_<id>`)
+
+`python -m mlevol metadatos_joan` pone los códigos del agente (solo reglas, sin modelo) a las parejas que ya comparó la
+herramienta de Joan, en la carpeta que carga su `build_warehouse.py --metadata-dir`:
+
+```bash
+venv/Scripts/python -m mlevol metadatos_joan --runs /ruta/run_931 /ruta/run_932 --salida /ruta/metadata --id 1
+venv/Scripts/python -m mlevol metadatos_joan --runs /ruta/run_931 /ruta/run_932 --salida /ruta/metadata --id 1 --validar
+```
+
+- **Entrada** (solo lectura): `comparison_status.csv` (todas las parejas, sea cual sea su estado) y
+  `change_classification.csv` (sus C421/C422, para la regla de derivadas) de cada `run_<id>`.
+- **Salida:** `<salida>/metadata_<id>/` con `change_classification.csv` (solo códigos que cuentan: C000, C100, C610,
+  C621, C622, C710 y C720) y `change_evidence.csv`. Al acabar se valida como lo hace Joan, y se comprueba que cada pareja
+  existe en la entrada.
+- **Red:** no baja tablas; solo el árbol, los metadatos, el historial y las columnas de un archivo por patrón. Como
+  mucho 4 hilos (`--hilos`) y `--max-peticiones-min` (180) llamadas por minuto.
+- **Parar y seguir:** crea un archivo `PARAR` en `<salida>` (para entre parejas) y relanza el mismo comando. El estado
+  está en la caché (`--cache`, por defecto `<salida>/cache_metadatos`).
+- **`parejas_marcadas.csv`:** parejas con códigos en las que una regla no pudo leer todo lo que quería:
+  - `filas_sin_comprobar`: no se leyeron las tablas para ver si un archivo repite filas de otro; puede sobrar o faltar
+    un C710 o un C610. `--comprobar-filas` rehace solo esas parejas, bajando las tablas.
+  - `demasiados_archivos`: habría que leer las columnas de más de `--max-lecturas-par` (5000) archivos. Se salta solo la
+    regla de fragmentación: puede faltar un C710 y sobrar un C100 que venga de lo declarado en la tarjeta
+    (`c100_solo_declarado`).
+- **`parejas_no_exportadas.csv`:** parejas con un error o con algún metadato que no se pudo bajar. No llevan códigos (un
+  README que falta parecería eliminado) y se reintentan al relanzar.
+
 ### Pares en los que Joan no descarga nada
 
 En `identical_content`, `absent_old`, `absent_new`, `no_data` y `too_large` (este, con `--incluir-grandes`), Joan
@@ -202,6 +232,7 @@ RUN_NETWORK_TESTS=1 venv/Scripts/python -m pytest mlevol/tests/test_integracion_
   (con `mixto` medido, con f de la medición y con CSV antiguos).
 - **`test_regresion.py` (agente):** necesita Ollama con `qwen2.5:7b`, `mlevol/cache/` y la caché de respuestas del
   modelo en `mlevol/resultados/*_llm/`. Las dos carpetas se copian del agente y no se suben (`.gitignore`).
+- **`test_metadatos_joan.py`:** `python -m mlevol metadatos_joan` con un Hub falso (sin red).
 - **`test_integracion_*.py`:**
 
   | Prueba | Qué comprueba |
@@ -228,10 +259,11 @@ Ver [SINCRONIZAR.md](SINCRONIZAR.md) y `python mlevol/comprobar_upstream.py`.
 
 ```
 mlevol/
-  __main__.py            python -m mlevol (y python -m mlevol descargar / masiva)
+  __main__.py            python -m mlevol (y python -m mlevol descargar / masiva / metadatos_joan)
   integracion/           ejecutar.py, descarga.py, joan.py (parches en memoria), reglas_joan.py (copias ligeras),
                          informe.py, manifiesto.py, sin_conexion.py, parquet_ligero.py, rutas.py, bloqueador.py, comun.py,
-                         masiva.py, masiva_muestra.py, joan_ligero.py (descarga masiva, docs/descarga_masiva.md)
+                         masiva.py, masiva_muestra.py, joan_ligero.py (descarga masiva, docs/descarga_masiva.md),
+                         metadatos_joan.py (códigos para el almacén de Joan)
   comprobar_upstream.py  SINCRONIZAR.md  taxonomia.json  requirements.txt  requirements-descarga.txt  .env.example
   agente/  agente_c100.py                el agente (docs/AGENTE.md, docs/ARQUITECTURA.md)
   servidor/                              kit de medición (LEEME_medicion.md); descargar_pares.py usa integracion/descarga.py
