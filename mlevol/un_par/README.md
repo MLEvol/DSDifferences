@@ -90,6 +90,10 @@ definition of every dimension), `codes` (official definition of every code that 
 every code, its `name`, `parent`, `dimension` and `path` (for example
 `Schema › Columns Set › Columns › Renamed column`). Names and definitions are never copied into the JSON.
 
+Three blocks explain `comparison_status`, all with the status as key: `comparison_status_values` (what happened with
+the tables and with the metadata, which are always compared), `comparison_status_labels` (a short label) and
+`comparison_status_sizes` (what to show instead of rows × columns when there is no count; `ok` always has one).
+
 ## Taxonomy
 
 ```python

@@ -322,7 +322,8 @@ class TestConteosRenombresYDiccionario(unittest.TestCase):
         # "digit" no cuente como "git")
         internos = re.compile(r"\b(DSD_VERSION|git|mlevol|un_par|comparar_par|diffengine|agente|arbol_v01|"
                               r"taxonomia\.json|mls_dsdifferences|null)\b")
-        for seccion in ("header", "comparison_status_values", "differences", "perspective_values", "not_included",
+        for seccion in ("header", "comparison_status_values", "comparison_status_labels",
+                        "comparison_status_sizes", "differences", "perspective_values", "not_included",
                         "codes"):
             for clave, texto in d[seccion].items():
                 self.assertIsNone(internos.search(texto), (seccion, clave, texto))
@@ -345,6 +346,22 @@ class TestConteosRenombresYDiccionario(unittest.TestCase):
         self.assertEqual(d["taxonomy_tree"]["C000"]["path"], "Related Information › Context Information")
         for cod in codigos:
             self.assertEqual(d["taxonomy_tree"][cod]["name"], ingles.nombre(cod))
+
+    def test_textos_de_estado(self):
+        """Cada estado del motor tiene texto y etiqueta (y texto de tamaño si no hay cifras), y todos los textos dicen
+        que los metadatos sí se compararon."""
+        from mlevol.un_par import diccionario
+        d = diccionario()
+        estados = {"ok", "identical_content", "too_large", "mixed_columns", "parse_failed", "no_data", "absent_old",
+                   "absent_new", "download_failed"}
+        self.assertEqual(set(d["comparison_status_values"]), estados)
+        self.assertEqual(set(d["comparison_status_labels"]), estados)
+        self.assertEqual(set(d["comparison_status_sizes"]), estados - {"ok"})
+        for estado, texto in d["comparison_status_values"].items():
+            self.assertRegex(texto, r"metadata .*were compared", estado)
+        for bloque in ("comparison_status_labels", "comparison_status_sizes"):
+            for estado, texto in d[bloque].items():
+                self.assertTrue(texto and len(texto) <= 30, (bloque, estado))
 
     def test_precargar(self):
         """precargar() deja importado lo que comparar_par necesita, y otra llamada no hace nada."""
